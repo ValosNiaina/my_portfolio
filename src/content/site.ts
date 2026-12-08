@@ -36,6 +36,14 @@ export const site = {
       "Placeholder intro. One or two sentences about what you do and who you do it for.",
   },
 
+  /** Selected work. Put images in /public/images/work and set `image`. */
+  projects: [
+    { slug: "project-one", title: "Project One", category: "Brand identity", year: "2026", color: "#d9ff3f", image: "" },
+    { slug: "project-two", title: "Project Two", category: "UI/UX · Mobile app", year: "2026", color: "#ff6b3d", image: "" },
+    { slug: "project-three", title: "Project Three", category: "Web development", year: "2025", color: "#7c9cff", image: "" },
+    { slug: "project-four", title: "Project Four", category: "Editorial design", year: "2025", color: "#f2e8d5", image: "" },
+  ],
+
   about: {
     heading: "About me",
     paragraphs: [

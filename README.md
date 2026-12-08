@@ -1,36 +1,35 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Portfolio
 
-## Getting Started
+Next.js 16 + Framer Motion portfolio with a Services page (fixed prices) and a working order flow.
 
-First, run the development server:
+> **Status: working draft.** Structure, content and ordering are complete. The visual design will be re-tuned to the reference site once it has been inspected.
+
+## Edit your content
+
+| What | File |
+| --- | --- |
+| Name, bio, hero text, projects, process, toolkit, numbers, availability, testimonials, socials | `src/content/site.ts` |
+| Services, fixed prices (examples now), currency, delivery times | `src/content/services.ts` |
+| Colours, fonts, spacing | `src/app/globals.css` (variables at the top) |
+| Your photo / project images | `public/images/` |
+
+## Run locally
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev        # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Orders and contact messages
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+`/api/order` and `/api/contact` validate the form, recompute prices on the server and email you through [Resend](https://resend.com). Copy `.env.example` to `.env.local` and set:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- `RESEND_API_KEY`
+- `ORDER_TO_EMAIL` – where orders arrive
+- `ORDER_FROM_EMAIL` – a sender on a domain verified in Resend
 
-## Learn More
+Without a key, orders are only printed in the server log. Deploy on Vercel (or any Node host) for the forms to work.
 
-To learn more about Next.js, take a look at the following resources:
+## Static demo (GitHub Pages)
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+`npm run build:pages` exports a static copy to `out/` with forms in demo mode (nothing is sent). It is published on the `gh-pages` branch.
