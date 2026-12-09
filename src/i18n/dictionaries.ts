@@ -62,7 +62,10 @@ const en = {
     },
   },
   testimonials: { label: "Testimonials", title: ["Kind words", "from *clients*"], prev: "Previous", next: "Next",
-    emptyQuote: "Client reviews will appear here as projects are delivered. Yours could be the first.", emptyName: "Your project", emptyRole: "Coming soon", emptyCta: "Start a project" },
+    emptyCta: "Start a project", soon: "Coming soon", soonText: "A client testimonial will appear here once the project is delivered.",
+    soonName: "Client", soonRole: "Project in progress",
+    yoursLabel: "Your project", yoursTitle: ["Your story could be", "next."],
+    yoursText: "Tell me about your brand, product or idea. Let's build something you'll be proud to talk about.", yoursContact: "Get in touch" },
   cta: { label: "Let's work together", title: ["Have a project", "in *mind*?"], button: "Start a project" },
   contact: {
     label: "Contact", title: ["Let's start", "a *project*"], email: "Email", based: "Based in", socials: "Socials",
@@ -162,7 +165,10 @@ const fr: Dict = {
     },
   },
   testimonials: { label: "Témoignages", title: ["Ce que disent", "mes *clients*"], prev: "Précédent", next: "Suivant",
-    emptyQuote: "Les avis clients apparaîtront ici au fil des projets livrés. Le vôtre pourrait être le premier.", emptyName: "Votre projet", emptyRole: "Bientôt", emptyCta: "Démarrer un projet" },
+    emptyCta: "Démarrer un projet", soon: "Bientôt", soonText: "Le témoignage d'un client apparaîtra ici dès la livraison de son projet.",
+    soonName: "Client", soonRole: "Projet en cours",
+    yoursLabel: "Votre projet", yoursTitle: ["Votre histoire pourrait être", "la prochaine."],
+    yoursText: "Parlez-moi de votre marque, de votre produit ou de votre idée. Construisons quelque chose dont vous serez fier.", yoursContact: "Me contacter" },
   cta: { label: "Travaillons ensemble", title: ["Un projet", "en *tête* ?"], button: "Démarrer un projet" },
   contact: {
     label: "Contact", title: ["Démarrons", "un *projet*"], email: "E-mail", based: "Basé à", socials: "Réseaux",
