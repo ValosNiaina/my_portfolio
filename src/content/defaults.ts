@@ -65,10 +65,12 @@ export const defaultToolkit: ToolGroup[] = [
     { name: "Figma", icon: "figma" }, { name: "Illustrator", icon: "Ai" }, { name: "Photoshop", icon: "Ps" }, { name: "InDesign", icon: "Id" },
     { name: "Canva", icon: "Cv" }, { name: "Adobe XD", icon: "Xd" },
   ] },
-  { groupEn: "Motion", groupFr: "Animation", items: [{ name: "After Effects", icon: "Ae" }, { name: "Framer Motion", icon: "framer" }, { name: "CapCut", icon: "Cc" }] },
+  { groupEn: "Video Animation", groupFr: "Animation vidéo", items: [
+    { name: "After Effects", icon: "Ae" }, { name: "Premiere Pro", icon: "Pr" }, { name: "DaVinci Resolve", icon: "davinciresolve" }, { name: "CapCut", icon: "Cc" },
+  ] },
   { groupEn: "Development", groupFr: "Développement", items: [
     { name: "React", icon: "react" }, { name: "Next.js", icon: "nextdotjs" }, { name: "WordPress", icon: "wordpress" }, { name: "TypeScript", icon: "typescript" },
-    { name: "Python", icon: "python" },
+    { name: "Python", icon: "python" }, { name: "Framer Motion", icon: "framer" },
   ] },
   { groupEn: "Animation & Illustration", groupFr: "Animation & illustration", items: [
     { name: "Clip Studio Paint", icon: "Cs" }, { name: "Moho Animation", icon: "Mo" }, { name: "Krita", icon: "krita" },

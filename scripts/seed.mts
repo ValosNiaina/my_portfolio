@@ -113,6 +113,30 @@ if (!tk3) {
   await db.insert(s.settings).values({ key: "toolkit_v3", value: { done: true } }).onConflictDoNothing();
 }
 
+// "Motion" renamed to "Video Animation" (2026-12-09): video tools added, Framer
+// Motion (a code library) moved to Development. Once (settings.toolkit_v4).
+const [tk4] = await db.select().from(s.settings).where(eq(s.settings.key, "toolkit_v4"));
+if (!tk4) {
+  const [tk] = await db.select().from(s.settings).where(eq(s.settings.key, "toolkit"));
+  if (tk && Array.isArray(tk.value)) {
+    const groups = tk.value as typeof defaultToolkit;
+    const video = defaultToolkit.find((g) => g.groupEn === "Video Animation")!;
+    const next = groups.map((g) => {
+      if (g.groupEn === "Motion") {
+        const kept = g.items.filter((i) => i.name !== "Framer Motion");
+        const extra = kept.filter((i) => !video.items.some((v) => v.name.toLowerCase() === i.name.toLowerCase()));
+        return { ...video, items: [...video.items, ...extra] };
+      }
+      if (g.groupEn === "Development" && groups.some((x) => x.groupEn === "Motion" && x.items.some((i) => i.name === "Framer Motion")) && !g.items.some((i) => i.name === "Framer Motion"))
+        return { ...g, items: [...g.items, { name: "Framer Motion", icon: "framer" }] };
+      return g;
+    });
+    await db.update(s.settings).set({ value: next }).where(eq(s.settings.key, "toolkit"));
+    console.log("[seed] toolkit motion group renamed");
+  }
+  await db.insert(s.settings).values({ key: "toolkit_v4", value: { done: true } }).onConflictDoNothing();
+}
+
 // Portrait supplied by Valōs (public/static): set once on an existing profile that
 // has no photo yet. Removing it in the dashboard is remembered (settings.photo).
 const [photoFlag] = await db.select().from(s.settings).where(eq(s.settings.key, "photo"));
