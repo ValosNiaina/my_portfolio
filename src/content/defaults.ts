@@ -146,3 +146,80 @@ export const catalog: CatalogCategory[] = [
     ],
   },
 ];
+
+/**
+ * Suggested starting prices (EUR), set for a mid-level freelancer with about six
+ * years of experience selling internationally. Benchmarks used (Dec 2026):
+ * mid-level freelance designers charge about $45–85/h, a freelance logo costs
+ * about $200–800 and a brand identity $1,000–3,000 (ManyPixels 2026), small
+ * business websites built by freelancers cost about $1,500–5,000 (Upwork 2026),
+ * custom motion design runs about $1,000–5,000 per finished minute (ManyPixels 2026).
+ * All are "from" prices and can be changed in the dashboard.
+ * Key = English service name. [price, description EN, description FR, delivery EN, delivery FR]
+ */
+export type Suggested = [number, string, string, string, string];
+export const suggestedPrices: Record<string, Suggested> = {
+  "Logo & brand identity": [450, "Logo with usage guide. Full identity system from €1,200.", "Logo avec guide d'utilisation. Identité complète à partir de 1 200 €.", "7–10 days", "7 à 10 jours"],
+  "Business cards": [60, "Two-sided design, print-ready files.", "Recto verso, fichiers prêts à imprimer.", "2–3 days", "2 à 3 jours"],
+  "Loyalty cards": [60, "Two-sided design, print-ready files.", "Recto verso, fichiers prêts à imprimer.", "2–3 days", "2 à 3 jours"],
+  "Greeting cards": [50, "One design, print or digital.", "Un visuel, impression ou digital.", "2–3 days", "2 à 3 jours"],
+  "Invitations": [60, "One design, print or digital.", "Un visuel, impression ou digital.", "2–3 days", "2 à 3 jours"],
+  "Professional stationery": [180, "Letterhead, envelope and email signature.", "Papier à en-tête, enveloppe et signature e-mail.", "4–5 days", "4 à 5 jours"],
+  "Professional badges": [50, "Badge template with name variations.", "Modèle de badge avec déclinaisons de noms.", "2 days", "2 jours"],
+  "Posters (all formats)": [120, "One poster, any size.", "Une affiche, tous formats.", "3–4 days", "3 à 4 jours"],
+  "Flyers": [80, "One or two sides.", "Recto ou recto verso.", "2–3 days", "2 à 3 jours"],
+  "Brochures": [250, "Tri-fold or up to 8 pages.", "Trois volets ou jusqu'à 8 pages.", "5–7 days", "5 à 7 jours"],
+  "Advertising banners": [100, "Large-format print banner.", "Banderole grand format.", "3 days", "3 jours"],
+  "Advertising panels & billboards": [180, "Panel or billboard design.", "Panneau ou affiche grand format.", "4–5 days", "4 à 5 jours"],
+  "X-Banners": [90, "Print-ready, standard sizes.", "Prêt à imprimer, formats standards.", "2–3 days", "2 à 3 jours"],
+  "Roll-ups": [100, "Print-ready, standard sizes.", "Prêt à imprimer, formats standards.", "2–3 days", "2 à 3 jours"],
+  "Product packaging": [400, "One product, dieline provided by you.", "Un produit, gabarit fourni par vous.", "7–10 days", "7 à 10 jours"],
+  "Product labels": [150, "One label. Extra flavours or sizes from €60 each.", "Une étiquette. Déclinaisons à partir de 60 € chacune.", "4–5 days", "4 à 5 jours"],
+  "Boxes & packaging": [350, "One box design.", "Une boîte.", "7 days", "7 jours"],
+  "Product visual wrapping": [300, "Wrap design for one product.", "Habillage d'un produit.", "5–7 days", "5 à 7 jours"],
+  "Magazines": [35, "Per page, from 12 pages.", "Par page, à partir de 12 pages.", "On schedule", "Selon le planning"],
+  "Catalogues": [30, "Per page, from 12 pages.", "Par page, à partir de 12 pages.", "On schedule", "Selon le planning"],
+  "Books": [400, "Interior layout up to 120 pages.", "Mise en page intérieure jusqu'à 120 pages.", "2–3 weeks", "2 à 3 semaines"],
+  "Agendas": [300, "Cover and monthly/weekly pages.", "Couverture et pages mensuelles ou hebdomadaires.", "1–2 weeks", "1 à 2 semaines"],
+  "Book covers": [180, "Front cover. Full wrap from €250.", "Première de couverture. Couverture complète à partir de 250 €.", "5 days", "5 jours"],
+  "2D illustrations": [150, "One illustration, simple scene.", "Une illustration, scène simple.", "4–6 days", "4 à 6 jours"],
+  "Vector illustrations": [100, "One vector illustration or icon set of 6.", "Une illustration vectorielle ou un set de 6 icônes.", "3–5 days", "3 à 5 jours"],
+  "Pencil portraits": [90, "One person, A4.", "Une personne, A4.", "4–5 days", "4 à 5 jours"],
+  "Social media posts (Facebook, Instagram, LinkedIn…)": [30, "Per post. Pack of 10 from €250.", "Par publication. Pack de 10 à partir de 250 €.", "2–3 days", "2 à 3 jours"],
+  "Stories & covers": [25, "Per visual.", "Par visuel.", "2 days", "2 jours"],
+  "Informative & promotional carousels": [60, "Up to 6 slides.", "Jusqu'à 6 slides.", "2–3 days", "2 à 3 jours"],
+  "Digital advertising visuals": [60, "One visual in 3 sizes.", "Un visuel en 3 formats.", "2–3 days", "2 à 3 jours"],
+  "Social media banners & headers": [50, "One network.", "Un réseau.", "2 days", "2 jours"],
+  "Social media templates & visual guidelines": [350, "10 editable templates and a short guide.", "10 modèles modifiables et un guide court.", "1 week", "1 semaine"],
+  "Marketing campaign visuals": [300, "Key visual plus 5 adaptations.", "Visuel principal et 5 déclinaisons.", "1 week", "1 semaine"],
+  "Infographics & educational visuals": [120, "One infographic.", "Une infographie.", "3–4 days", "3 à 4 jours"],
+  "UX research": [600, "Interviews or audit with a findings report.", "Entretiens ou audit avec rapport de conclusions.", "1–2 weeks", "1 à 2 semaines"],
+  "Wireframes": [60, "Per screen.", "Par écran.", "Depends on scope", "Selon le périmètre"],
+  "Website & mobile app interfaces": [120, "Per screen, desktop and mobile.", "Par écran, desktop et mobile.", "Depends on scope", "Selon le périmètre"],
+  "Prototyping": [300, "Clickable prototype of the main flow.", "Prototype cliquable du parcours principal.", "3–5 days", "3 à 5 jours"],
+  "Design systems": [1500, "Tokens, components and documentation.", "Tokens, composants et documentation.", "3–4 weeks", "3 à 4 semaines"],
+  "Auto Layout": [150, "Rebuild of up to 10 screens with Auto Layout.", "Reconstruction de 10 écrans en Auto Layout.", "2–3 days", "2 à 3 jours"],
+  "Components & variants": [250, "Up to 15 components with variants.", "Jusqu'à 15 composants avec variantes.", "3–5 days", "3 à 5 jours"],
+  "Interactive prototypes": [300, "Main flow with transitions.", "Parcours principal avec transitions.", "3–5 days", "3 à 5 jours"],
+  "Developer handoff": [200, "Specs, assets and a walkthrough.", "Spécifications, ressources et présentation.", "2–3 days", "2 à 3 jours"],
+  "Website development": [1800, "Up to 5 pages, responsive, CMS on request.", "Jusqu'à 5 pages, responsive, CMS sur demande.", "2–4 weeks", "2 à 4 semaines"],
+  "Landing pages": [600, "One page, responsive, form included.", "Une page, responsive, formulaire inclus.", "1 week", "1 semaine"],
+  "Front-end development": [40, "Per hour.", "Par heure.", "Depends on scope", "Selon le périmètre"],
+  "React development": [45, "Per hour.", "Par heure.", "Depends on scope", "Selon le périmètre"],
+  "WordPress websites": [900, "Up to 5 pages with an editable theme.", "Jusqu'à 5 pages avec un thème modifiable.", "2–3 weeks", "2 à 3 semaines"],
+  "Responsive websites": [700, "Make an existing site work on every screen.", "Adapter un site existant à tous les écrans.", "1–2 weeks", "1 à 2 semaines"],
+  "2D cartoons": [1500, "Per finished minute.", "Par minute finalisée.", "3–5 weeks", "3 à 5 semaines"],
+  "Character animation": [400, "10–15 seconds, existing character.", "10 à 15 secondes, personnage existant.", "1–2 weeks", "1 à 2 semaines"],
+  "Motion design": [300, "15–30 second animation.", "Animation de 15 à 30 secondes.", "1 week", "1 semaine"],
+  "Logo & graphic element animation": [120, "3–8 second logo animation.", "Animation de logo de 3 à 8 secondes.", "3–5 days", "3 à 5 jours"],
+  "Advertising spots": [600, "Up to 30 seconds.", "Jusqu'à 30 secondes.", "2–3 weeks", "2 à 3 semaines"],
+  "Promotional videos": [500, "Up to 60 seconds, edited from your footage.", "Jusqu'à 60 secondes, montée à partir de vos images.", "1–2 weeks", "1 à 2 semaines"],
+  "Animated advertisements": [150, "Animated ad in 3 sizes.", "Publicité animée en 3 formats.", "3–5 days", "3 à 5 jours"],
+};
+
+/** Price fields for a service name, or "on quote" when there is no suggestion. */
+export function suggestedFields(nameEn: string) {
+  const s = suggestedPrices[nameEn];
+  if (!s) return { price: null, priceMode: "quote" as const, descriptionEn: "", descriptionFr: "", deliveryEn: "", deliveryFr: "" };
+  return { price: s[0], priceMode: "from" as const, descriptionEn: s[1], descriptionFr: s[2], deliveryEn: s[3], deliveryFr: s[4] };
+}

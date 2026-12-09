@@ -39,17 +39,19 @@ export function Header() {
         transition={{ duration: 0.6, ease }}
       >
         <div className="flex items-center justify-between gap-6 h-20 md:h-24">
-          <Link href={href("/")} className="font-semibold tracking-tight text-lg whitespace-nowrap" aria-label={data.profile.artistName}>
-            <Roll>{data.profile.artistName}</Roll>
-          </Link>
+          <div className="flex items-center gap-4">
+            <Link href={href("/")} className="font-semibold tracking-tight text-lg whitespace-nowrap" aria-label={data.profile.artistName}>
+              <Roll>{data.profile.artistName}</Roll>
+            </Link>
+            <span className="hidden md:block h-5 w-px bg-white/30" aria-hidden />
+            <SocialIcons className="hidden md:flex -ml-1" size={36} />
+          </div>
           <nav className="hidden lg:flex items-center gap-9 text-[15px]" aria-label="Main">
             {nav.map((n) => (
               <RollLink key={n.href} href={n.href} className={path === n.href ? "opacity-100" : "opacity-80"}>{n.label}</RollLink>
             ))}
           </nav>
           <div className="hidden lg:flex items-center gap-3">
-            <SocialIcons />
-            <span className="h-5 w-px bg-white/30" aria-hidden />
             <LangSwitch />
             <ThemeToggle />
           </div>

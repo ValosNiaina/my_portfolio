@@ -3,7 +3,8 @@ import { motion, useScroll, useTransform } from "framer-motion";
 import { useRef } from "react";
 import { useHref, useSite } from "@/components/providers/SiteProvider";
 import { RollLink } from "@/components/ui/RollLink";
-import { useSocialLinks } from "./Controls";
+import { SocialIcons, useSocialLinks } from "./Controls";
+import { BigName } from "./BigName";
 
 export function Footer() {
   const { t, data } = useSite();
@@ -34,21 +35,24 @@ export function Footer() {
             <p className="label mb-4">{t.footer.menu}</p>
             <ul className="space-y-1">{nav.map((n) => <li key={n.href}><RollLink href={n.href}>{n.label}</RollLink></li>)}</ul>
           </div>
-          {socials.length > 0 && (
-            <div className="md:col-span-3">
-              <p className="label mb-4">{t.footer.socials}</p>
-              <ul className="space-y-1">
-                {socials.map((s) => <li key={s.key}><RollLink href={s.href}>{s.label}</RollLink></li>)}
-              </ul>
-            </div>
-          )}
+          <div className="md:col-span-3">
+            <p className="label mb-4">{t.footer.socials}</p>
+            <ul className="space-y-1">
+              {socials.map((s) => (
+                <li key={s.key}>
+                  <a href={s.href} {...(s.set ? { target: "_blank", rel: "noopener noreferrer" } : {})} className="group inline-flex items-center gap-3">
+                    <span className="grid place-items-center h-8 w-8 rounded-full border border-[var(--line)] transition-colors group-hover:border-[var(--accent-text)] group-hover:text-[var(--accent-text)]"><s.Icon /></span>
+                    <span className="roll"><span>{s.label}</span><span aria-hidden>{s.label}</span></span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
-        <p className="font-semibold tracking-[-0.06em] leading-[0.85] text-[clamp(56px,15vw,260px)] whitespace-nowrap" aria-hidden>
-          {p.artistName}
-        </p>
+        <BigName text={p.artistName} />
         <div className="flex flex-wrap justify-between gap-4 label">
           <span>© {new Date().getFullYear()} {p.artistName}. {t.footer.rights}</span>
-          <span>{p.location}</span>
+          <SocialIcons size={32} className="-my-2" />
         </div>
       </motion.div>
     </footer>

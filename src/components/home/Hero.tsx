@@ -41,6 +41,16 @@ export function Hero({ expertise }: { expertise: string[] }) {
             <Magnetic>
               <Link href={href("/order")} className="btn btn-solid">{t.hero.cta} <span aria-hidden>→</span></Link>
             </Magnetic>
+            <span className="label flex items-center gap-3" aria-hidden>
+              <span className="relative inline-block h-9 w-px overflow-hidden bg-[var(--line)]">
+                <motion.span
+                  className="absolute inset-x-0 top-0 h-1/2 bg-[var(--ink)]"
+                  animate={{ y: ["-100%", "200%"] }}
+                  transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut" }}
+                />
+              </span>
+              {t.hero.scroll}
+            </span>
           </motion.div>
           <motion.p className="lead md:col-span-6 md:col-start-7 text-[var(--muted)]" {...fadeIn(0.6)}>
             {t.hero.intro}

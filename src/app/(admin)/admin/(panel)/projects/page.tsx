@@ -3,7 +3,7 @@ import { asc } from "drizzle-orm";
 import { requireAdminPage } from "@/lib/auth";
 import { db, schema as s } from "@/db";
 import { Empty, PageHead } from "@/components/admin/ui";
-import { ProjectsTable } from "./ProjectsTable";
+import { ProjectsTable, SampleNotice } from "./ProjectsTable";
 
 export default async function ProjectsPage() {
   await requireAdminPage();
@@ -18,11 +18,13 @@ export default async function ProjectsPage() {
     category: cats.find((c) => c.id === p.categoryId)?.titleEn ?? "—",
     cover: imgs.find((i) => i.projectId === p.id)?.url ?? null,
     images: imgs.filter((i) => i.projectId === p.id).length,
+    sample: p.isSample,
   }));
   const add = <Link href="/admin/projects/new" className="inline-flex items-center h-10 px-4 rounded-lg bg-[var(--ink)] text-[var(--bg)] text-[14px] font-medium">New project</Link>;
   return (
     <>
       <PageHead title="Projects" sub="Only published projects appear on the website. Drag order = display order." actions={add} />
+      {list.some((p) => p.sample) && <SampleNotice count={list.filter((p) => p.sample).length} />}
       {list.length === 0 ? <Empty text="No projects yet. Add your first real project." action={add} /> : <ProjectsTable items={list} />}
     </>
   );

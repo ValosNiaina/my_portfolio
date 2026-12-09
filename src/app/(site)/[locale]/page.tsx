@@ -5,6 +5,7 @@ import { Hero } from "@/components/home/Hero";
 import { About } from "@/components/home/About";
 import { Work } from "@/components/home/Work";
 import { ServicesOverview } from "@/components/home/ServicesOverview";
+import { Pricing } from "@/components/home/Pricing";
 import { Process } from "@/components/home/Process";
 import { Toolkit } from "@/components/home/Toolkit";
 import { Numbers } from "@/components/home/Numbers";
@@ -23,6 +24,7 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
       <About />
       <Work projects={toCards(projects, catalog)} />
       <ServicesOverview catalog={catalog} />
+      <Pricing catalog={catalog} />
       <Process />
       <Toolkit groups={toolkit} />
       <Numbers stats={stats} />

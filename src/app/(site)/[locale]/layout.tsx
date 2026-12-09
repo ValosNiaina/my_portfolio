@@ -12,6 +12,7 @@ import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { SmoothScroll } from "@/components/layout/SmoothScroll";
 import { CursorTrail } from "@/components/layout/CursorTrail";
+import { Tuner } from "@/components/work/Tuner";
 
 export const revalidate = 3600; // also refreshed instantly from the dashboard
 export const generateStaticParams = () => locales.map((locale) => ({ locale }));
@@ -49,6 +50,7 @@ export default async function SiteLayout({ children, params }: LayoutProps<"/[lo
         <SiteProvider value={{ locale, t, data: { profile, socials, availability, site } }}>
           <SmoothScroll />
           <CursorTrail />
+          <Tuner />
           <Preloader />
           <Header />
           {children}

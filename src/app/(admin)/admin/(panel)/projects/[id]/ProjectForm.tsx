@@ -2,11 +2,13 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { saveProject } from "@/lib/admin/project-actions";
+import { DISCIPLINES, type Discipline, type Layout } from "@/content/samples";
+import { DISCIPLINE_LABELS } from "@/i18n/disciplines";
 import { Bilingual, Button, Card, Field, Input, Select, UploadButton, useAction, type Uploaded } from "@/components/admin/ui";
 
 type Img = { url: string; key: string; width: number | null; height: number | null; altEn: string; altFr: string };
 export type ProjectDraft = {
-  id: number | null; slug: string; status: "draft" | "published"; categoryId: number | null;
+  id: number | null; slug: string; status: "draft" | "published"; categoryId: number | null; layout: Layout; discipline: Discipline;
   titleEn: string; titleFr: string; summaryEn: string; summaryFr: string; bodyEn: string; bodyFr: string;
   roleEn: string; roleFr: string; client: string; projectDate: string; tools: string[]; links: { label: string; url: string }[]; images: Img[];
 };
@@ -74,6 +76,19 @@ export function ProjectForm({ initial, categories }: { initial: ProjectDraft; ca
             <Field label="Client" hint="Leave empty if confidential."><Input value={p.client} onChange={(e) => set("client", e.target.value)} /></Field>
             <Field label="Tools & technologies" hint="Comma separated, e.g. Figma, Illustrator"><Input value={toolText} onChange={(e) => { setToolText(e.target.value); setDirty(true); }} /></Field>
           </div>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <Field label="Work filter" hint="The tag used to filter the Work page.">
+              <Select value={p.discipline} onChange={(e) => set("discipline", e.target.value as Discipline)}>
+                {DISCIPLINES.map((d) => <option key={d} value={d}>{DISCIPLINE_LABELS[d].en}</option>)}
+              </Select>
+            </Field>
+            <Field label="Page layout" hint="Case study = long page with a side menu built from “## ” headings.">
+              <Select value={p.layout} onChange={(e) => set("layout", e.target.value as Layout)}>
+                <option value="project">Project (images + info)</option>
+                <option value="case">Case study</option>
+              </Select>
+            </Field>
+          </div>
           <Bilingual label="Your role" en={p.roleEn} fr={p.roleFr} onEn={(v) => set("roleEn", v)} onFr={(v) => set("roleFr", v)} />
         </div>
       </Card>
@@ -81,7 +96,7 @@ export function ProjectForm({ initial, categories }: { initial: ProjectDraft; ca
       <Card title="Description">
         <div className="grid gap-5">
           <Bilingual label="Short summary" en={p.summaryEn} fr={p.summaryFr} onEn={(v) => set("summaryEn", v)} onFr={(v) => set("summaryFr", v)} multiline rows={3} hint="Shown under the title." />
-          <Bilingual label="Case study" en={p.bodyEn} fr={p.bodyFr} onEn={(v) => set("bodyEn", v)} onFr={(v) => set("bodyFr", v)} multiline rows={10} hint="Separate paragraphs with an empty line." />
+          <Bilingual label="Case study" en={p.bodyEn} fr={p.bodyFr} onEn={(v) => set("bodyEn", v)} onFr={(v) => set("bodyFr", v)} multiline rows={10} hint="Separate paragraphs with an empty line. “## Title” starts a section, “- ” a bullet, and {{image 2}} places the 3rd image." />
         </div>
       </Card>
 

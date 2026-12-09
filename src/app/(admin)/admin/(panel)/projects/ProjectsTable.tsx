@@ -1,10 +1,10 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { deleteProject, moveProject, setProjectStatus } from "@/lib/admin/project-actions";
+import { deleteProject, deleteSampleProjects, moveProject, setProjectStatus } from "@/lib/admin/project-actions";
 import { Badge, Button, useAction, useConfirm } from "@/components/admin/ui";
 
-type Item = { id: number; title: string; slug: string; status: "draft" | "published"; date: string; category: string; cover: string | null; images: number };
+type Item = { id: number; title: string; slug: string; status: "draft" | "published"; date: string; category: string; cover: string | null; images: number; sample: boolean };
 
 export function ProjectsTable({ items }: { items: Item[] }) {
   const { run, pending } = useAction();
@@ -40,6 +40,7 @@ export function ProjectsTable({ items }: { items: Item[] }) {
             <Link href={`/admin/projects/${p.id}`} className="font-medium hover:underline">{p.title}</Link>
             <p className="text-[13px] text-[var(--muted)]">{p.category} · {p.date || "no date"} · {p.images} image{p.images === 1 ? "" : "s"}</p>
           </div>
+          {p.sample && <Badge tone="warn">Sample</Badge>}
           <Badge tone={p.status === "published" ? "ok" : "muted"}>{p.status === "published" ? "Published" : "Draft"}</Badge>
           <div className="flex flex-wrap gap-2">
             <Button variant="ghost" disabled={pending}
@@ -54,5 +55,22 @@ export function ProjectsTable({ items }: { items: Item[] }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+/** Banner shown while the example projects are still on the site. */
+export function SampleNotice({ count }: { count: number }) {
+  const { run, pending } = useAction();
+  const confirm = useConfirm();
+  return (
+    <div className="mb-5 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[var(--line)] bg-[var(--bg-2)] p-4">
+      <p className="text-[14px] max-w-[60ch]">
+        {count} example project{count === 1 ? " is" : "s are"} shown on the website so the Work page looks complete. Their brands and texts are fictional.
+        Replace them with your real projects, then remove them.
+      </p>
+      <Button variant="danger" disabled={pending} onClick={async () => {
+        if (await confirm(`Delete the ${count} example projects? Your own projects are not affected.`)) run(() => deleteSampleProjects({}), "Example projects removed.");
+      }}>Delete all examples</Button>
+    </div>
   );
 }

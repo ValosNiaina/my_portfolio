@@ -55,26 +55,32 @@ export function ThemeToggle({ className = "" }: { className?: string }) {
   );
 }
 
-/** Only links that have been configured in the dashboard are shown. */
+/**
+ * The three platforms are always shown. A link that has not been set in the
+ * dashboard (Settings → Socials) falls back to the contact page, so no URL or
+ * number is ever invented.
+ */
 export function useSocialLinks() {
-  const { data } = useSite();
+  const { data, locale } = useSite();
   const s = data.socials;
-  return [
-    s.upwork && { key: "upwork", label: "Upwork", href: s.upwork, Icon: UpworkIcon },
-    s.whatsapp && { key: "whatsapp", label: "WhatsApp", href: waLink(s.whatsapp), Icon: WhatsappIcon },
-    s.linkedin && { key: "linkedin", label: "LinkedIn", href: s.linkedin, Icon: LinkedinIcon },
-  ].filter(Boolean) as { key: string; label: string; href: string; Icon: typeof UpworkIcon }[];
+  const contact = `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/${locale}/contact`;
+  const links: { key: string; label: string; href: string; set: boolean; Icon: typeof UpworkIcon }[] = [
+    { key: "upwork", label: "Upwork", href: s.upwork || contact, set: !!s.upwork, Icon: UpworkIcon },
+    { key: "whatsapp", label: "WhatsApp", href: s.whatsapp ? waLink(s.whatsapp) : contact, set: !!s.whatsapp, Icon: WhatsappIcon },
+    { key: "linkedin", label: "LinkedIn", href: s.linkedin || contact, set: !!s.linkedin, Icon: LinkedinIcon },
+  ];
+  return links;
 }
 
-export function SocialIcons({ className = "" }: { className?: string }) {
+export function SocialIcons({ className = "", size = 40 }: { className?: string; size?: number }) {
   const links = useSocialLinks();
-  if (!links.length) return null;
   return (
     <ul className={`flex items-center gap-1 ${className}`}>
-      {links.map(({ key, label, href, Icon }) => (
+      {links.map(({ key, label, href, set, Icon }) => (
         <li key={key}>
-          <a href={href} target="_blank" rel="noopener noreferrer" aria-label={label} title={label}
-            className="grid place-items-center h-10 w-10 opacity-80 hover:opacity-100 transition-opacity">
+          <a href={href} {...(set ? { target: "_blank", rel: "noopener noreferrer" } : {})} aria-label={label} title={label}
+            style={{ height: size, width: size }}
+            className="group grid place-items-center rounded-full opacity-80 hover:opacity-100 transition-[opacity,transform] duration-300 hover:-translate-y-0.5">
             <Icon />
           </a>
         </li>

@@ -1,8 +1,9 @@
 import "server-only";
+import { SAMPLE_PROJECTS, sampleCategorySlug } from "@/content/samples";
 import { and, asc, eq } from "drizzle-orm";
 import { db, hasDb, schema as s } from "@/db";
 import {
-  catalog, defaultAvailability, defaultProfile, defaultSite, defaultSocials, defaultStats, defaultToolkit,
+  catalog, suggestedFields, defaultAvailability, defaultProfile, defaultSite, defaultSocials, defaultStats, defaultToolkit,
   type Availability, type Profile, type SiteSettings, type Socials, type Stat, type ToolGroup,
 } from "@/content/defaults";
 
@@ -50,8 +51,7 @@ function fallbackCatalog(): CatalogView {
   return catalog.map((c, ci) => {
     const catId = ci + 1;
     const mk = (it: [string, string], i: number, subcategoryId: number | null): ServiceRow => ({
-      id: sid++, categoryId: catId, subcategoryId, sort: i, nameEn: it[0], nameFr: it[1], descriptionEn: "", descriptionFr: "",
-      price: null, priceMode: "quote", deliveryEn: "", deliveryFr: "", active: true,
+      id: sid++, categoryId: catId, subcategoryId, sort: i, nameEn: it[0], nameFr: it[1], ...suggestedFields(it[0]), active: true,
     });
     return {
       id: catId, slug: c.slug, sort: ci, titleEn: c.en, titleFr: c.fr, summaryEn: c.sEn, summaryFr: c.sFr, active: true,
@@ -90,8 +90,25 @@ export type ProjectRow = typeof s.projects.$inferSelect;
 export type ImageRow = typeof s.projectImages.$inferSelect;
 export type ProjectView = ProjectRow & { images: ImageRow[]; categorySlug: string | null };
 
+/** Sample projects as views, used when no database is configured (static demo). */
+function sampleViews(): ProjectView[] {
+  const now = new Date(0);
+  return SAMPLE_PROJECTS.map((p, i) => {
+    const { images, ...rest } = p;
+    const id = i + 1;
+    return {
+      ...rest, id, status: "published", sort: i, categoryId: null, links: [], isSample: true,
+      createdAt: now, updatedAt: now, categorySlug: sampleCategorySlug(p.discipline),
+      images: images.map(([file, w, h, altEn, altFr], k) => ({
+        id: id * 100 + k, projectId: id, url: `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/samples/${file}.webp`,
+        key: `samples/${file}.webp`, width: w, height: h, altEn, altFr, sort: k,
+      })),
+    };
+  });
+}
+
 export async function getPublishedProjects(): Promise<ProjectView[]> {
-  if (!hasDb()) return [];
+  if (!hasDb()) return sampleViews();
   const d = db();
   const [rows, imgs, cats] = await Promise.all([
     d.select().from(s.projects).where(eq(s.projects.status, "published")).orderBy(asc(s.projects.sort), asc(s.projects.id)),
@@ -106,11 +123,11 @@ export async function getPublishedProjects(): Promise<ProjectView[]> {
 }
 
 export async function getPublishedProject(slug: string) {
-  if (!hasDb()) return null;
   const all = await getPublishedProjects();
   const i = all.findIndex((p) => p.slug === slug);
   if (i < 0) return null;
-  return { project: all[i], next: all.length > 1 ? all[(i + 1) % all.length] : null };
+  const j = (i + 1) % all.length;
+  return { project: all[i], n: i + 1, next: all.length > 1 ? all[j] : null, nextN: j + 1 };
 }
 
 /* ── Testimonials ── */

@@ -1,12 +1,13 @@
 // Inserts the initial content once. Existing rows are never overwritten,
 // so it is safe to run again: it only fills what is missing.
 import { drizzle } from "drizzle-orm/postgres-js";
-import { count } from "drizzle-orm";
+import { count, eq } from "drizzle-orm";
 import postgres from "postgres";
 import * as s from "../src/db/schema";
 import {
-  catalog, defaultAvailability, defaultProfile, defaultSite, defaultSocials, defaultStats, defaultToolkit,
+  catalog, suggestedFields, defaultAvailability, defaultProfile, defaultSite, defaultSocials, defaultStats, defaultToolkit,
 } from "../src/content/defaults";
+import { SAMPLE_PROJECTS, sampleCategorySlug } from "../src/content/samples";
 
 const url = process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL;
 if (!url) { console.log("[seed] DATABASE_URL not set, skipping."); process.exit(0); }
@@ -30,16 +31,56 @@ if (n === 0) {
       }).returning();
       if (sub.items.length)
         await db.insert(s.services).values(sub.items.map(([en, fr], i) => ({
-          categoryId: cat.id, subcategoryId: row.id, sort: i, nameEn: en, nameFr: fr, priceMode: "quote" as const,
+          categoryId: cat.id, subcategoryId: row.id, sort: i, nameEn: en, nameFr: fr, ...suggestedFields(en),
         })));
     }
     if (c.items.length)
       await db.insert(s.services).values(c.items.map(([en, fr], i) => ({
-        categoryId: cat.id, sort: 100 + i, nameEn: en, nameFr: fr, priceMode: "quote" as const,
+        categoryId: cat.id, sort: 100 + i, nameEn: en, nameFr: fr, ...suggestedFields(en),
       })));
   }
   console.log("[seed] services catalogue inserted");
 } else console.log("[seed] services already present, left unchanged");
+
+// Suggested prices: filled once into services that still have no price.
+// Your own prices are never overwritten, and this runs only one time (settings.prices).
+const [pflag] = await db.select().from(s.settings).where(eq(s.settings.key, "prices"));
+if (!pflag && process.env.SEED_PRICES !== "0") {
+  const rows = await db.select().from(s.services);
+  let n2 = 0;
+  for (const r of rows) {
+    const f = suggestedFields(r.nameEn);
+    if (r.price !== null || r.priceMode !== "quote" || f.price === null) continue;
+    await db.update(s.services).set({
+      price: f.price, priceMode: f.priceMode,
+      descriptionEn: r.descriptionEn || f.descriptionEn, descriptionFr: r.descriptionFr || f.descriptionFr,
+      deliveryEn: r.deliveryEn || f.deliveryEn, deliveryFr: r.deliveryFr || f.deliveryFr,
+    }).where(eq(s.services.id, r.id));
+    n2++;
+  }
+  await db.insert(s.settings).values({ key: "prices", value: { suggested: true } }).onConflictDoNothing();
+  console.log(`[seed] suggested prices added to ${n2} services`);
+}
+
+// Example projects: added once, on an empty projects table. After you delete them
+// they are not added again (remembered in settings.samples). SEED_SAMPLES=0 skips them.
+const [flag] = await db.select().from(s.settings).where(eq(s.settings.key, "samples"));
+const [{ np }] = await db.select({ np: count() }).from(s.projects);
+if (process.env.SEED_SAMPLES !== "0" && !flag && np === 0) {
+  const cats = await db.select({ id: s.serviceCategories.id, slug: s.serviceCategories.slug }).from(s.serviceCategories);
+  for (const [i, p] of SAMPLE_PROJECTS.entries()) {
+    const { images, ...rest } = p;
+    const [row] = await db.insert(s.projects).values({
+      ...rest, status: "published", sort: i, isSample: true, links: [],
+      categoryId: cats.find((c) => c.slug === sampleCategorySlug(p.discipline))?.id ?? null,
+    }).returning();
+    await db.insert(s.projectImages).values(images.map(([file, w, h, altEn, altFr], k) => ({
+      projectId: row.id, url: `/samples/${file}.webp`, key: `samples/${file}.webp`, width: w, height: h, altEn, altFr, sort: k,
+    })));
+  }
+  await db.insert(s.settings).values({ key: "samples", value: { seeded: true } }).onConflictDoNothing();
+  console.log(`[seed] ${SAMPLE_PROJECTS.length} sample projects inserted`);
+} else console.log("[seed] sample projects skipped");
 
 await client.end();
 console.log("[seed] done");

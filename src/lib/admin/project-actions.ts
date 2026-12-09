@@ -5,6 +5,7 @@ import { db, schema as s } from "@/db";
 import { deleteImage } from "@/lib/storage";
 import { refreshAdmin, refreshPublicSite } from "@/lib/revalidate";
 import { adminAction, userError } from "./action";
+import { DISCIPLINES, LAYOUTS } from "@/content/samples";
 
 const url = z.string().trim().url("Enter a full URL starting with https://").refine((u) => /^https?:\/\//.test(u), "Use an http(s) link.");
 
@@ -13,6 +14,8 @@ const projectInput = z.object({
   slug: z.string().trim().min(2, "Required.").max(80).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Lowercase letters, numbers and dashes only."),
   status: z.enum(["draft", "published"]),
   categoryId: z.number().int().nullable(),
+  layout: z.enum(LAYOUTS),
+  discipline: z.enum(DISCIPLINES),
   titleEn: z.string().trim().min(1, "Required.").max(160),
   titleFr: z.string().trim().max(160),
   summaryEn: z.string().trim().max(600), summaryFr: z.string().trim().max(600),
@@ -34,7 +37,7 @@ export const saveProject = adminAction(projectInput, async (p) => {
   if (clash) throw userError("Another project already uses this URL slug.");
 
   const values = {
-    slug: p.slug, status: p.status, categoryId: p.categoryId, titleEn: p.titleEn, titleFr: p.titleFr,
+    slug: p.slug, status: p.status, categoryId: p.categoryId, layout: p.layout, discipline: p.discipline, titleEn: p.titleEn, titleFr: p.titleFr,
     summaryEn: p.summaryEn, summaryFr: p.summaryFr, bodyEn: p.bodyEn, bodyFr: p.bodyFr, roleEn: p.roleEn, roleFr: p.roleFr,
     client: p.client, projectDate: p.projectDate || null, tools: p.tools, links: p.links, updatedAt: new Date(),
   };
@@ -82,4 +85,12 @@ export const moveProject = adminAction(z.object({ ids: z.array(z.number().int())
     for (const [i, id] of ids.entries()) await tx.update(s.projects).set({ sort: i }).where(eq(s.projects.id, id));
   });
   refreshPublicSite();
+});
+
+/** Removes every example project shipped with the site (their images stay in public/samples). */
+export const deleteSampleProjects = adminAction(z.object({}), async () => {
+  await db().delete(s.projects).where(eq(s.projects.isSample, true));
+  await db().insert(s.settings).values({ key: "samples", value: { seeded: true } }).onConflictDoNothing();
+  refreshPublicSite();
+  refreshAdmin();
 });

@@ -97,6 +97,12 @@ export const projects = pgTable("projects", {
   projectDate: date("project_date"),
   tools: jsonb("tools").$type<string[]>().notNull().default([]),
   links: jsonb("links").$type<{ label: string; url: string }[]>().notNull().default([]),
+  /** "project" = image + info page, "case" = long case study with a side menu */
+  layout: text("layout").notNull().default("project"),
+  /** Work filter: brand, uiux, poster, illustration, 3d, motion, web */
+  discipline: text("discipline").notNull().default("brand"),
+  /** Example content shipped with the site; removable in one click from the dashboard */
+  isSample: boolean("is_sample").notNull().default(false),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 }, (t) => [uniqueIndex("projects_slug_idx").on(t.slug)]);

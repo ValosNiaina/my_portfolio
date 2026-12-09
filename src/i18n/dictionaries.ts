@@ -22,6 +22,12 @@ const en = {
     pageTitle: ["Selected", "*work*"], projects: "projects", empty: "New projects are being prepared. Check back soon.",
     role: "Role", date: "Date", tools: "Tools", client: "Client", category: "Category", links: "Links", back: "Back to all work",
     next: "Next project",
+    explorer: {
+      work: "Work", all: "All", caseStudy: "Case study", category: "Category", grid: "Grid view", carousel: "Carousel view",
+      shuffle: "Shuffle", hint: "Projects. Drag, scroll or use the arrow keys to browse, Enter to open.", empty: "No project in this category yet.", open: "Open",
+    },
+    allWork: "All work", caseStudies: "Case studies", info: "Project info", credits: "Credits", design: "Design", year: "Year",
+    nextLabel: "Next project", contents: "Contents", visit: "Visit",
   },
   services: {
     label: "Services", title: ["What I can do", "for *you*"], seeAll: "See services & order",
@@ -29,6 +35,10 @@ const en = {
     pageIntro: "Choose a service, describe your project and send your request. I reply within 48 hours to confirm details and timing.",
     from: "from", quote: "On quote", requestQuote: "Request a quote", order: "Order", delivery: "Delivery",
     other: "Other",
+  },
+  pricing: {
+    label: "Pricing", title: ["Clear *prices*", "to get started"], all: "All prices",
+    note: "Starting prices in euros, excluding any printing or third-party costs. After a short call you get a fixed quote for your project, with no surprises.",
   },
   process: {
     label: "My creative process", title: ["From first call", "to *launch* day"],
@@ -50,7 +60,8 @@ const en = {
       unavailable: "Not taking new projects at the moment.",
     },
   },
-  testimonials: { label: "Testimonials", title: ["Kind words", "from *clients*"], prev: "Previous", next: "Next" },
+  testimonials: { label: "Testimonials", title: ["Kind words", "from *clients*"], prev: "Previous", next: "Next",
+    emptyQuote: "Client reviews will appear here as projects are delivered. Yours could be the first.", emptyName: "Your project", emptyRole: "Coming soon", emptyCta: "Start a project" },
   cta: { label: "Let's work together", title: ["Have a project", "in *mind*?"], button: "Start a project" },
   contact: {
     label: "Contact", title: ["Let's start", "a *project*"], email: "Email", based: "Based in", socials: "Socials",
@@ -110,6 +121,12 @@ const fr: Dict = {
     pageTitle: ["Projets", "*choisis*"], projects: "projets", empty: "De nouveaux projets sont en préparation. Revenez bientôt.",
     role: "Rôle", date: "Date", tools: "Outils", client: "Client", category: "Catégorie", links: "Liens", back: "Retour aux projets",
     next: "Projet suivant",
+    explorer: {
+      work: "Projets", all: "Tous", caseStudy: "Étude de cas", category: "Catégorie", grid: "Vue grille", carousel: "Vue carrousel",
+      shuffle: "Mélanger", hint: "Projets. Faites glisser, défiler ou utilisez les flèches pour parcourir, Entrée pour ouvrir.", empty: "Aucun projet dans cette catégorie pour le moment.", open: "Ouvrir",
+    },
+    allWork: "Tous les projets", caseStudies: "Études de cas", info: "Infos projet", credits: "Crédits", design: "Design", year: "Année",
+    nextLabel: "Projet suivant", contents: "Sommaire", visit: "Voir",
   },
   services: {
     label: "Services", title: ["Ce que je peux", "faire pour *vous*"], seeAll: "Voir les services et commander",
@@ -117,6 +134,10 @@ const fr: Dict = {
     pageIntro: "Choisissez un service, décrivez votre projet et envoyez votre demande. Je réponds sous 48 heures pour confirmer les détails et les délais.",
     from: "à partir de", quote: "Sur devis", requestQuote: "Demander un devis", order: "Commander", delivery: "Délai",
     other: "Autres",
+  },
+  pricing: {
+    label: "Tarifs", title: ["Des *tarifs* clairs", "pour commencer"], all: "Tous les tarifs",
+    note: "Prix de départ en euros, hors impression et frais de tiers. Après un court échange, vous recevez un devis fixe pour votre projet, sans surprise.",
   },
   process: {
     label: "Mon processus créatif", title: ["Du premier appel", "au *lancement*"],
@@ -138,7 +159,8 @@ const fr: Dict = {
       unavailable: "Je ne prends pas de nouveaux projets pour le moment.",
     },
   },
-  testimonials: { label: "Témoignages", title: ["Ce que disent", "mes *clients*"], prev: "Précédent", next: "Suivant" },
+  testimonials: { label: "Témoignages", title: ["Ce que disent", "mes *clients*"], prev: "Précédent", next: "Suivant",
+    emptyQuote: "Les avis clients apparaîtront ici au fil des projets livrés. Le vôtre pourrait être le premier.", emptyName: "Votre projet", emptyRole: "Bientôt", emptyCta: "Démarrer un projet" },
   cta: { label: "Travaillons ensemble", title: ["Un projet", "en *tête* ?"], button: "Démarrer un projet" },
   contact: {
     label: "Contact", title: ["Démarrons", "un *projet*"], email: "E-mail", based: "Basé à", socials: "Réseaux",
