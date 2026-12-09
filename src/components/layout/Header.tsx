@@ -7,6 +7,7 @@ import { useHref, useSite } from "@/components/providers/SiteProvider";
 import { ease, easeOut } from "@/lib/motion";
 import { Roll, RollLink } from "@/components/ui/RollLink";
 import { LangSwitch, SocialIcons, ThemeToggle } from "./Controls";
+import { MusicToggle } from "./MusicToggle";
 
 export function Header() {
   const { t, data } = useSite();
@@ -53,9 +54,11 @@ export function Header() {
           </nav>
           <div className="hidden lg:flex items-center gap-3">
             <LangSwitch />
+            <MusicToggle />
             <ThemeToggle />
           </div>
           <div className="flex lg:hidden items-center gap-2">
+            <MusicToggle />
             <ThemeToggle />
             <button className="h-11 px-2 text-[15px]" aria-expanded={open} aria-controls="menu" onClick={() => setOpen((o) => !o)}>
               <Roll>{open ? t.header.close : t.header.menu}</Roll>

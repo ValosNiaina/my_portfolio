@@ -63,10 +63,12 @@ export const defaultStats: Stat[] = [
 export const defaultToolkit: ToolGroup[] = [
   { groupEn: "Design", groupFr: "Design", items: [
     { name: "Figma", icon: "figma" }, { name: "Illustrator", icon: "Ai" }, { name: "Photoshop", icon: "Ps" }, { name: "InDesign", icon: "Id" },
+    { name: "Canva", icon: "Cv" }, { name: "Adobe XD", icon: "Xd" },
   ] },
-  { groupEn: "Motion", groupFr: "Animation", items: [{ name: "After Effects", icon: "Ae" }, { name: "Framer Motion", icon: "framer" }] },
+  { groupEn: "Motion", groupFr: "Animation", items: [{ name: "After Effects", icon: "Ae" }, { name: "Framer Motion", icon: "framer" }, { name: "CapCut", icon: "Cc" }] },
   { groupEn: "Development", groupFr: "Développement", items: [
     { name: "React", icon: "react" }, { name: "Next.js", icon: "nextdotjs" }, { name: "WordPress", icon: "wordpress" }, { name: "TypeScript", icon: "typescript" },
+    { name: "Python", icon: "python" },
   ] },
 ];
 

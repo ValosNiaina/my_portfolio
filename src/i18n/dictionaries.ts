@@ -2,7 +2,8 @@ import type { Locale } from "./config";
 
 const en = {
   nav: { work: "Work", services: "Services", about: "About", contact: "Contact", order: "Order a service" },
-  header: { menu: "Menu", close: "Close", theme: { dark: "Dark", light: "Light", toggle: "Switch theme" }, language: "Language" },
+  header: { menu: "Menu", close: "Close", theme: { dark: "Dark", light: "Light", toggle: "Switch theme" }, language: "Language",
+    music: { enable: "Enable Music", disable: "Disable Music", error: "Music unavailable" } },
   preloader: { portfolio: "Portfolio" },
   hero: {
     eyebrow: "Designer · Developer",
@@ -101,7 +102,8 @@ export type Dict = typeof en;
 
 const fr: Dict = {
   nav: { work: "Projets", services: "Services", about: "À propos", contact: "Contact", order: "Commander un service" },
-  header: { menu: "Menu", close: "Fermer", theme: { dark: "Sombre", light: "Clair", toggle: "Changer de thème" }, language: "Langue" },
+  header: { menu: "Menu", close: "Fermer", theme: { dark: "Sombre", light: "Clair", toggle: "Changer de thème" }, language: "Langue",
+    music: { enable: "Activer la musique", disable: "Couper la musique", error: "Musique indisponible" } },
   preloader: { portfolio: "Portfolio" },
   hero: {
     eyebrow: "Designer · Développeur",

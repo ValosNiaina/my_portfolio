@@ -82,6 +82,26 @@ if (process.env.SEED_SAMPLES !== "0" && !flag && np === 0) {
   console.log(`[seed] ${SAMPLE_PROJECTS.length} sample projects inserted`);
 } else console.log("[seed] sample projects skipped");
 
+// Tools added on request (2026-12-09): appended once to an existing toolkit,
+// skipping any the dashboard already lists. Remembered in settings.toolkit_v2.
+const [tkFlag] = await db.select().from(s.settings).where(eq(s.settings.key, "toolkit_v2"));
+if (!tkFlag) {
+  const [tk] = await db.select().from(s.settings).where(eq(s.settings.key, "toolkit"));
+  if (tk && Array.isArray(tk.value)) {
+    const groups = tk.value as typeof defaultToolkit;
+    const add: Record<string, { name: string; icon: string }[]> = {
+      Design: [{ name: "Canva", icon: "Cv" }, { name: "Adobe XD", icon: "Xd" }],
+      Motion: [{ name: "CapCut", icon: "Cc" }],
+      Development: [{ name: "Python", icon: "python" }],
+    };
+    const have = new Set(groups.flatMap((g) => g.items.map((i) => i.name.toLowerCase())));
+    const next = groups.map((g) => ({ ...g, items: [...g.items, ...(add[g.groupEn] ?? []).filter((i) => !have.has(i.name.toLowerCase()))] }));
+    await db.update(s.settings).set({ value: next }).where(eq(s.settings.key, "toolkit"));
+    console.log("[seed] toolkit updated");
+  }
+  await db.insert(s.settings).values({ key: "toolkit_v2", value: { done: true } }).onConflictDoNothing();
+}
+
 // Portrait supplied by Valōs (public/static): set once on an existing profile that
 // has no photo yet. Removing it in the dashboard is remembered (settings.photo).
 const [photoFlag] = await db.select().from(s.settings).where(eq(s.settings.key, "photo"));

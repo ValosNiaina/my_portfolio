@@ -153,3 +153,8 @@ textarea.field { resize: vertical; min-height: 120px; }
 /* Inverted band (services overview): accent must contrast with the band, not the page. */
 [data-invert] { --accent-text: #4d6b00; }
 :root[data-theme="light"] [data-invert] { --accent-text: #d9ff3f; }
+
+/* music toggle: sound waves breathe while the soundtrack plays */
+@keyframes music-wave { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
+.music-wave { animation: music-wave 1.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .music-wave { animation: none; opacity: 0.8; } }
