@@ -1,0 +1,35 @@
+4:"$Sreact.fragment"
+5:"/my_portfolio/_next/static/chunks/3kd0gwfm-w7nu.js"
+6:I[39756,["$5"],"default"]
+7:I[37457,["$5"],"default"]
+e:"/my_portfolio/_next/static/chunks/3zq9m564e2vmc.js"
+f:"/my_portfolio/_next/static/chunks/08pgfu4h7vmrx.js"
+10:"/my_portfolio/_next/static/chunks/2kvs_rb-drbar.js"
+11:"/my_portfolio/_next/static/chunks/09cd5mlpn53yr.js"
+12:"/my_portfolio/_next/static/chunks/203kaek-so0le.js"
+13:"/my_portfolio/_next/static/chunks/2f7xjync1ri56.js"
+14:I[10315,["$e","$f","$10","$11","$12","$13"],"ProjectDetail"]
+15:I[97367,["$5"],"OutletBoundary"]
+16:"$Sreact.suspense"
+19:"ViewportBoundary"
+1a:I[97367,["$5"],"$19"]
+1b:"MetadataBoundary"
+1c:I[97367,["$5"],"$1b"]
+1d:I[27201,["$5"],"IconMark"]
+9:X
+9:C
+a:X
+d:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$4","c",{"children":[["$","$L14",null,{"n":10,"title":"Portefeuille Fanilo Pay","summary":"Un portefeuille mobile qui rend l'envoi d'argent aussi simple que l'envoi d'un message.","disciplineLabel":"UI/UX","isCase":true,"workHref":"/fr/work","sections":[{"id":"apercu","title":"Aperçu","blocks":[{"type":"p","text":"Fanilo Pay est un portefeuille mobile pour les personnes payées en espèces qui règlent leurs factures au guichet. L'objectif : une application sereine, digne de confiance dès le premier écran."},{"type":"img","index":1}]},{"id":"le-probleme","title":"Le problème","blocks":[{"type":"p","text":"Des entretiens avec 18 commerçants et étudiants ont révélé trois difficultés :"},{"type":"ul","items":["Les frais n'apparaissaient qu'à la toute fin d'un transfert.","Le solde était caché derrière plusieurs écrans.","Les messages d'erreur utilisaient un jargon bancaire peu compris."]}]},{"id":"demarche","title":"Démarche","blocks":[{"type":"p","text":"Le solde et les trois actions les plus fréquentes ont été placés en haut de l'accueil, et les frais sont affichés avant la confirmation du montant. Chaque message a été réécrit en français et en malgache simples."}]},{"id":"systeme-de-design","title":"Système de design","blocks":[{"type":"p","text":"Un petit système garde l'application cohérente : une couleur d'encre, un accent citron, des catégories pastel et une seule police en cinq tailles."},{"type":"img","index":2}]},{"id":"resultat","title":"Résultat","blocks":[{"type":"p","text":"Lors d'un test sur prototype cliquable, les participants ont réalisé un premier transfert 40 % plus vite qu'avec l'ancienne application du client, et tous pouvaient citer les frais avant de confirmer."}]},{"id":"mon-role","title":"Mon rôle","blocks":[{"type":"ul","items":["Entretiens et parcours utilisateurs","Architecture de l'information et wireframes","Design visuel et système de design","Prototype et tests utilisateurs"]}]}],"images":[{"url":"/my_portfolio/samples/fanilo-1.webp","w":1600,"h":1067,"alt":"Écran d'accueil du portefeuille sur un téléphone"},{"url":"/my_portfolio/samples/fanilo-2.webp","w":1600,"h":978,"alt":"Écrans accueil, envoi et carte"},{"url":"/my_portfolio/samples/fanilo-3.webp","w":1600,"h":978,"alt":"Couleurs, typographie et boutons"}],"gallery":[],"credits":[{"k":"Design","v":"Valōs Niaina"},{"k":"Rôle","v":"Product design, recherche UX"},{"k":"Client","v":"Fanilo (sample)"},{"k":"Année","v":"2026"}],"tools":["Figma","FigJam","Maze"],"links":[],"next":{"href":"/fr/work/hira-sessions","n":11,"title":"Hira Sessions","disciplineLabel":"Motion","cover":{"url":"/my_portfolio/samples/hira-1.webp","w":1200,"h":1600,"alt":"Image d'affiche d'un épisode"}},"labels":{"allWork":"Tous les projets","caseStudies":"Études de cas","caseStudy":"Étude de cas","info":"Infos projet","credits":"Crédits","next":"Projet suivant","contents":"Sommaire","overview":"","visit":"Voir","work":"Projets"}}],[["$","script","script-0",{"src":"/my_portfolio/_next/static/chunks/2f7xjync1ri56.js","async":true}]],["$","$L15",null,{"children":["$","$16",null,{"name":"Next.MetadataOutlet","children":"$@17"}]}]]}],"p":"$@18","v":null,"s":"$a"}}]]
+b:[["children",{"s":{"n":"slug","t":"d","k":"fanilo-pay","s":[]},"h":131168,"d":{"r":["$","$4","c",{"children":[null,["$","$L6",null,{"parallelRouterKey":"children","template":["$","$L7",null,{}]}]]}],"p":"$@c","v":"$9","s":"$a"},"c":"$Qd"}]]
+3:[["children",{"s":"work","h":262208,"d":{"r":["$","$4","c",{"children":[null,["$","$L6",null,{"parallelRouterKey":"children","template":["$","$L7",null,{}]}]]}],"p":"$@8","v":"$9","s":"$a"},"c":"$Qb"}]]
+2:[["children",{"s":{"n":"locale","t":"d","k":"fr","s":[]},"h":393264,"c":"$Q3"}]]
+1:[["children",{"s":"(site)","h":262256,"c":"$Q2"}]]
+0:{"t":{"t":{"s":"","h":262224,"c":"$Q1"},"h":{"r":["$","$4","h",{"children":[null,["$","$L1a",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L1c",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$16",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Portefeuille Fanilo Pay · Valōs Niaina"}],["$","meta","1",{"name":"description","content":"Un portefeuille mobile qui rend l'envoi d'argent aussi simple que l'envoi d'un message."}],["$","link","2",{"rel":"canonical","href":"https://valosniaina.github.io/my_portfolio/fr/work/fanilo-pay/"}],["$","link","3",{"rel":"alternate","hrefLang":"en","href":"https://valosniaina.github.io/my_portfolio/en/work/fanilo-pay/"}],["$","link","4",{"rel":"alternate","hrefLang":"fr","href":"https://valosniaina.github.io/my_portfolio/fr/work/fanilo-pay/"}],["$","meta","5",{"property":"og:title","content":"Portefeuille Fanilo Pay · Valōs Niaina"}],["$","meta","6",{"property":"og:description","content":"Un portefeuille mobile qui rend l'envoi d'argent aussi simple que l'envoi d'un message."}],["$","meta","7",{"property":"og:image","content":"https://valosniaina.github.io/my_portfolio/my_portfolio/samples/fanilo-1.webp"}],["$","meta","8",{"name":"twitter:card","content":"summary_large_image"}],["$","meta","9",{"name":"twitter:title","content":"Portefeuille Fanilo Pay · Valōs Niaina"}],["$","meta","10",{"name":"twitter:description","content":"Un portefeuille mobile qui rend l'envoi d'argent aussi simple que l'envoi d'un message."}],["$","meta","11",{"name":"twitter:image","content":"https://valosniaina.github.io/my_portfolio/my_portfolio/samples/fanilo-1.webp"}],["$","link","12",{"rel":"icon","href":"/my_portfolio/favicon.ico?favicon.117ezoe8m31dk.ico","sizes":"48x48","type":"image/x-icon"}],["$","$L1d","13",{}]]}]}],null]}],["$","meta",null,{"name":"next-size-adjust","content":""}]]}],"p":"$@1e","v":null,"s":"$a"}},"u":"$@1f","b":"BrWqIesumOi17GNxcemcX"}
+17:null
+1f:true
+a:300
+a:C
+c:"$undefined"
+8:"$undefined"
+1e:"$undefined"
+18:"$undefined"

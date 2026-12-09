@@ -1,0 +1,35 @@
+4:"$Sreact.fragment"
+5:"/my_portfolio/_next/static/chunks/3kd0gwfm-w7nu.js"
+6:I[39756,["$5"],"default"]
+7:I[37457,["$5"],"default"]
+e:"/my_portfolio/_next/static/chunks/3zq9m564e2vmc.js"
+f:"/my_portfolio/_next/static/chunks/08pgfu4h7vmrx.js"
+10:"/my_portfolio/_next/static/chunks/2kvs_rb-drbar.js"
+11:"/my_portfolio/_next/static/chunks/09cd5mlpn53yr.js"
+12:"/my_portfolio/_next/static/chunks/203kaek-so0le.js"
+13:"/my_portfolio/_next/static/chunks/2f7xjync1ri56.js"
+14:I[10315,["$e","$f","$10","$11","$12","$13"],"ProjectDetail"]
+15:I[97367,["$5"],"OutletBoundary"]
+16:"$Sreact.suspense"
+19:"ViewportBoundary"
+1a:I[97367,["$5"],"$19"]
+1b:"MetadataBoundary"
+1c:I[97367,["$5"],"$1b"]
+1d:I[27201,["$5"],"IconMark"]
+9:X
+9:C
+a:X
+d:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$4","c",{"children":[["$","$L14",null,{"n":6,"title":"Zébu Run 10K","summary":"Affiche d'une course solidaire en ville autour du lac Anosy.","disciplineLabel":"Affiche","isCase":false,"workHref":"/fr/work","sections":[{"id":"intro","title":null,"blocks":[{"type":"p","text":"Un seul bleu électrique, un zébu ludique et une typographie très grande : l'affiche devait se lire depuis l'autre côté de la rue."}]}],"images":[{"url":"/my_portfolio/samples/zebu-1.webp","w":1200,"h":1700,"alt":"Affiche Zébu Run"}],"gallery":[],"credits":[{"k":"Design","v":"Valōs Niaina"},{"k":"Rôle","v":"Design d'affiche"},{"k":"Client","v":"Zébu Run (sample)"},{"k":"Année","v":"2026"},{"k":"Outils","v":"Illustrator"}],"tools":["Illustrator"],"links":[],"next":{"href":"/fr/work/isalo-lodge-booking","n":7,"title":"Réservation Isalo Lodge","disciplineLabel":"UI/UX","cover":{"url":"/my_portfolio/samples/isalo-1.webp","w":1600,"h":1067,"alt":"Cartes de comparaison des chambres"}},"labels":{"allWork":"Tous les projets","caseStudies":"Études de cas","caseStudy":"Étude de cas","info":"Infos projet","credits":"Crédits","next":"Projet suivant","contents":"Sommaire","overview":"","visit":"Voir","work":"Projets"}}],[["$","script","script-0",{"src":"/my_portfolio/_next/static/chunks/2f7xjync1ri56.js","async":true}]],["$","$L15",null,{"children":["$","$16",null,{"name":"Next.MetadataOutlet","children":"$@17"}]}]]}],"p":"$@18","v":null,"s":"$a"}}]]
+b:[["children",{"s":{"n":"slug","t":"d","k":"zebu-run-10k","s":[]},"h":131168,"d":{"r":["$","$4","c",{"children":[null,["$","$L6",null,{"parallelRouterKey":"children","template":["$","$L7",null,{}]}]]}],"p":"$@c","v":"$9","s":"$a"},"c":"$Qd"}]]
+3:[["children",{"s":"work","h":262208,"d":{"r":["$","$4","c",{"children":[null,["$","$L6",null,{"parallelRouterKey":"children","template":["$","$L7",null,{}]}]]}],"p":"$@8","v":"$9","s":"$a"},"c":"$Qb"}]]
+2:[["children",{"s":{"n":"locale","t":"d","k":"fr","s":[]},"h":393264,"c":"$Q3"}]]
+1:[["children",{"s":"(site)","h":262256,"c":"$Q2"}]]
+0:{"t":{"t":{"s":"","h":262224,"c":"$Q1"},"h":{"r":["$","$4","h",{"children":[null,["$","$L1a",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L1c",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$16",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Zébu Run 10K · Valōs Niaina"}],["$","meta","1",{"name":"description","content":"Affiche d'une course solidaire en ville autour du lac Anosy."}],["$","link","2",{"rel":"canonical","href":"https://valosniaina.github.io/my_portfolio/fr/work/zebu-run-10k/"}],["$","link","3",{"rel":"alternate","hrefLang":"en","href":"https://valosniaina.github.io/my_portfolio/en/work/zebu-run-10k/"}],["$","link","4",{"rel":"alternate","hrefLang":"fr","href":"https://valosniaina.github.io/my_portfolio/fr/work/zebu-run-10k/"}],["$","meta","5",{"property":"og:title","content":"Zébu Run 10K · Valōs Niaina"}],["$","meta","6",{"property":"og:description","content":"Affiche d'une course solidaire en ville autour du lac Anosy."}],["$","meta","7",{"property":"og:image","content":"https://valosniaina.github.io/my_portfolio/my_portfolio/samples/zebu-1.webp"}],["$","meta","8",{"name":"twitter:card","content":"summary_large_image"}],["$","meta","9",{"name":"twitter:title","content":"Zébu Run 10K · Valōs Niaina"}],["$","meta","10",{"name":"twitter:description","content":"Affiche d'une course solidaire en ville autour du lac Anosy."}],["$","meta","11",{"name":"twitter:image","content":"https://valosniaina.github.io/my_portfolio/my_portfolio/samples/zebu-1.webp"}],["$","link","12",{"rel":"icon","href":"/my_portfolio/favicon.ico?favicon.117ezoe8m31dk.ico","sizes":"48x48","type":"image/x-icon"}],["$","$L1d","13",{}]]}]}],null]}],["$","meta",null,{"name":"next-size-adjust","content":""}]]}],"p":"$@1e","v":null,"s":"$a"}},"u":"$@1f","b":"BrWqIesumOi17GNxcemcX"}
+17:null
+1f:true
+a:300
+a:C
+c:"$undefined"
+8:"$undefined"
+1e:"$undefined"
+18:"$undefined"
