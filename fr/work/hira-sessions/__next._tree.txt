@@ -1,8 +1,8 @@
-:HL["/my_portfolio/_next/static/chunks/17ukpryporoj6.css","style"]
+:HL["/my_portfolio/_next/static/chunks/04x793wm2mxey.css","style"]
 :HC["/",""]
 5:[["children",{"s":"__PAGE__","h":160}]]
 4:[["children",{"s":{"n":"slug","t":"d","k":"hira-sessions","s":[]},"h":131168,"c":"$Q5"}]]
 3:[["children",{"s":"work","h":262208,"c":"$Q4"}]]
 2:[["children",{"s":{"n":"locale","t":"d","k":"fr","s":[]},"h":393264,"c":"$Q3"}]]
 1:[["children",{"s":"(site)","h":262256,"c":"$Q2"}]]
-0:{"b":"G0uDtonn4GXPVlCgAE-73","t":{"t":{"s":"","h":262224,"c":"$Q1"}}}
+0:{"b":"kEvzFLBkiZfEW0rd2ug1q","t":{"t":{"s":"","h":262224,"c":"$Q1"}}}
