@@ -32,7 +32,7 @@ Rules built in: services without a price show **“On quote / Request a quote”
 
 | Service | Used for | Free plan (checked Dec 2026) | Notes |
 | --- | --- | --- | --- |
-| **Netlify** | Hosting, serverless functions | 300 credits / month. A production deploy costs 15 credits, bandwidth 20 credits/GB, compute 10 credits/GB-hour | If credits run out on the free plan, the site is **paused until next month**. Dashboard edits do not trigger deploys, only `git push` to `main` does. Keep pushes to a minimum. |
+| **Vercel** (Hobby) | Hosting, serverless functions | 100 GB bandwidth, 1M function invocations, 4 CPU-hours, 1M CDN requests / month; 100 deploys / day | If a limit is exceeded, Vercel can **pause the account for up to 30 days**. The Hobby plan is for *personal or non-commercial use* only (Vercel Terms §4). A site that takes paid client orders may count as commercial: Vercel Pro costs 20 USD / month. Uploads are limited to 4.5 MB per request (the dashboard shrinks photos to under 4 MB automatically). |
 | **Neon** | PostgreSQL + image storage | 1 GB database, 100 CU-hours compute / month, 5 GB object storage | The database sleeps after 5 min idle; the first request after that takes ~0.5–1 s. |
 | **Resend** | Order notification email | 3,000 emails / month, 100 / day | Without a verified domain Resend can only send **to your own Resend account email**. Client confirmation emails need a domain you own (a domain costs ~10–15 USD/year). |
 
@@ -72,16 +72,19 @@ npm run admin:create -- rakotoniainaherinavalona28@gmail.com
 
 ---
 
-## 4. Deploy on Netlify (same GitHub repository)
+## 4. Deploy on Vercel (same GitHub repository)
 
-1. Netlify → **Add new site → Import from Git → GitHub →** `ValosNiaina/my_portfolio`, branch `main`.
-2. Build settings are read from `netlify.toml` (`npm run build:netlify`: migrate → seed → build).
-3. **Site settings → Environment variables:** add every variable from `.env.example` (mark the keys and passwords as secret). Never commit them.
-4. Deploy. Test on the `*.netlify.app` URL: open `/admin`, sign in, upload a photo, place a test order.
-5. In Dashboard → Settings, set **Site URL** to the Netlify URL (or your domain).
-6. Only then replace the GitHub Pages link where you share it.
+1. Vercel → **Add New → Project → Import Git Repository →** `ValosNiaina/my_portfolio`, branch `main`. Framework: Next.js (detected).
+2. The build command comes from `vercel.json` (`npm run build:vercel`: migrate → seed → build). Leave the other settings as they are.
+3. **Database:** easiest is Vercel → **Storage → Create → Neon** (Marketplace). It creates the Neon database and adds `DATABASE_URL` and `DATABASE_URL_UNPOOLED` to the project automatically. You can also paste them from an existing Neon project.
+4. **Settings → Environment Variables:** add the other variables from `.env.example` (storage, email) for *Production*. Never commit them.
+5. Deploy. Test on the `*.vercel.app` URL: open `/admin`, sign in, upload a photo, place a test order.
+6. In Dashboard → Settings, set **Site URL** to the Vercel URL (or your domain).
+7. Only then replace the GitHub Pages link where you share it.
 
-**Rollback:** GitHub Pages keeps serving the static preview from the `gh-pages` branch, independent of Netlify. In Netlify, *Deploys → (older deploy) → Publish deploy* restores any previous version instantly.
+Every `git push` to `main` deploys automatically. Dashboard edits are live without a new deploy.
+
+**Rollback:** GitHub Pages keeps serving the static preview from the `gh-pages` branch, independent of Vercel. In Vercel, *Deployments → (older deployment) → Promote to Production* restores any previous version instantly.
 
 ### GitHub Pages preview
 `npm run build:pages` exports a static copy of the public pages (default content, no dashboard, forms in demo mode). It is published on the `gh-pages` branch at https://valosniaina.github.io/my_portfolio/. GitHub Pages cannot run the dashboard, database or email.

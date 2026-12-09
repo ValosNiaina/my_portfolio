@@ -12,7 +12,7 @@
     "db:migrate": "tsx scripts/migrate.mts",
     "db:seed": "tsx scripts/seed.mts",
     "admin:create": "tsx scripts/create-admin.mts",
-    "build:netlify": "npm run db:migrate && npm run db:seed && next build"
+    "build:vercel": "npm run db:migrate && npm run db:seed && next build"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1187.0",

@@ -17,7 +17,7 @@ const sha256 = (v: string) => createHash("sha256").update(v).digest("hex");
 
 async function clientIp() {
   const h = await headers();
-  return (h.get("x-nf-client-connection-ip") || h.get("x-forwarded-for")?.split(",")[0] || "unknown").trim();
+  return (h.get("x-real-ip") || h.get("x-forwarded-for")?.split(",")[0] || "unknown").trim();
 }
 
 /** Returns true when the key is under the limit; counts this attempt. */

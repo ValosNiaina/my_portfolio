@@ -17,7 +17,28 @@ const nextConfig: NextConfig = {
         images: { unoptimized: true },
         env: { NEXT_PUBLIC_DEMO: "1", NEXT_PUBLIC_BASE_PATH: "/my_portfolio" },
       }
-    : {}),
+    : {
+        // Security headers (served by Vercel; static exports can't set headers)
+        async headers() {
+          return [
+            {
+              source: "/:path*",
+              headers: [
+                { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+                { key: "X-Content-Type-Options", value: "nosniff" },
+                { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+              ],
+            },
+            {
+              source: "/admin/:path*",
+              headers: [
+                { key: "X-Robots-Tag", value: "noindex, nofollow" },
+                { key: "X-Frame-Options", value: "DENY" },
+              ],
+            },
+          ];
+        },
+      }),
 };
 
 export default nextConfig;

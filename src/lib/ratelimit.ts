@@ -5,7 +5,7 @@ import { db, schema as s } from "@/db";
 
 export async function clientIp() {
   const h = await headers();
-  return (h.get("x-nf-client-connection-ip") || h.get("x-forwarded-for")?.split(",")[0] || "unknown").trim();
+  return (h.get("x-real-ip") || h.get("x-forwarded-for")?.split(",")[0] || "unknown").trim();
 }
 
 /** Fixed-window limiter stored in Postgres (works across serverless instances). */

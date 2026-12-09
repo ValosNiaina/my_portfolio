@@ -199,21 +199,29 @@ export function Bilingual({ label, en, fr, onEn, onFr, multiline, rows, errorEn,
 
 export type Uploaded = { url: string; key: string; width: number; height: number };
 
-/** Shrinks big photos in the browser so uploads stay under the server's request limit. */
+/** Vercel functions accept request bodies up to 4.5 MB, so big photos are shrunk in the browser first. */
+const MAX_UPLOAD = 4 * 1024 * 1024;
+
 async function shrink(file: File): Promise<Blob> {
-  if (file.size < 4.5 * 1024 * 1024 || !/^image\/(jpeg|png|webp)$/.test(file.type)) return file;
+  if (file.size <= MAX_UPLOAD || !/^image\/(jpeg|png|webp)$/.test(file.type)) return file;
   const bmp = await createImageBitmap(file);
-  const scale = Math.min(1, 2400 / Math.max(bmp.width, bmp.height));
-  const c = document.createElement("canvas");
-  c.width = Math.round(bmp.width * scale);
-  c.height = Math.round(bmp.height * scale);
-  c.getContext("2d")!.drawImage(bmp, 0, 0, c.width, c.height);
-  return new Promise((res) => c.toBlob((b) => res(b ?? file), "image/jpeg", 0.88));
+  let side = 2400;
+  for (let q = 0.88; ; q -= 0.12) {
+    const scale = Math.min(1, side / Math.max(bmp.width, bmp.height));
+    const c = document.createElement("canvas");
+    c.width = Math.round(bmp.width * scale);
+    c.height = Math.round(bmp.height * scale);
+    c.getContext("2d")!.drawImage(bmp, 0, 0, c.width, c.height);
+    const blob = await new Promise<Blob | null>((res) => c.toBlob(res, "image/jpeg", q));
+    if (!blob) return file;
+    if (blob.size <= MAX_UPLOAD || q < 0.5) return blob;
+    side = Math.round(side * 0.85);
+  }
 }
 
 export async function uploadImage(file: File, folder: "projects" | "profile" | "testimonials" | "tools"): Promise<Uploaded> {
   const blob = await shrink(file);
-  if (blob.size > 5.8 * 1024 * 1024) throw new Error("Image is too large (max ~6 MB). Please export a smaller file.");
+  if (blob.size > MAX_UPLOAD) throw new Error("Image is too large (max 4 MB). Please export a smaller file.");
   const fd = new FormData();
   fd.append("folder", folder);
   fd.append("file", blob, file.name);
