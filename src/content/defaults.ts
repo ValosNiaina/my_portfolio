@@ -70,6 +70,9 @@ export const defaultToolkit: ToolGroup[] = [
     { name: "React", icon: "react" }, { name: "Next.js", icon: "nextdotjs" }, { name: "WordPress", icon: "wordpress" }, { name: "TypeScript", icon: "typescript" },
     { name: "Python", icon: "python" },
   ] },
+  { groupEn: "Animation & Illustration", groupFr: "Animation & illustration", items: [
+    { name: "Clip Studio Paint", icon: "Cs" }, { name: "Moho Animation", icon: "Mo" }, { name: "Krita", icon: "krita" },
+  ] },
 ];
 
 export const defaultSite: SiteSettings = {

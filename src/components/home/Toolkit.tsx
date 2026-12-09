@@ -15,7 +15,8 @@ export function Toolkit({ groups }: { groups: ToolGroup[] }) {
       <SectionHead label={t.toolkit.label}>
         <RevealText lines={t.toolkit.title} className="h2" />
       </SectionHead>
-      <div className="grid gap-12 md:grid-cols-3 md:gap-8">
+      {/* 4 groups read best as a 2 × 2 grid, otherwise up to 3 per row */}
+      <div className={`grid gap-12 md:gap-x-8 md:gap-y-14 md:grid-cols-2 ${groups.length % 3 === 0 ? "lg:grid-cols-3" : groups.length === 4 ? "" : "lg:grid-cols-3"}`}>
         {groups.map((g, gi) => (
           <div key={g.groupEn + gi}>
             <p className="label mb-6">{locale === "fr" ? g.groupFr : g.groupEn}</p>

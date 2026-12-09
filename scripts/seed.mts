@@ -101,6 +101,17 @@ if (!tkFlag) {
   }
   await db.insert(s.settings).values({ key: "toolkit_v2", value: { done: true } }).onConflictDoNothing();
 }
+// New "Animation & Illustration" group (2026-12-09), added once (settings.toolkit_v3).
+const [tk3] = await db.select().from(s.settings).where(eq(s.settings.key, "toolkit_v3"));
+if (!tk3) {
+  const [tk] = await db.select().from(s.settings).where(eq(s.settings.key, "toolkit"));
+  const group = defaultToolkit.find((g) => g.groupEn === "Animation & Illustration")!;
+  if (tk && Array.isArray(tk.value) && !(tk.value as typeof defaultToolkit).some((g) => g.groupEn === group.groupEn)) {
+    await db.update(s.settings).set({ value: [...(tk.value as typeof defaultToolkit), group] }).where(eq(s.settings.key, "toolkit"));
+    console.log("[seed] toolkit group added");
+  }
+  await db.insert(s.settings).values({ key: "toolkit_v3", value: { done: true } }).onConflictDoNothing();
+}
 
 // Portrait supplied by Valōs (public/static): set once on an existing profile that
 // has no photo yet. Removing it in the dashboard is remembered (settings.photo).
