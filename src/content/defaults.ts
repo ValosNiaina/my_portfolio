@@ -35,8 +35,8 @@ export const defaultProfile: Profile = {
   role: { en: "Designer & Web Developer", fr: "Designer & Développeur web" },
   location: "Antananarivo, Madagascar",
   email: "rakotoniainaherinavalona28@gmail.com",
-  photoUrl: null,
-  photoKey: null,
+  photoUrl: `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/static/valos-niaina.webp`,
+  photoKey: "static/valos-niaina.webp",
   bio: {
     en: [
       "I'm Herinavalona RAKOTONIAINA, a multidisciplinary designer and web developer, a graduate of the National School of Computer Science (ENI) in Fianarantsoa, currently based in Antananarivo, Madagascar.\nWith an academic background in computer science and several years of experience in the creative and digital industries, I combine strategic thinking, artistic vision, and technical expertise to transform ideas into strong visual identities and meaningful digital experiences.",

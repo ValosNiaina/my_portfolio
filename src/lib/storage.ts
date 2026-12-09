@@ -76,7 +76,7 @@ export async function saveImage(file: File, folder: "projects" | "profile" | "te
 
 export async function deleteImage(key: string | null | undefined) {
   // sample images ship with the site (public/samples) and are never deleted
-  if (!key || key.includes("..") || key.startsWith("samples/")) return;
+  if (!key || key.includes("..") || key.startsWith("samples/") || key.startsWith("static/")) return;
   try {
     if (driver() === "local") await unlink(path.join(process.cwd(), "public", "uploads", key));
     else await client().send(new DeleteObjectCommand({ Bucket: process.env.S3_BUCKET, Key: key }));

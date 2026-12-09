@@ -82,5 +82,18 @@ if (process.env.SEED_SAMPLES !== "0" && !flag && np === 0) {
   console.log(`[seed] ${SAMPLE_PROJECTS.length} sample projects inserted`);
 } else console.log("[seed] sample projects skipped");
 
+// Portrait supplied by Valōs (public/static): set once on an existing profile that
+// has no photo yet. Removing it in the dashboard is remembered (settings.photo).
+const [photoFlag] = await db.select().from(s.settings).where(eq(s.settings.key, "photo"));
+if (!photoFlag) {
+  const [prof] = await db.select().from(s.settings).where(eq(s.settings.key, "profile"));
+  const v = (prof?.value ?? {}) as { photoUrl?: string | null };
+  if (prof && !v.photoUrl) {
+    await db.update(s.settings).set({ value: { ...v, photoUrl: "/static/valos-niaina.webp", photoKey: "static/valos-niaina.webp" } }).where(eq(s.settings.key, "profile"));
+    console.log("[seed] profile photo set");
+  }
+  await db.insert(s.settings).values({ key: "photo", value: { seeded: true } }).onConflictDoNothing();
+}
+
 await client.end();
 console.log("[seed] done");
