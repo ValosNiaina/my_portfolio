@@ -1,8 +1,8 @@
-:HL["/my_portfolio/_next/static/chunks/2scgp3fooz2n5.css","style"]
+:HL["/my_portfolio/_next/static/chunks/12d2t1xmbe9ko.css","style"]
 :HC["/",""]
 5:[["children",{"s":"__PAGE__","h":160}]]
 4:[["children",{"s":{"n":"slug","t":"d","k":"antsiva-travel","s":[]},"h":131168,"c":"$Q5"}]]
 3:[["children",{"s":"work","h":262208,"c":"$Q4"}]]
 2:[["children",{"s":{"n":"locale","t":"d","k":"en","s":[]},"h":393264,"c":"$Q3"}]]
 1:[["children",{"s":"(site)","h":262256,"c":"$Q2"}]]
-0:{"b":"jSpovzAo8r9_jsOaN4BC0","t":{"t":{"s":"","h":262224,"c":"$Q1"}}}
+0:{"b":"HTiQSsB8CjVUUg7ohT3TR","t":{"t":{"s":"","h":262224,"c":"$Q1"}}}
