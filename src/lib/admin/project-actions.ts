@@ -1,0 +1,85 @@
+"use server";
+import { and, eq, ne } from "drizzle-orm";
+import { z } from "zod";
+import { db, schema as s } from "@/db";
+import { deleteImage } from "@/lib/storage";
+import { refreshAdmin, refreshPublicSite } from "@/lib/revalidate";
+import { adminAction, userError } from "./action";
+
+const url = z.string().trim().url("Enter a full URL starting with https://").refine((u) => /^https?:\/\//.test(u), "Use an http(s) link.");
+
+const projectInput = z.object({
+  id: z.number().int().nullable(),
+  slug: z.string().trim().min(2, "Required.").max(80).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Lowercase letters, numbers and dashes only."),
+  status: z.enum(["draft", "published"]),
+  categoryId: z.number().int().nullable(),
+  titleEn: z.string().trim().min(1, "Required.").max(160),
+  titleFr: z.string().trim().max(160),
+  summaryEn: z.string().trim().max(600), summaryFr: z.string().trim().max(600),
+  bodyEn: z.string().trim().max(20000), bodyFr: z.string().trim().max(20000),
+  roleEn: z.string().trim().max(200), roleFr: z.string().trim().max(200),
+  client: z.string().trim().max(160),
+  projectDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use a valid date.").or(z.literal("")),
+  tools: z.array(z.string().trim().min(1).max(60)).max(30),
+  links: z.array(z.object({ label: z.string().trim().max(80), url })).max(10),
+  images: z.array(z.object({
+    url: z.string().min(1), key: z.string().min(1), width: z.number().int().nullable(), height: z.number().int().nullable(),
+    altEn: z.string().trim().max(200), altFr: z.string().trim().max(200),
+  })).max(40),
+}).refine((p) => p.status === "draft" || p.images.length > 0, { path: ["images"], message: "Add at least one image before publishing." });
+
+export const saveProject = adminAction(projectInput, async (p) => {
+  const d = db();
+  const clash = await d.query.projects.findFirst({ where: p.id ? and(eq(s.projects.slug, p.slug), ne(s.projects.id, p.id)) : eq(s.projects.slug, p.slug) });
+  if (clash) throw userError("Another project already uses this URL slug.");
+
+  const values = {
+    slug: p.slug, status: p.status, categoryId: p.categoryId, titleEn: p.titleEn, titleFr: p.titleFr,
+    summaryEn: p.summaryEn, summaryFr: p.summaryFr, bodyEn: p.bodyEn, bodyFr: p.bodyFr, roleEn: p.roleEn, roleFr: p.roleFr,
+    client: p.client, projectDate: p.projectDate || null, tools: p.tools, links: p.links, updatedAt: new Date(),
+  };
+  let id = p.id;
+  const removed: string[] = [];
+  await d.transaction(async (tx) => {
+    if (id) {
+      const old = await tx.select().from(s.projectImages).where(eq(s.projectImages.projectId, id));
+      removed.push(...old.filter((o) => !p.images.some((i) => i.key === o.key)).map((o) => o.key));
+      await tx.update(s.projects).set(values).where(eq(s.projects.id, id));
+      await tx.delete(s.projectImages).where(eq(s.projectImages.projectId, id));
+    } else {
+      const [row] = await tx.insert(s.projects).values(values).returning({ id: s.projects.id });
+      id = row.id;
+    }
+    if (p.images.length)
+      await tx.insert(s.projectImages).values(p.images.map((img, i) => ({ ...img, projectId: id!, sort: i })));
+  });
+  await Promise.all(removed.map(deleteImage));
+  refreshPublicSite();
+  refreshAdmin();
+  return { id };
+});
+
+export const setProjectStatus = adminAction(z.object({ id: z.number().int(), status: z.enum(["draft", "published"]) }), async ({ id, status }) => {
+  if (status === "published") {
+    const img = await db().query.projectImages.findFirst({ where: eq(s.projectImages.projectId, id) });
+    if (!img) throw userError("Add at least one image before publishing.");
+  }
+  await db().update(s.projects).set({ status, updatedAt: new Date() }).where(eq(s.projects.id, id));
+  refreshPublicSite();
+  refreshAdmin();
+});
+
+export const deleteProject = adminAction(z.object({ id: z.number().int() }), async ({ id }) => {
+  const imgs = await db().select().from(s.projectImages).where(eq(s.projectImages.projectId, id));
+  await db().delete(s.projects).where(eq(s.projects.id, id));
+  await Promise.all(imgs.map((i) => deleteImage(i.key)));
+  refreshPublicSite();
+  refreshAdmin();
+});
+
+export const moveProject = adminAction(z.object({ ids: z.array(z.number().int()).max(500) }), async ({ ids }) => {
+  await db().transaction(async (tx) => {
+    for (const [i, id] of ids.entries()) await tx.update(s.projects).set({ sort: i }).where(eq(s.projects.id, id));
+  });
+  refreshPublicSite();
+});

@@ -15,7 +15,7 @@ const nextConfig: NextConfig = {
         basePath: "/my_portfolio",
         trailingSlash: true,
         images: { unoptimized: true },
-        env: { NEXT_PUBLIC_DEMO: "1" },
+        env: { NEXT_PUBLIC_DEMO: "1", NEXT_PUBLIC_BASE_PATH: "/my_portfolio" },
       }
     : {}),
 };

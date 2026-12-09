@@ -1,0 +1,63 @@
+"use server";
+import { z } from "zod";
+import { db, schema as s } from "@/db";
+import { getSetting } from "@/lib/data";
+import { deleteImage } from "@/lib/storage";
+import { refreshAdmin, refreshPublicSite } from "@/lib/revalidate";
+import { adminAction } from "./action";
+
+async function put(key: string, value: unknown) {
+  await db().insert(s.settings).values({ key, value, updatedAt: new Date() })
+    .onConflictDoUpdate({ target: s.settings.key, set: { value, updatedAt: new Date() } });
+  refreshPublicSite();
+  refreshAdmin();
+}
+
+const optUrl = z.string().trim().max(300).refine((v) => v === "" || /^https:\/\/[^\s]+\.[^\s]+/.test(v), "Enter a full https:// URL, or leave empty.");
+
+export const saveProfile = adminAction(z.object({
+  artistName: z.string().trim().min(1, "Required.").max(80),
+  fullName: z.string().trim().min(1, "Required.").max(120),
+  role: z.object({ en: z.string().trim().max(80), fr: z.string().trim().max(80) }),
+  bio: z.object({ en: z.array(z.string().trim().max(3000)).max(6), fr: z.array(z.string().trim().max(3000)).max(6) }),
+  location: z.string().trim().max(120),
+  email: z.string().trim().email("Enter a valid email."),
+  photoUrl: z.string().nullable(),
+  photoKey: z.string().nullable(),
+}), async (v) => {
+  const old = await getSetting("profile");
+  if (old.photoKey && old.photoKey !== v.photoKey) await deleteImage(old.photoKey);
+  await put("profile", { ...v, bio: { en: v.bio.en.filter(Boolean), fr: v.bio.fr.filter(Boolean) } });
+});
+
+export const saveSocials = adminAction(z.object({
+  upwork: optUrl,
+  linkedin: optUrl,
+  whatsapp: z.string().trim().max(30).refine((v) => v === "" || /^\+?[\d\s()-]{7,}$/.test(v), "Use international format, e.g. +261 34 00 000 00."),
+}), (v) => put("socials", v));
+
+export const saveAvailability = adminAction(z.object({
+  status: z.enum(["available", "busy", "unavailable"]),
+  month: z.number().int().min(1).max(12).nullable(),
+  year: z.number().int().min(2024).max(2100).nullable(),
+  messageEn: z.string().trim().max(200),
+  messageFr: z.string().trim().max(200),
+}), (v) => put("availability", v));
+
+export const saveStats = adminAction(z.array(z.object({
+  value: z.number().int().min(0).max(1_000_000),
+  prefix: z.string().max(3), suffix: z.string().max(3),
+  labelEn: z.string().trim().min(1, "Required.").max(60), labelFr: z.string().trim().min(1, "Required.").max(60),
+})).max(8), (v) => put("stats", v));
+
+export const saveToolkit = adminAction(z.array(z.object({
+  groupEn: z.string().trim().min(1, "Required.").max(40), groupFr: z.string().trim().min(1, "Required.").max(40),
+  items: z.array(z.object({ name: z.string().trim().min(1, "Required.").max(40), icon: z.string().trim().max(400) })).max(24),
+})).max(8), (v) => put("toolkit", v));
+
+export const saveSite = adminAction(z.object({
+  currency: z.string().trim().regex(/^[A-Z]{3}$/, "Use a 3-letter currency code, e.g. EUR, USD, MGA."),
+  siteUrl: z.string().trim().url("Enter the full site URL."),
+  defaultTheme: z.enum(["dark", "light"]),
+  orderNotifyEmail: z.string().trim().email("Enter a valid email.").or(z.literal("")),
+}), (v) => put("site", v));

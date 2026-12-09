@@ -63,7 +63,7 @@ export function RotatingHeadline({ phrases, start, interval = 5000, className = 
                   >
                     {x.w}
                   </motion.span>
-                  {k < parsed[i].length - 1 ? " " : ""}
+                  {k < parsed[i].length - 1 && !parsed[i][k + 1].glue ? "\u00a0" : ""}
                 </span>
               ))}
             </motion.span>

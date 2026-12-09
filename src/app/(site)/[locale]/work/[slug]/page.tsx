@@ -8,10 +8,12 @@ import { RevealText } from "@/components/ui/RevealText";
 import { Reveal } from "@/components/ui/Reveal";
 import { FinalCta } from "@/components/home/FinalCta";
 
-export const dynamicParams = true;
+export const dynamicParams = true; // build-pages switches this to false for the static export
 export async function generateStaticParams() {
   const ps = await getPublishedProjects();
-  return locales.flatMap((locale) => ps.map((p) => ({ locale, slug: p.slug })));
+  const params = locales.flatMap((locale) => ps.map((p) => ({ locale, slug: p.slug })));
+  // a static export needs at least one entry; this placeholder renders a 404
+  return params.length || process.env.PAGES_EXPORT !== "1" ? params : [{ locale: "en", slug: "_" }];
 }
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/work/[slug]">): Promise<Metadata> {

@@ -1,0 +1,90 @@
+"use server";
+import { eq, max } from "drizzle-orm";
+import { z } from "zod";
+import { db, schema as s } from "@/db";
+import { refreshAdmin, refreshPublicSite } from "@/lib/revalidate";
+import { adminAction, userError } from "./action";
+
+const done = () => { refreshPublicSite(); refreshAdmin(); };
+const req = (n = 160) => z.string().trim().min(1, "Required.").max(n);
+const opt = (n = 2000) => z.string().trim().max(n);
+
+export const saveCategory = adminAction(z.object({
+  id: z.number().int().nullable(),
+  slug: z.string().trim().regex(/^[a-z0-9-]{2,40}$/, "Lowercase letters, numbers and dashes."),
+  titleEn: req(), titleFr: req(), summaryEn: opt(), summaryFr: opt(), active: z.boolean(),
+}), async ({ id, ...v }) => {
+  const d = db();
+  const clash = await d.query.serviceCategories.findFirst({ where: eq(s.serviceCategories.slug, v.slug) });
+  if (clash && clash.id !== id) throw userError("Another category already uses this slug.");
+  if (id) await d.update(s.serviceCategories).set(v).where(eq(s.serviceCategories.id, id));
+  else {
+    const [{ m }] = await d.select({ m: max(s.serviceCategories.sort) }).from(s.serviceCategories);
+    await d.insert(s.serviceCategories).values({ ...v, sort: (m ?? 0) + 1 });
+  }
+  done();
+});
+
+export const deleteCategory = adminAction(z.object({ id: z.number().int() }), async ({ id }) => {
+  await db().delete(s.serviceCategories).where(eq(s.serviceCategories.id, id));
+  done();
+});
+
+export const saveSubcategory = adminAction(z.object({
+  id: z.number().int().nullable(), categoryId: z.number().int(),
+  titleEn: req(), titleFr: req(), descriptionEn: opt(400), descriptionFr: opt(400),
+}), async ({ id, ...v }) => {
+  const d = db();
+  if (id) await d.update(s.serviceSubcategories).set(v).where(eq(s.serviceSubcategories.id, id));
+  else {
+    const [{ m }] = await d.select({ m: max(s.serviceSubcategories.sort) }).from(s.serviceSubcategories).where(eq(s.serviceSubcategories.categoryId, v.categoryId));
+    await d.insert(s.serviceSubcategories).values({ ...v, sort: (m ?? 0) + 1 });
+  }
+  done();
+});
+
+/** Deleting a subcategory also deletes its services (they would otherwise lose their grouping silently). */
+export const deleteSubcategory = adminAction(z.object({ id: z.number().int() }), async ({ id }) => {
+  await db().transaction(async (tx) => {
+    await tx.delete(s.services).where(eq(s.services.subcategoryId, id));
+    await tx.delete(s.serviceSubcategories).where(eq(s.serviceSubcategories.id, id));
+  });
+  done();
+});
+
+const serviceInput = z.object({
+  id: z.number().int().nullable(), categoryId: z.number().int(), subcategoryId: z.number().int().nullable(),
+  nameEn: req(), nameFr: req(), descriptionEn: opt(600), descriptionFr: opt(600),
+  price: z.number().int().min(0).max(100_000_000).nullable(),
+  priceMode: z.enum(["fixed", "from", "quote"]),
+  deliveryEn: opt(60), deliveryFr: opt(60), active: z.boolean(),
+}).refine((v) => v.priceMode === "quote" || v.price != null, { path: ["price"], message: "Enter a price, or choose “On quote”." });
+
+export const saveService = adminAction(serviceInput, async ({ id, ...v }) => {
+  const d = db();
+  if (v.subcategoryId) {
+    const sub = await d.query.serviceSubcategories.findFirst({ where: eq(s.serviceSubcategories.id, v.subcategoryId) });
+    if (!sub || sub.categoryId !== v.categoryId) throw userError("Subcategory doesn't belong to this category.");
+  }
+  const values = { ...v, price: v.priceMode === "quote" ? null : v.price };
+  if (id) await d.update(s.services).set(values).where(eq(s.services.id, id));
+  else {
+    const [{ m }] = await d.select({ m: max(s.services.sort) }).from(s.services).where(eq(s.services.categoryId, v.categoryId));
+    await d.insert(s.services).values({ ...values, sort: (m ?? 0) + 1 });
+  }
+  done();
+});
+
+export const deleteService = adminAction(z.object({ id: z.number().int() }), async ({ id }) => {
+  await db().delete(s.services).where(eq(s.services.id, id));
+  done();
+});
+
+/** Persist a new display order for a list of rows of one kind. */
+export const reorder = adminAction(z.object({ kind: z.enum(["category", "subcategory", "service"]), ids: z.array(z.number().int()).max(500) }), async ({ kind, ids }) => {
+  const table = { category: s.serviceCategories, subcategory: s.serviceSubcategories, service: s.services }[kind];
+  await db().transaction(async (tx) => {
+    for (const [i, id] of ids.entries()) await tx.update(table).set({ sort: i }).where(eq(table.id, id));
+  });
+  done();
+});

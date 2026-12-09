@@ -1,0 +1,20 @@
+import { requireAdminPage } from "@/lib/auth";
+import { getSetting } from "@/lib/data";
+import { PageHead } from "@/components/admin/ui";
+import { PasswordForm, SiteForm, SocialsForm } from "./SettingsForms";
+
+export default async function SettingsPage() {
+  await requireAdminPage();
+  const [socials, site] = await Promise.all([getSetting("socials"), getSetting("site")]);
+  const emailConfigured = Boolean(process.env.RESEND_API_KEY);
+  return (
+    <>
+      <PageHead title="Settings" sub="Contact links, general information and your account." />
+      <div className="grid gap-6 lg:grid-cols-2">
+        <SocialsForm initial={socials} />
+        <SiteForm initial={site} emailConfigured={emailConfigured} />
+        <PasswordForm />
+      </div>
+    </>
+  );
+}

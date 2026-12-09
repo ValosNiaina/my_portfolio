@@ -1,0 +1,63 @@
+"use client";
+import { useState } from "react";
+import type { SiteSettings, Socials } from "@/content/defaults";
+import { saveSite, saveSocials } from "@/lib/admin/settings-actions";
+import { changePasswordAction } from "@/lib/admin/auth-actions";
+import { Button, Card, Field, Input, Select, useAction } from "@/components/admin/ui";
+
+export function SocialsForm({ initial }: { initial: Socials }) {
+  const [v, setV] = useState(initial);
+  const { run, pending, fields } = useAction();
+  return (
+    <Card title="Social links">
+      <div className="grid gap-5">
+        <Field label="Upwork profile URL" error={fields.upwork} hint="Empty = hidden on the site."><Input value={v.upwork} placeholder="https://www.upwork.com/freelancers/…" onChange={(e) => setV({ ...v, upwork: e.target.value })} /></Field>
+        <Field label="LinkedIn profile URL" error={fields.linkedin} hint="Empty = hidden on the site."><Input value={v.linkedin} placeholder="https://www.linkedin.com/in/…" onChange={(e) => setV({ ...v, linkedin: e.target.value })} /></Field>
+        <Field label="WhatsApp number" error={fields.whatsapp} hint="International format. Used for the WhatsApp links and order follow-up."><Input value={v.whatsapp} placeholder="+261 …" onChange={(e) => setV({ ...v, whatsapp: e.target.value })} /></Field>
+        <div><Button disabled={pending} onClick={() => run(() => saveSocials(v), "Links saved.")}>{pending ? "Saving…" : "Save links"}</Button></div>
+      </div>
+    </Card>
+  );
+}
+
+export function SiteForm({ initial, emailConfigured }: { initial: SiteSettings; emailConfigured: boolean }) {
+  const [v, setV] = useState(initial);
+  const { run, pending, fields } = useAction();
+  return (
+    <Card title="Website">
+      <div className="grid gap-5">
+        <Field label="Order notification email" error={fields.orderNotifyEmail} hint="Where new orders are emailed. Empty = your profile email.">
+          <Input type="email" value={v.orderNotifyEmail} onChange={(e) => setV({ ...v, orderNotifyEmail: e.target.value })} />
+        </Field>
+        <p className={`text-[13px] ${emailConfigured ? "text-[var(--muted)]" : "text-[#ff6b3d]"}`}>
+          {emailConfigured ? "Email sending is configured." : "Email sending is not configured yet (RESEND_API_KEY). Orders are still saved here."}
+        </p>
+        <div className="grid gap-5 sm:grid-cols-2">
+          <Field label="Currency" error={fields.currency} hint="EUR, USD, MGA…"><Input value={v.currency} maxLength={3} onChange={(e) => setV({ ...v, currency: e.target.value.toUpperCase() })} /></Field>
+          <Field label="Default theme for new visitors">
+            <Select value={v.defaultTheme} onChange={(e) => setV({ ...v, defaultTheme: e.target.value as "dark" | "light" })}>
+              <option value="dark">Dark</option><option value="light">Light</option>
+            </Select>
+          </Field>
+        </div>
+        <Field label="Site URL" error={fields.siteUrl} hint="Used for links shared on social media and search engines."><Input value={v.siteUrl} onChange={(e) => setV({ ...v, siteUrl: e.target.value })} /></Field>
+        <div><Button disabled={pending} onClick={() => run(() => saveSite(v), "Settings saved.")}>{pending ? "Saving…" : "Save settings"}</Button></div>
+      </div>
+    </Card>
+  );
+}
+
+export function PasswordForm() {
+  const [v, setV] = useState({ current: "", next: "", confirm: "" });
+  const { run, pending } = useAction();
+  return (
+    <Card title="Change password">
+      <div className="grid gap-5">
+        <Field label="Current password"><Input type="password" autoComplete="current-password" value={v.current} onChange={(e) => setV({ ...v, current: e.target.value })} /></Field>
+        <Field label="New password" hint="At least 12 characters."><Input type="password" autoComplete="new-password" value={v.next} onChange={(e) => setV({ ...v, next: e.target.value })} /></Field>
+        <Field label="Repeat new password"><Input type="password" autoComplete="new-password" value={v.confirm} onChange={(e) => setV({ ...v, confirm: e.target.value })} /></Field>
+        <div><Button disabled={pending} onClick={() => run(() => changePasswordAction(v), "", (r) => { if (r.ok) setV({ current: "", next: "", confirm: "" }); })}>{pending ? "Saving…" : "Change password"}</Button></div>
+      </div>
+    </Card>
+  );
+}
