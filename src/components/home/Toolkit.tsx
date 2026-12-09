@@ -1,31 +1,38 @@
 "use client";
 import { motion } from "framer-motion";
-import { site } from "@/content/site";
+import type { ToolGroup } from "@/content/defaults";
+import { useSite } from "@/components/providers/SiteProvider";
 import { RevealText } from "@/components/ui/RevealText";
 import { SectionHead } from "@/components/ui/Section";
+import { ToolIcon } from "@/components/ui/ToolIcon";
 import { easeOut } from "@/lib/motion";
 
-export function Toolkit() {
+export function Toolkit({ groups }: { groups: ToolGroup[] }) {
+  const { t, locale } = useSite();
+  if (!groups.length) return null;
   return (
     <section className="section wrap rule" id="toolkit">
-      <SectionHead label="My toolkit">
-        <RevealText lines={["Tools I use", "every day"]} className="h2" />
+      <SectionHead label={t.toolkit.label}>
+        <RevealText lines={t.toolkit.title} className="h2" />
       </SectionHead>
       <div className="grid gap-12 md:grid-cols-3 md:gap-8">
-        {site.toolkit.map((g, gi) => (
-          <div key={g.group}>
-            <p className="label mb-6">{g.group}</p>
-            <ul className="flex flex-wrap gap-3">
-              {g.items.map((t, i) => (
+        {groups.map((g, gi) => (
+          <div key={g.groupEn + gi}>
+            <p className="label mb-6">{locale === "fr" ? g.groupFr : g.groupEn}</p>
+            <ul className="grid grid-cols-2 gap-3">
+              {g.items.map((x, i) => (
                 <motion.li
-                  key={t}
-                  className="rounded-full border border-[var(--line)] px-5 py-3 text-[17px] transition-colors duration-300 hover:bg-[var(--accent)] hover:text-[#0d0d0c] hover:border-[var(--accent)]"
-                  initial={{ opacity: 0, scale: 0.8 }}
-                  whileInView={{ opacity: 1, scale: 1 }}
+                  key={x.name}
+                  className="group flex items-center gap-4 border border-[var(--line)] px-4 py-4 transition-colors duration-500 hover:border-[var(--accent)]"
+                  initial={{ opacity: 0, y: 16 }}
+                  whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true }}
-                  transition={{ duration: 0.6, ease: easeOut, delay: gi * 0.1 + i * 0.05 }}
+                  transition={{ duration: 0.7, ease: easeOut, delay: gi * 0.1 + i * 0.05 }}
                 >
-                  {t}
+                  <span className="text-[var(--ink)] opacity-80 transition-[color,opacity,transform] duration-500 group-hover:opacity-100 group-hover:text-[var(--accent-text)] group-hover:-rotate-6">
+                    <ToolIcon icon={x.icon} name={x.name} className="h-7 w-7" />
+                  </span>
+                  <span className="text-[16px]">{x.name}</span>
                 </motion.li>
               ))}
             </ul>

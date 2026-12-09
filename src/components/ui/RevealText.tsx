@@ -2,8 +2,9 @@
 import { motion, useInView } from "framer-motion";
 import { useRef, type ElementType } from "react";
 import { easeOut } from "@/lib/motion";
+import { Accent } from "./Accent";
 
-/** Each line slides up from behind a mask, staggered. */
+/** Each line slides up from behind a mask, staggered. "*word*" is shown in the accent colour. */
 export function RevealText({
   lines,
   as: Tag = "h2",
@@ -29,7 +30,7 @@ export function RevealText({
             animate={show ? { y: "0%", rotate: 0 } : undefined}
             transition={{ duration: 1.1, ease: easeOut, delay: delay + i * 0.09 }}
           >
-            {l}
+            <Accent text={l} />
           </motion.span>
         </span>
       ))}
