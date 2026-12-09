@@ -3,7 +3,7 @@ import { motion, useInView } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 
 /**
- * The artist name across the full width of the footer. Letters rise one after
+ * The artist name in the footer, at half the container width. Letters rise one after
  * another when it scrolls into view, and each letter lifts as the mouse passes.
  */
 export function BigName({ text }: { text: string }) {
@@ -17,7 +17,7 @@ export function BigName({ text }: { text: string }) {
     const fit = () => {
       if (!box.current || !probe.current) return;
       const w = probe.current.getBoundingClientRect().width; // measured at 100px
-      if (w) setSize((box.current.clientWidth / w) * 100 * 0.995);
+      if (w) setSize((box.current.clientWidth / w) * 100 * 0.995 * 0.5); // half the container width (requested 2026-12-09)
     };
     fit();
     const ro = new ResizeObserver(fit);
@@ -30,7 +30,7 @@ export function BigName({ text }: { text: string }) {
   return (
     <div ref={box} className="relative w-full select-none" aria-label={text} role="img">
       <span ref={probe} aria-hidden className="pointer-events-none invisible absolute whitespace-nowrap font-semibold tracking-[-0.06em]" style={{ fontSize: 100 }}>{text}</span>
-      <p aria-hidden className="flex whitespace-nowrap font-semibold tracking-[-0.06em] leading-[0.82]" style={{ fontSize: size ?? "15vw" }}>
+      <p aria-hidden className="flex whitespace-nowrap font-semibold tracking-[-0.06em] leading-[0.82]" style={{ fontSize: size ?? "7.5vw" }}>
         {letters.map((ch, i) => (
           <span key={i} className="inline-block overflow-hidden pb-[0.06em] -mb-[0.06em]">
             <motion.span
