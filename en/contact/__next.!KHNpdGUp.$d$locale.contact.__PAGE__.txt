@@ -1,0 +1,37 @@
+4:"$Sreact.fragment"
+5:"/my_portfolio/_next/static/chunks/3kd0gwfm-w7nu.js"
+6:I[39756,["$5"],"default"]
+7:I[37457,["$5"],"default"]
+c:"/my_portfolio/_next/static/chunks/0g-54n60whik1.js"
+d:"/my_portfolio/_next/static/chunks/0b9vnl5us1m6b.js"
+e:"/my_portfolio/_next/static/chunks/27axj_7j9e66a.js"
+f:"/my_portfolio/_next/static/chunks/09cd5mlpn53yr.js"
+10:"/my_portfolio/_next/static/chunks/203kaek-so0le.js"
+11:"/my_portfolio/_next/static/chunks/1tl1hsix8esmr.js"
+12:"/my_portfolio/_next/static/chunks/2rlnhgxrcb9x8.js"
+13:I[73325,["$c","$d","$e","$f","$10","$11","$12"],"RevealText"]
+14:I[49005,["$c","$d","$e","$f","$10","$11","$12"],"Reveal"]
+15:I[22016,["$c","$d","$e","$f","$10","$11","$12"],""]
+16:I[65254,["$c","$d","$e","$f","$10","$11","$12"],"ContactForm"]
+17:I[97367,["$5"],"OutletBoundary"]
+18:"$Sreact.suspense"
+1b:"ViewportBoundary"
+1c:I[97367,["$5"],"$1b"]
+1d:"MetadataBoundary"
+1e:I[97367,["$5"],"$1d"]
+1f:I[27201,["$5"],"IconMark"]
+9:X
+9:C
+a:X
+b:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$4","c",{"children":[["$","section",null,{"className":"wrap pt-40 md:pt-52 pb-32","children":[["$","p",null,{"className":"label mb-6","children":"Contact"}],["$","$L13",null,{"as":"h1","lines":["Let's start","a *project*"],"className":"display","immediate":true,"delay":0.3}],["$","$L14",null,{"className":"mt-16 md:mt-24 bg-[var(--bg-2)] p-8 md:p-12 grid gap-6 md:grid-cols-12 items-center","children":[["$","div",null,{"className":"md:col-span-8","children":[["$","p",null,{"className":"h3 mb-2","children":"Ready to order?"}],["$","p",null,{"className":"text-[var(--muted)]","children":"Use the guided order form to choose a service and describe your project."}]]}],["$","div",null,{"className":"md:col-span-4 md:justify-self-end","children":["$","$L15",null,{"href":"/en/order","className":"btn btn-solid","children":["Order a service"," →"]}]}]]}],["$","div",null,{"className":"grid gap-16 md:grid-cols-12 mt-20 md:mt-28","children":[["$","$L14",null,{"className":"md:col-span-4 space-y-10","children":[["$","div",null,{"children":[["$","p",null,{"className":"label mb-2","children":"Email"}],["$","a",null,{"href":"mailto:rakotoniainaherinavalona28@gmail.com","className":"text-[18px] break-all","rel":"noreferrer","children":["$","span",null,{"className":"roll","children":[["$","span",null,{"children":"rakotoniainaherinavalona28@gmail.com"}],["$","span",null,{"aria-hidden":true,"children":"rakotoniainaherinavalona28@gmail.com"}]]}]}]]}],["$","div",null,{"children":[["$","p",null,{"className":"label mb-2","children":"Based in"}],["$","p",null,{"className":"text-[20px]","children":"Antananarivo, Madagascar"}]]}],["$","div",null,{"children":[["$","p",null,{"className":"label mb-2","children":"Languages"}],["$","p",null,{"className":"text-[20px]","children":"French, English"}]]}],false,""]}],["$","$L14",null,{"className":"md:col-span-7 md:col-start-6","delay":0.1,"children":["$","$L16",null,{}]}]]}]]}],[["$","script","script-0",{"src":"/my_portfolio/_next/static/chunks/1tl1hsix8esmr.js","async":true}],["$","script","script-1",{"src":"/my_portfolio/_next/static/chunks/2rlnhgxrcb9x8.js","async":true}]],["$","$L17",null,{"children":["$","$18",null,{"name":"Next.MetadataOutlet","children":"$@19"}]}]]}],"p":"$@1a","v":null,"s":"$a"}}]]
+3:[["children",{"s":"contact","h":64,"d":{"r":["$","$4","c",{"children":[null,["$","$L6",null,{"parallelRouterKey":"children","template":["$","$L7",null,{}]}]]}],"p":"$@8","v":"$9","s":"$a"},"c":"$Qb"}]]
+2:[["children",{"s":{"n":"locale","t":"d","k":"en","s":[]},"h":48,"c":"$Q3"}]]
+1:[["children",{"s":"(site)","h":112,"c":"$Q2"}]]
+0:{"t":{"t":{"s":"","h":80,"c":"$Q1"},"h":{"r":["$","$4","h",{"children":[null,["$","$L1c",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L1e",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$18",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Contact · Valōs Niaina"}],["$","meta","1",{"name":"description","content":"I help businesses and startups turn their ideas into impactful digital experiences through thoughtful UI/UX design, creative branding, and modern web development."}],["$","link","2",{"rel":"canonical","href":"https://valosniaina.github.io/my_portfolio/en/contact/"}],["$","link","3",{"rel":"alternate","hrefLang":"en","href":"https://valosniaina.github.io/my_portfolio/en/contact/"}],["$","link","4",{"rel":"alternate","hrefLang":"fr","href":"https://valosniaina.github.io/my_portfolio/fr/contact/"}],["$","meta","5",{"property":"og:title","content":"Valōs Niaina · Designer & Web Developer"}],["$","meta","6",{"property":"og:description","content":"I help businesses and startups turn their ideas into impactful digital experiences through thoughtful UI/UX design, creative branding, and modern web development."}],["$","meta","7",{"property":"og:site_name","content":"Valōs Niaina"}],["$","meta","8",{"property":"og:locale","content":"en_US"}],["$","meta","9",{"property":"og:type","content":"website"}],["$","meta","10",{"name":"twitter:card","content":"summary"}],["$","meta","11",{"name":"twitter:title","content":"Valōs Niaina · Designer & Web Developer"}],["$","meta","12",{"name":"twitter:description","content":"I help businesses and startups turn their ideas into impactful digital experiences through thoughtful UI/UX design, creative branding, and modern web development."}],["$","link","13",{"rel":"icon","href":"/my_portfolio/favicon.ico?favicon.117ezoe8m31dk.ico","sizes":"48x48","type":"image/x-icon"}],["$","$L1f","14",{}]]}]}],null]}],["$","meta",null,{"name":"next-size-adjust","content":""}]]}],"p":"$@20","v":null,"s":"$a"}},"u":"$@21","b":"lo5pJ1U-FifNblwtj8jh9"}
+19:null
+21:true
+a:300
+a:C
+8:"$undefined"
+20:"$undefined"
+1a:"$undefined"
