@@ -205,3 +205,43 @@ export const analyticsEvents = pgTable("analytics_events", {
   target: text("target"),
   path: text("path").notNull(),
 }, (t) => [index("analytics_events_vid_idx").on(t.vid, t.ts), index("analytics_events_ts_idx").on(t.ts)]);
+
+/* ── Reactions (❤️ 👍 🔥 👏 💡) on the profile and on projects ── */
+
+/**
+ * One active reaction per visitor and per item (unique index). `visitor` is a
+ * keyed hash of a random id kept in the visitor's browser: never shown publicly
+ * and not linked to analytics. `ipHash` (keyed hash, no IP stored) is only used
+ * to spot spam from one network and is cleared after 90 days.
+ */
+export const reactions = pgTable("reactions", {
+  id: serial("id").primaryKey(),
+  target: text("target").notNull(),            // "profile" | "project:<id>"
+  visitor: text("visitor").notNull(),
+  type: text("type").notNull(),                // love | like | fire | clap | creative
+  ipHash: text("ip_hash"),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+}, (t) => [
+  uniqueIndex("reactions_target_visitor_idx").on(t.target, t.visitor),
+  index("reactions_target_type_idx").on(t.target, t.type),
+  index("reactions_ip_idx").on(t.ipHash),
+  index("reactions_created_idx").on(t.createdAt),
+]);
+
+/** History of every reaction change, plus blocked attempts (spam signals). */
+export const reactionEvents = pgTable("reaction_events", {
+  id: serial("id").primaryKey(),
+  ts: timestamp("ts", { withTimezone: true }).defaultNow().notNull(),
+  target: text("target").notNull(),
+  visitor: text("visitor").notNull(),
+  action: text("action").notNull(),            // add | change | remove | blocked | admin_remove
+  type: text("type"),
+  prevType: text("prev_type"),
+  ipHash: text("ip_hash"),
+  reason: text("reason"),                      // for blocked: rate | network | invalid
+}, (t) => [
+  index("reaction_events_ts_idx").on(t.ts),
+  index("reaction_events_target_ts_idx").on(t.target, t.ts),
+  index("reaction_events_ip_ts_idx").on(t.ipHash, t.ts),
+]);

@@ -1,7 +1,8 @@
-import { createHash, randomBytes } from "node:crypto";
+import { createHash } from "node:crypto";
 import { and, eq, gt, lt, sql } from "drizzle-orm";
 import { db, hasDb, schema as s } from "@/db";
 import * as c from "@/lib/analytics/classify";
+import { secret } from "@/lib/analytics/secret";
 
 /**
  * First-party, cookieless page-view collector.
@@ -20,18 +21,6 @@ const MAX_ENGAGED = 30 * 60_000; // cap one view at 30 minutes of engaged time
 
 const enabled = () =>
   hasDb() && (process.env.VERCEL_ENV === "production" || process.env.ANALYTICS_ENABLED === "1") && process.env.ANALYTICS_ENABLED !== "0";
-
-let salt: string | null = null;
-/** Secret used to hash visitors; created once and kept in the settings table. */
-async function secret() {
-  if (salt) return salt;
-  const [row] = await db().select().from(s.settings).where(eq(s.settings.key, "analytics_secret"));
-  if (row) return (salt = (row.value as { v: string }).v);
-  const v = randomBytes(32).toString("hex");
-  await db().insert(s.settings).values({ key: "analytics_secret", value: { v } }).onConflictDoNothing();
-  const [again] = await db().select().from(s.settings).where(eq(s.settings.key, "analytics_secret"));
-  return (salt = (again.value as { v: string }).v);
-}
 
 export async function POST(req: Request) {
   if (!enabled()) return done();

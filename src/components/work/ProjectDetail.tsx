@@ -4,9 +4,11 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useState } from "react";
 import type { BodySection } from "@/lib/body";
 import { tuneTo } from "./Tuner";
+import { ReactionBar } from "@/components/reactions/Reactions";
 
 export type DetailImage = { url: string; w: number; h: number; alt: string };
 export type DetailProps = {
+  id: number;
   n: number;
   title: string;
   summary: string;
@@ -21,6 +23,7 @@ export type DetailProps = {
   tools: string[];
   links: { label: string; url: string }[];
   next: { href: string; n: number; title: string; disciplineLabel: string; cover: DetailImage | null } | null;
+  reactTitle: string;
   labels: { allWork: string; caseStudies: string; caseStudy: string; info: string; credits: string; next: string; contents: string; overview: string; visit: string; work: string };
 };
 
@@ -172,6 +175,7 @@ export function ProjectDetail(p: DetailProps) {
                 {p.links.map((l) => <a key={l.url} href={l.url} target="_blank" rel="noreferrer" className="btn">{l.label || p.labels.visit} ↗</a>)}
               </div>
             )}
+            <ReactionBar target={`project:${p.id}`} title={p.reactTitle} className="mt-10 border-t border-[var(--line)] pt-6" />
           </motion.div>
         </div>
       </section>
@@ -291,6 +295,7 @@ function CaseStudy(p: DetailProps) {
               </dl>
             </In>
           )}
+          <In><ReactionBar target={`project:${p.id}`} title={p.reactTitle} className="max-w-[640px] border-t border-[var(--line)] pt-6" /></In>
         </div>
       </div>
       <NextProject p={p} />

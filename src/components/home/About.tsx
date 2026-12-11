@@ -6,6 +6,7 @@ import { RevealText } from "@/components/ui/RevealText";
 import { Reveal } from "@/components/ui/Reveal";
 import { SectionHead } from "@/components/ui/Section";
 import { ease } from "@/lib/motion";
+import { ReactionBar } from "@/components/reactions/Reactions";
 
 export function About() {
   const { t, data, locale } = useSite();
@@ -55,6 +56,9 @@ export function About() {
               <p className={i === 0 ? "lead" : "text-[var(--muted)]"}>{para}</p>
             </Reveal>
           ))}
+          <Reveal delay={0.1} className="mt-4 border-t border-[var(--line)] pt-6">
+            <ReactionBar target="profile" title={t.reactions.profileTitle} />
+          </Reveal>
         </div>
       </div>
     </section>

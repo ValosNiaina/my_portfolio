@@ -17,6 +17,7 @@ Bilingual (EN/FR) portfolio with a private admin dashboard, a guided service-ord
 | Live visitors | Visitors with a page open in the last 5 minutes: country/city (approximate), device, current page, source, visit start, active/idle. Refreshes every 15 s |
 | Visitor activity | Recent visits page by page; clicks and services viewed for visitors who accepted analytics; delete one visitor or all statistics |
 | Potential clients | Everyone who sent the order form, with lead status (New, Contacted, In discussion, Converted, Not interested) and the activity that came before the request |
+| Reactions | Visitors' reactions (❤️ 👍 🔥 👏 💡) on your profile and projects: totals, by reaction, most popular projects, daily/weekly/monthly trend, full history, spam signals; filter by item, reaction and date; remove a reaction or everything from one network |
 | Orders | List and filter requests and contact messages, open details, change status (new / in progress / completed / cancelled), delete |
 | Projects | Create, edit, delete, publish/unpublish, reorder; multiple images (upload, drag to reorder, alt text EN/FR), category, date, role, client, tools, external links, case-study text EN/FR |
 | Services & pricing | Categories, subcategories and services (EN/FR), price display (fixed / “from” / on quote), price, delivery time, active/inactive, order |
@@ -135,6 +136,16 @@ Every `git push` to `main` deploys automatically. Dashboard edits are live witho
 | --- | --- | --- |
 | `ANALYTICS_ENABLED` | on in Vercel production only | `0` turns tracking off; `1` turns it on elsewhere (e.g. local testing) |
 | `ANALYTICS_COUNT_ADMIN` | off | `1` also counts your visits while signed in to the dashboard |
+
+---
+
+## 5c. Reactions
+
+Visitors can react to the **About me** section and to each project (on its page) with ❤️ Love, 👍 Like, 🔥 Fire, 👏 Clap or 💡 Creative. One reaction per visitor and per item: clicking another one changes it, clicking the same one again removes it. Project cards on the Work page and on the home page show the total and the most used reactions; the project with the most reactions gets a "Most loved" label once it has at least 3 and a clear lead. Nothing is shown before real reactions exist.
+
+- **Identity:** a random id is created in the visitor's browser (local storage) only when they click a reaction, so they can change it later. The server stores only a keyed hash of it, never shown publicly, and not linked to the analytics id.
+- **Anti-spam (server side):** same-origin requests only, robots refused, input validated, project must exist and be published; per network (keyed hash of the IP, never the IP itself) 20 actions per minute and 40 per 10 minutes; per browser 25 per 10 minutes; at most 6 different browsers from one network on the same item per day. Refused attempts are logged and shown in *Dashboard → Reactions*.
+- **Database:** tables `reactions` (unique on item + visitor, so duplicates are impossible) and `reaction_events` (history). History is kept about 13 months; network hashes are cleared after 90 days.
 
 ---
 

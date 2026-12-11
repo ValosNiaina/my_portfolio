@@ -55,6 +55,8 @@ export default async function ProjectPage({ params }: PageProps<"/[locale]/work/
   ];
   return (
     <ProjectDetail
+      id={p.id}
+      reactTitle={t.reactions.projectTitle}
       n={n}
       title={pick(locale, p.titleEn, p.titleFr)}
       summary={pick(locale, p.summaryEn, p.summaryFr)}

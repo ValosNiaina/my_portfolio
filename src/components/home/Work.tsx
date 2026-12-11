@@ -8,6 +8,7 @@ import { RevealText } from "@/components/ui/RevealText";
 import { Reveal } from "@/components/ui/Reveal";
 import { SectionHead } from "@/components/ui/Section";
 import { ease } from "@/lib/motion";
+import { ReactionSummary } from "@/components/reactions/Reactions";
 
 export type ProjectCard = {
   id: number; slug: string; titleEn: string; titleFr: string; categoryId: number | null;
@@ -52,7 +53,7 @@ export function WorkList({ projects }: { projects: ProjectCard[] }) {
             >
               <span className="label col-span-1">{String(i + 1).padStart(2, "0")}</span>
               <span className="h2 col-span-7 transition-opacity duration-500 group-hover:opacity-60">{projectTitle(p, locale)}</span>
-              <span className="col-span-3 text-[var(--muted)]">{pick(locale, p.categoryEn, p.categoryFr)}</span>
+              <span className="col-span-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[var(--muted)]">{pick(locale, p.categoryEn, p.categoryFr)}<ReactionSummary target={`project:${p.id}`} className="text-[var(--ink)]" /></span>
               <span className="col-span-1 text-right label">{p.year}</span>
             </Link>
           </li>
@@ -81,7 +82,7 @@ export function WorkList({ projects }: { projects: ProjectCard[] }) {
                 <span className="h3">{projectTitle(p, locale)}</span>
                 <span className="label pt-2">{String(i + 1).padStart(2, "0")}</span>
               </div>
-              <p className="text-[var(--muted)]">{pick(locale, p.categoryEn, p.categoryFr)}{p.year && ` · ${p.year}`}</p>
+              <p className="flex flex-wrap items-center gap-x-3 text-[var(--muted)]">{pick(locale, p.categoryEn, p.categoryFr)}{p.year && ` · ${p.year}`}<ReactionSummary target={`project:${p.id}`} className="text-[var(--ink)]" /></p>
             </Link>
           </Reveal>
         ))}

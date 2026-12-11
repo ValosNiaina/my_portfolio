@@ -78,6 +78,14 @@ const en = {
     text: "May I keep anonymous statistics of your visit? A random identifier would let me see which pages and services interested you, and link them to a request if you decide to send one. No cookies, no advertising, nothing shared.",
     accept: "Accept", decline: "Decline", more: "Learn more",
   },
+  reactions: {
+    label: "Reactions", profileTitle: "Enjoyed my profile?", projectTitle: "What do you think of this project?",
+    one: "1 reaction", many: "{n} reactions", first: "Be the first to react.",
+    popular: "Most popular", mostLoved: "Most loved", remove: "Remove my reaction", yours: "Your reaction",
+    loading: "Loading reactions…", error: "Reactions are unavailable right now.", retry: "Retry",
+    rate: "Too many reactions in a short time. Please try again in a few minutes.", failed: "Your reaction could not be saved. Please try again.",
+    note: "Anonymous: a random identifier is kept in your browser only so you can change your reaction.",
+  },
   order: {
     title: "Order a service", steps: ["Service", "Project", "Details", "Contact", "Review"],
     category: "Choose a category", service: "Choose one or more services", serviceHint: "You can pick several.",
@@ -186,6 +194,14 @@ const fr: Dict = {
   consent: {
     text: "Puis-je garder des statistiques anonymes de votre visite ? Un identifiant aléatoire me permettrait de voir les pages et services qui vous ont intéressé, et de les relier à une demande si vous choisissez d'en envoyer une. Pas de cookies, pas de publicité, rien n'est partagé.",
     accept: "Accepter", decline: "Refuser", more: "En savoir plus",
+  },
+  reactions: {
+    label: "Réactions", profileTitle: "Mon profil vous plaît ?", projectTitle: "Que pensez-vous de ce projet ?",
+    one: "1 réaction", many: "{n} réactions", first: "Soyez le premier à réagir.",
+    popular: "La plus fréquente", mostLoved: "Le plus aimé", remove: "Retirer ma réaction", yours: "Votre réaction",
+    loading: "Chargement des réactions…", error: "Les réactions sont indisponibles pour le moment.", retry: "Réessayer",
+    rate: "Trop de réactions en peu de temps. Réessayez dans quelques minutes.", failed: "Votre réaction n'a pas pu être enregistrée. Réessayez.",
+    note: "Anonyme : un identifiant aléatoire est gardé dans votre navigateur uniquement pour pouvoir modifier votre réaction.",
   },
   order: {
     title: "Commander un service", steps: ["Service", "Projet", "Détails", "Contact", "Récapitulatif"],

@@ -4,6 +4,7 @@ import { AnimatePresence, motion, useScroll, useTransform, type MotionValue } fr
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { LiquidLayer, type QuadParams } from "./liquid";
 import { tuneTo } from "./Tuner";
+import { ReactionSummary } from "@/components/reactions/Reactions";
 
 export type WorkItem = {
   id: number;
@@ -429,7 +430,7 @@ function Carousel({ items, labels, onActive, onOpen }: {
               </AnimatePresence>
             </div>
             <div className="pointer-events-none absolute z-[2] flex justify-between font-mono text-[11px] uppercase tracking-[0.08em]" style={{ left: box.x, top: box.y + box.h + 12, width: box.w }}>
-              <span className="flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-[var(--accent-text)]" />{pad(items[activeI].n)}</span>
+              <span className="flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-[var(--accent-text)]" />{pad(items[activeI].n)}<ReactionSummary target={`project:${items[activeI].id}`} className="ml-2 normal-case tracking-normal font-sans" /></span>
               <span><b className="font-semibold">{labels.category}</b> <span className="text-[var(--muted)]">{items[activeI].disciplineLabel}</span></span>
             </div>
           </>
@@ -565,6 +566,7 @@ function GridCard({ item, delay, onOpen }: { item: WorkItem; delay: number; onOp
 
   const ratio = item.cover ? clamp(item.cover.h / item.cover.w, 0.6, 1.5) : 1;
   return (
+    <div className="flex flex-col gap-2">
     <a
       ref={el}
       href={item.href}
@@ -592,5 +594,8 @@ function GridCard({ item, delay, onOpen }: { item: WorkItem; delay: number; onOp
         {item.title}
       </span>
     </a>
+    {/* below the image: the WebGL layer paints over anything placed on top of it */}
+    <ReactionSummary target={`project:${item.id}`} className="px-1" />
+    </div>
   );
 }
