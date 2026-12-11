@@ -70,6 +70,8 @@ npm run admin:create -- rakotoniainaherinavalona28@gmail.com
 ```
 `admin:create` asks for a password (min. 12 characters) without showing it, and stores only a bcrypt hash. Run it again with the same email to reset a forgotten password.
 
+**Images with Neon Object Storage:** if the Neon integration added `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` / `AWS_ENDPOINT_URL_S3` / `AWS_REGION`, no S3_* variables are needed. In the Neon Console → Object storage → New bucket, create a bucket named `portfolio` with access **public_read** (it cannot be changed later). Use `S3_BUCKET` to pick another name.
+
 **No terminal?** Add `ADMIN_SETUP_TOKEN` (a secret of 16+ characters) in Vercel → Settings → Environment Variables, redeploy, then open `/admin/setup`: enter the code and choose your email and password. Remove the variable afterwards.
 
 ---

@@ -16,17 +16,30 @@ const ALLOWED = new Set(["jpeg", "png", "webp", "gif", "avif", "tiff", "heif"]);
 
 export class UploadError extends Error {}
 
+/**
+ * S3-compatible storage. Reads the S3_* variables, or falls back to the AWS_*
+ * names that Neon Object Storage adds through the Vercel integration.
+ * Bucket defaults to "portfolio"; public URL defaults to <endpoint>/<bucket>
+ * (Neon serves public_read buckets path-style).
+ */
+const env = {
+  endpoint: () => process.env.S3_ENDPOINT || process.env.AWS_ENDPOINT_URL_S3,
+  region: () => process.env.S3_REGION || process.env.AWS_REGION || "auto",
+  key: () => process.env.S3_ACCESS_KEY_ID || process.env.AWS_ACCESS_KEY_ID || "",
+  secret: () => process.env.S3_SECRET_ACCESS_KEY || process.env.AWS_SECRET_ACCESS_KEY || "",
+  bucket: () => process.env.S3_BUCKET || (process.env.AWS_ENDPOINT_URL_S3 ? "portfolio" : ""),
+  base: () => process.env.S3_PUBLIC_BASE_URL
+    || (process.env.AWS_ENDPOINT_URL_S3 ? `${process.env.AWS_ENDPOINT_URL_S3.replace(/\/$/, "")}/${env.bucket()}` : ""),
+};
+
 let s3: S3Client | null = null;
 function client() {
   if (!s3) {
     s3 = new S3Client({
-      endpoint: process.env.S3_ENDPOINT,
-      region: process.env.S3_REGION || "auto",
+      endpoint: env.endpoint(),
+      region: env.region(),
       forcePathStyle: true,
-      credentials: {
-        accessKeyId: process.env.S3_ACCESS_KEY_ID ?? "",
-        secretAccessKey: process.env.S3_SECRET_ACCESS_KEY ?? "",
-      },
+      credentials: { accessKeyId: env.key(), secretAccessKey: env.secret() },
     });
   }
   return s3;
@@ -65,9 +78,9 @@ export async function saveImage(file: File, folder: "projects" | "profile" | "te
     return { key, url: `/uploads/${key}`, width: info.width, height: info.height };
   }
 
-  const bucket = process.env.S3_BUCKET;
-  const base = process.env.S3_PUBLIC_BASE_URL;
-  if (!bucket || !base) throw new UploadError("Image storage is not configured (S3_BUCKET / S3_PUBLIC_BASE_URL).");
+  const bucket = env.bucket();
+  const base = env.base();
+  if (!bucket || !base || !env.key()) throw new UploadError("Image storage is not configured (connect Neon Object Storage, or set S3_BUCKET / S3_PUBLIC_BASE_URL).");
   await client().send(new PutObjectCommand({
     Bucket: bucket, Key: key, Body: data, ContentType: "image/webp", CacheControl: "public, max-age=31536000, immutable",
   }));
@@ -79,7 +92,7 @@ export async function deleteImage(key: string | null | undefined) {
   if (!key || key.includes("..") || key.startsWith("samples/") || key.startsWith("static/")) return;
   try {
     if (driver() === "local") await unlink(path.join(process.cwd(), "public", "uploads", key));
-    else await client().send(new DeleteObjectCommand({ Bucket: process.env.S3_BUCKET, Key: key }));
+    else await client().send(new DeleteObjectCommand({ Bucket: env.bucket(), Key: key }));
   } catch (e) {
     console.warn("[storage] delete failed", key, e);
   }
