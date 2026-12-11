@@ -13,6 +13,10 @@ Bilingual (EN/FR) portfolio with a private admin dashboard, a guided service-ord
 | Module | What you can do |
 | --- | --- |
 | Overview | Published/draft projects, services, testimonials, new orders, availability |
+| Website Analytics | Views, unique visitors, sessions, average engagement, visitors online now; chart by day / week / month (hour for today); Today, 7, 30, 90 days or custom dates; growth vs the previous period; top pages, sources, referring sites, countries, devices, browsers |
+| Live visitors | Visitors with a page open in the last 5 minutes: country/city (approximate), device, current page, source, visit start, active/idle. Refreshes every 15 s |
+| Visitor activity | Recent visits page by page; clicks and services viewed for visitors who accepted analytics; delete one visitor or all statistics |
+| Potential clients | Everyone who sent the order form, with lead status (New, Contacted, In discussion, Converted, Not interested) and the activity that came before the request |
 | Orders | List and filter requests and contact messages, open details, change status (new / in progress / completed / cancelled), delete |
 | Projects | Create, edit, delete, publish/unpublish, reorder; multiple images (upload, drag to reorder, alt text EN/FR), category, date, role, client, tools, external links, case-study text EN/FR |
 | Services & pricing | Categories, subcategories and services (EN/FR), price display (fixed / “from” / on quote), price, delivery time, active/inactive, order |
@@ -110,6 +114,30 @@ Every `git push` to `main` deploys automatically. Dashboard edits are live witho
 
 ---
 
+## 5b. Website analytics, live visitors and leads
+
+**Why built in (and not Google Analytics or Vercel Web Analytics).** Vercel Web Analytics on the Hobby plan keeps one month of data and its API only gives page views and visitors (no sessions or engagement), so the 90-day view and several cards could not be filled. Google Analytics 4 needs a consent banner even for basic counts, a Google Cloud service account to read data back, and is blocked by many ad-blockers. The built-in tracker stores everything in your own Neon database, costs nothing extra and is shown only in the dashboard.
+
+**How it counts.**
+- Each page shown (including navigation inside the site) is one *view*. A heartbeat every 30 s measures the time the tab is visible.
+- *Unique visitors* use an anonymous daily fingerprint: a SHA-256 hash of a secret, the date, the IP address and the browser. The IP is never stored and the hash changes every day, so the same person on two days counts twice.
+- A *session* ends after 30 minutes without a view. *Online now* = a page open in the last 5 minutes.
+- Country and city come from Vercel's network headers (approximate, no GPS).
+- Not counted: bots, previews and local development, your own visits while you are signed in to the dashboard, browsers that send "Do Not Track" / Global Privacy Control.
+
+**Consent.** Basic counts are anonymous and need no consent. A banner asks visitors whether they accept an optional random visitor ID (kept in their browser's local storage, not a cookie). Only with that ID are clicks on buttons such as "Order a service", "Contact", WhatsApp or Upwork and the services they looked at recorded, and linked to an order if they send one. "Decline" keeps them fully anonymous; "Privacy settings" in the footer lets them change their choice. The policy is at `/en/privacy` and `/fr/privacy`.
+
+**Retention and deletion.** Statistics are deleted automatically after about 13 months. Orders stay until you delete them. In *Visitor activity* you can delete one visitor's data or all statistics.
+
+**Check that real visits are recorded.** After deploying, open the site in a private window on your phone (not signed in to the dashboard), browse two or three pages, then open *Dashboard → Live visitors*: the visit appears within 15 seconds, and in *Website Analytics* under "Today".
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `ANALYTICS_ENABLED` | on in Vercel production only | `0` turns tracking off; `1` turns it on elsewhere (e.g. local testing) |
+| `ANALYTICS_COUNT_ADMIN` | off | `1` also counts your visits while signed in to the dashboard |
+
+---
+
 ## 6. Security
 
 - Passwords hashed with bcrypt (cost 12); sessions are random 256-bit tokens stored as SHA-256 hashes in the database, in an `HttpOnly`, `SameSite=Lax`, `Secure` cookie, valid 7 days; sign-out deletes the session.
@@ -117,6 +145,7 @@ Every `git push` to `main` deploys automatically. Dashboard edits are live witho
 - Every dashboard page, server action and upload route checks the session in the database (the proxy redirect is only a shortcut).
 - All input is validated with Zod on the server. Order prices are always recalculated from the database.
 - Uploads are decoded with `sharp` (not trusted by file name/type), size-limited and re-encoded.
+- Analytics data is only served to the signed-in admin (`/api/admin/*` returns 401 otherwise); the collection endpoint accepts same-origin requests only.
 - No secrets in client code; `.env*` files are git-ignored (except `.env.example`).
 
 ---

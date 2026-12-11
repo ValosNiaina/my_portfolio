@@ -16,6 +16,8 @@ export const orderSchema = z.object({
   company: z.string().trim().max(160).default(""),
   locale: z.enum(["en", "fr"]).default("en"),
   website: z.string().max(0).default(""), // honeypot
+  // pseudonymous analytics id, sent only when the visitor accepted analytics
+  visitorId: z.string().uuid().optional().catch(undefined),
 });
 export type OrderInput = z.input<typeof orderSchema>;
 

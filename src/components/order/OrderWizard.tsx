@@ -8,6 +8,8 @@ import { pick } from "@/i18n/config";
 import { useHref, useSite } from "@/components/providers/SiteProvider";
 import { orderSchema, fieldErrors } from "@/lib/orderSchema";
 import { errText, isDemo, submitJson } from "@/lib/submit";
+import { visitorId } from "@/lib/consent";
+import { trackInterest } from "@/components/layout/Analytics";
 import { formatMoney, priceLabel, waLink } from "@/lib/format";
 import { ease, easeOut } from "@/lib/motion";
 
@@ -88,7 +90,7 @@ export function OrderWizard({ catalog }: { catalog: CatalogView }) {
     }
     setState("sending");
     setFormError("");
-    const res = await submitJson("/api/orders", { ...f, locale });
+    const res = await submitJson("/api/orders", { ...f, locale, visitorId: visitorId() ?? undefined });
     if (res.ok) {
       setRef(res.ref ?? "");
       setState("sent");
@@ -161,7 +163,7 @@ export function OrderWizard({ catalog }: { catalog: CatalogView }) {
                         key={c.id}
                         type="button"
                         aria-pressed={f.categoryId === c.id}
-                        onClick={() => { set("categoryId", c.id); if (f.categoryId !== c.id) set("serviceIds", []); }}
+                        onClick={() => { set("categoryId", c.id); if (f.categoryId !== c.id) { set("serviceIds", []); trackInterest(c.titleEn ?? String(c.id)); } }}
                         className={`text-left p-5 border transition-colors ${f.categoryId === c.id ? "border-[var(--accent)] bg-[var(--bg-2)]" : "border-[var(--line)] hover:border-[var(--ink)]"}`}
                       >
                         <span className="label">0{i + 1}</span>
@@ -260,6 +262,9 @@ export function OrderWizard({ catalog }: { catalog: CatalogView }) {
                     <input className="field" autoComplete="organization" value={f.company} onChange={(e) => set("company", e.target.value)} />
                   </label>
                   <input className="hidden" tabIndex={-1} autoComplete="off" aria-hidden value={f.website} onChange={(e) => set("website", e.target.value)} />
+                  <p className="label sm:col-span-2 max-w-2xl normal-case">
+                    {o.privacyNote} <Link href={href("/privacy")} className="underline">{o.privacyLink}</Link>
+                  </p>
                 </div>
               )}
 

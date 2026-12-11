@@ -1,6 +1,8 @@
 "use client";
 import { motion, useScroll, useTransform } from "framer-motion";
+import Link from "next/link";
 import { useRef } from "react";
+import { reopenConsent } from "@/lib/consent";
 import { useHref, useSite } from "@/components/providers/SiteProvider";
 import { RollLink } from "@/components/ui/RollLink";
 import { SocialIcons, useSocialLinks } from "./Controls";
@@ -51,7 +53,11 @@ export function Footer() {
         </div>
         <BigName text={p.artistName} />
         <div className="flex flex-wrap justify-between gap-4 label">
-          <span>© {new Date().getFullYear()} {p.artistName}. {t.footer.rights}</span>
+          <span className="flex flex-wrap gap-x-4 gap-y-1">
+            <span>© {new Date().getFullYear()} {p.artistName}. {t.footer.rights}</span>
+            <Link href={href("/privacy")} className="underline-offset-4 hover:underline">{t.footer.privacy}</Link>
+            {process.env.NEXT_PUBLIC_DEMO !== "1" && <button type="button" onClick={reopenConsent} className="underline-offset-4 hover:underline">{t.footer.settings}</button>}
+          </span>
           <SocialIcons size={32} className="-my-2" />
         </div>
       </motion.div>

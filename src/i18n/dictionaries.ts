@@ -73,7 +73,11 @@ const en = {
     orderTitle: "Ready to order?", orderText: "Use the guided order form to choose a service and describe your project.",
     whatsapp: "Message on WhatsApp",
   },
-  footer: { hello: "Say hello", menu: "Menu", socials: "Socials", rights: "All rights reserved." },
+  footer: { hello: "Say hello", menu: "Menu", socials: "Socials", rights: "All rights reserved.", privacy: "Privacy", settings: "Privacy settings" },
+  consent: {
+    text: "May I keep anonymous statistics of your visit? A random identifier would let me see which pages and services interested you, and link them to a request if you decide to send one. No cookies, no advertising, nothing shared.",
+    accept: "Accept", decline: "Decline", more: "Learn more",
+  },
   order: {
     title: "Order a service", steps: ["Service", "Project", "Details", "Contact", "Review"],
     category: "Choose a category", service: "Choose one or more services", serviceHint: "You can pick several.",
@@ -86,6 +90,8 @@ const en = {
     done: "Thank you!", doneText: "Your request {ref} has been received. I'll reply within 48 hours.",
     followWhatsapp: "Follow up on WhatsApp", newOrder: "Send another request",
     demo: "Demo site: nothing was actually sent.",
+    privacyNote: "Your details are used only to reply to this request and prepare a quote. They are never sold or shared. Only your name, email and project description are required.",
+    privacyLink: "Privacy policy",
     errors: {
       required: "This field is required.", email: "Enter a valid email address.", min: "Please write at least {n} characters.",
       service: "Choose at least one service.", date: "Choose a date in the future.", generic: "Something went wrong. Please try again or email me directly.",
@@ -176,7 +182,11 @@ const fr: Dict = {
     orderTitle: "Prêt à commander ?", orderText: "Utilisez le formulaire guidé pour choisir un service et décrire votre projet.",
     whatsapp: "Écrire sur WhatsApp",
   },
-  footer: { hello: "Dites bonjour", menu: "Menu", socials: "Réseaux", rights: "Tous droits réservés." },
+  footer: { hello: "Dites bonjour", menu: "Menu", socials: "Réseaux", rights: "Tous droits réservés.", privacy: "Confidentialité", settings: "Préférences de confidentialité" },
+  consent: {
+    text: "Puis-je garder des statistiques anonymes de votre visite ? Un identifiant aléatoire me permettrait de voir les pages et services qui vous ont intéressé, et de les relier à une demande si vous choisissez d'en envoyer une. Pas de cookies, pas de publicité, rien n'est partagé.",
+    accept: "Accepter", decline: "Refuser", more: "En savoir plus",
+  },
   order: {
     title: "Commander un service", steps: ["Service", "Projet", "Détails", "Contact", "Récapitulatif"],
     category: "Choisissez une catégorie", service: "Choisissez un ou plusieurs services", serviceHint: "Vous pouvez en choisir plusieurs.",
@@ -189,6 +199,8 @@ const fr: Dict = {
     done: "Merci !", doneText: "Votre demande {ref} a bien été reçue. Je vous réponds sous 48 heures.",
     followWhatsapp: "Faire le suivi sur WhatsApp", newOrder: "Envoyer une autre demande",
     demo: "Site de démonstration : rien n'a été envoyé.",
+    privacyNote: "Vos informations servent uniquement à répondre à cette demande et à préparer un devis. Elles ne sont jamais vendues ni partagées. Seuls votre nom, votre e-mail et la description du projet sont obligatoires.",
+    privacyLink: "Politique de confidentialité",
     errors: {
       required: "Ce champ est obligatoire.", email: "Saisissez une adresse e-mail valide.", min: "Écrivez au moins {n} caractères.",
       service: "Choisissez au moins un service.", date: "Choisissez une date future.", generic: "Une erreur est survenue. Réessayez ou écrivez-moi directement.",

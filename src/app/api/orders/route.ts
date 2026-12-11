@@ -33,6 +33,7 @@ export async function POST(req: Request) {
     ref, locale: o.locale, name: o.name, email: o.email, phone: o.phone, company: o.company,
     categoryId: o.categoryId, categoryTitle: cat?.titleEn ?? "", items: lines,
     description: o.description, specifications: o.specifications, deadline: o.deadline || null, budget: o.budget, total,
+    visitorId: o.visitorId ?? null,
   }).returning();
 
   const { site, profile } = await getSiteData();

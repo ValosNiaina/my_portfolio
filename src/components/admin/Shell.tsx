@@ -6,6 +6,10 @@ import { logoutAction } from "@/lib/admin/auth-actions";
 
 const NAV = [
   { href: "/admin", label: "Overview" },
+  { href: "/admin/analytics", label: "Website Analytics" },
+  { href: "/admin/live", label: "Live visitors" },
+  { href: "/admin/activity", label: "Visitor activity" },
+  { href: "/admin/leads", label: "Potential clients" },
   { href: "/admin/orders", label: "Orders" },
   { href: "/admin/projects", label: "Projects" },
   { href: "/admin/services", label: "Services & pricing" },

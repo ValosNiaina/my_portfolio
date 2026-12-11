@@ -158,5 +158,50 @@ export const orders = pgTable("orders", {
   budget: text("budget").notNull().default(""),
   total: integer("total"),
   emailSent: boolean("email_sent").notNull().default(false),
+  /** Sales pipeline: new | contacted | in_discussion | converted | not_interested */
+  leadStatus: text("lead_status").notNull().default("new"),
+  /** Pseudonymous browser id, only when the visitor accepted analytics; links the lead to its activity. */
+  visitorId: text("visitor_id"),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 }, (t) => [index("orders_status_idx").on(t.status)]);
+
+/* ── Analytics (first-party, cookieless) ───────────────── */
+
+/**
+ * One row per page view. No IP address, cookie or personal data is stored:
+ * `visitor` is a hash of (daily rotating secret + IP + user agent), so the same
+ * person cannot be recognised from one day to the next.
+ */
+export const analyticsPageviews = pgTable("analytics_pageviews", {
+  id: text("id").primaryKey(),                 // random UUID made by the browser for this view
+  ts: timestamp("ts", { withTimezone: true }).defaultNow().notNull(),
+  lastSeen: timestamp("last_seen", { withTimezone: true }).defaultNow().notNull(),
+  path: text("path").notNull(),
+  visitor: text("visitor").notNull(),
+  source: text("source").notNull(),            // search | social | referral | direct | internal
+  referrer: text("referrer"),                  // referring host (external only)
+  country: text("country"),                    // ISO-3166 alpha-2 from the hosting edge
+  city: text("city"),                          // approximate, from the hosting edge (no IP kept)
+  vid: text("vid"),                            // pseudonymous id, only with the visitor's consent
+  device: text("device").notNull(),            // desktop | mobile | tablet
+  browser: text("browser").notNull(),
+  os: text("os").notNull(),
+  engagedMs: integer("engaged_ms").notNull().default(0),
+}, (t) => [
+  index("analytics_ts_idx").on(t.ts),
+  index("analytics_visitor_ts_idx").on(t.visitor, t.ts),
+  index("analytics_last_seen_idx").on(t.lastSeen),
+  index("analytics_vid_idx").on(t.vid),
+]);
+
+/** Interactions (CTA clicks, service interest), recorded only for visitors who accepted analytics. */
+export const analyticsEvents = pgTable("analytics_events", {
+  id: serial("id").primaryKey(),
+  ts: timestamp("ts", { withTimezone: true }).defaultNow().notNull(),
+  vid: text("vid").notNull(),
+  pageviewId: text("pageview_id"),
+  type: text("type").notNull(),                // click | service_interest
+  label: text("label").notNull(),
+  target: text("target"),
+  path: text("path").notNull(),
+}, (t) => [index("analytics_events_vid_idx").on(t.vid, t.ts), index("analytics_events_ts_idx").on(t.ts)]);
