@@ -1,6 +1,6 @@
 "use client";
 import { AnimatePresence, motion } from "framer-motion";
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { useSite } from "@/components/providers/SiteProvider";
 import { ambient, type MusicState } from "@/lib/audio/ambient";
 
@@ -12,8 +12,10 @@ const getServer = (): MusicState => "off";
 export function MusicToggle({ className = "" }: { className?: string }) {
   const { t } = useSite();
   const state = useSyncExternalStore(subscribe, getState, getServer);
-  const on = state === "on" || state === "loading";
-  const label = state === "error" ? t.header.music.error : on ? t.header.music.disable : t.header.music.enable;
+  // music is on by default: it starts as soon as the browser allows it (first click, tap or key)
+  useEffect(() => { ambient().init(); }, []);
+  const on = state === "on" || state === "loading" || state === "armed";
+  const label = state === "error" ? t.header.music.error : state === "on" || state === "loading" ? t.header.music.disable : t.header.music.enable;
   return (
     <button
       type="button"
@@ -31,7 +33,7 @@ export function MusicToggle({ className = "" }: { className?: string }) {
           exit={{ opacity: 0, scale: 0.7 }}
           transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
         >
-          {on ? <SpeakerOn loading={state === "loading"} /> : <SpeakerOff />}
+          {on ? <SpeakerOn loading={state !== "on"} /> : <SpeakerOff />}
         </motion.span>
       </AnimatePresence>
       <span role="tooltip" className="music-tip pointer-events-none absolute top-full mt-2 left-1/2 -translate-x-1/2 whitespace-nowrap text-[11px] font-medium tracking-[0.02em] opacity-0 translate-y-[-4px] transition-[opacity,transform] duration-300 group-hover:opacity-100 group-hover:translate-y-0 group-focus-visible:opacity-100 group-focus-visible:translate-y-0">

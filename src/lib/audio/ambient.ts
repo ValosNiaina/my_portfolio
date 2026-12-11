@@ -1,159 +1,167 @@
 /**
- * Background ambient music. One engine for the whole tab, kept at module
- * level so it survives client-side navigation (the soundtrack never restarts
- * when moving between pages).
+ * Background music. One engine for the whole tab, kept at module level so it
+ * survives client-side navigation (the track never restarts between pages).
  *
- * - Off by default; starts only from the visitor's click (never autoplays).
- * - Streams through two <audio> elements routed into Web Audio gains: the file
- *   is an 88 s seamless loop plus 4 s of its own continuation, and the two
- *   copies cross-fade on identical material, so there is no audible seam.
- * - Fade-in on start, fast fade-out on stop, then the elements pause (no CPU).
+ * - Enabled by default. Browsers do not allow sound before the visitor has
+ *   interacted with the page, so the engine first tries to play, and if the
+ *   browser refuses it waits ("armed") and starts on the visitor's first click,
+ *   tap or key press anywhere on the page. It never bypasses that rule.
+ * - A visitor who turns the music off is remembered on that browser
+ *   (localStorage "vn-music" = "off") and is never played to again until they
+ *   turn it back on.
+ * - The track (public/audio/background.mp3) streams through one <audio>
+ *   element routed into a Web Audio gain for a soft fade-in and a quick
+ *   fade-out; it loops (the track fades out and in on its own).
  */
-export type MusicState = "off" | "loading" | "on" | "error";
+export type MusicState = "off" | "armed" | "loading" | "on" | "error";
 
-const LOOP = 88;        // seconds of the seamless loop
-const XFADE = 2;        // cross-fade between the two copies, seconds
-const VOLUME = 0.55;    // master level (the track itself is mastered quietly)
+const VOLUME = 0.3;     // master level: the track is mastered loud (-11.5 LUFS); keeps it in the background
 const FADE_IN = 2.5;
 const FADE_OUT = 0.35;  // short, so "off" is near-immediate
 const PREF = "vn-music";
-
-const base = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
-
-type Voice = { el: HTMLAudioElement; gain: GainNode };
+const SRC = `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/audio/background.mp3`;
+// events that count as a user activation in Chrome, Safari and Firefox
+const GESTURES = ["pointerdown", "pointerup", "touchend", "keydown", "click"] as const;
 
 class AmbientEngine {
   state: MusicState = "off";
   private listeners = new Set<() => void>();
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
-  private voices: Voice[] = [];
-  private active = 0;
-  private timer: number | null = null;
+  private el: HTMLAudioElement | null = null;
   private stopTimer: number | null = null;
-  private swapping = false;
+  private armed = false;
 
   subscribe = (fn: () => void) => { this.listeners.add(fn); return () => { this.listeners.delete(fn); }; };
   getState = () => this.state;
   private set(s: MusicState) { this.state = s; this.listeners.forEach((fn) => fn()); }
 
-  private src() {
-    const probe = document.createElement("audio");
-    return probe.canPlayType('audio/ogg; codecs="opus"') ? `${base}/audio/ambient.ogg` : `${base}/audio/ambient.mp3`;
-  }
-
   private setup() {
-    if (this.ctx) return true;
+    if (this.el) return true;
     const AC = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!AC) return false;
-    this.ctx = new AC();
-    this.master = this.ctx.createGain();
-    this.master.gain.value = 0;
-    this.master.connect(this.ctx.destination);
-    const src = this.src();
-    this.voices = [0, 1].map((i) => {
-      const el = new Audio();
-      el.src = src;
-      el.preload = i === 0 ? "auto" : "none";
-      el.crossOrigin = "anonymous";
-      const gain = this.ctx!.createGain();
-      gain.gain.value = i === 0 ? 1 : 0;
-      this.ctx!.createMediaElementSource(el).connect(gain);
-      gain.connect(this.master!);
-      el.addEventListener("error", () => this.fail());
-      // safety net if timers were throttled (background tab): continue on the other copy
-      el.addEventListener("ended", () => { if (this.state === "on" && i === this.active) this.swap(LOOP + (el.duration ? el.duration - LOOP : 4)); });
-      return { el, gain };
-    });
+    const el = new Audio();
+    el.src = SRC;
+    el.loop = true;
+    el.preload = "auto";
+    el.crossOrigin = "anonymous";
+    el.setAttribute("playsinline", "");
+    el.addEventListener("error", () => this.fail());
+    this.el = el;
+    if (AC) {
+      try {
+        this.ctx = new AC();
+        this.master = this.ctx.createGain();
+        this.master.gain.value = 0;
+        this.ctx.createMediaElementSource(el).connect(this.master);
+        this.master.connect(this.ctx.destination);
+      } catch {
+        this.ctx = null; this.master = null; // fall back to the element's own volume
+      }
+    }
     return true;
   }
 
   private fail() {
-    this.stopLoop();
-    this.voices.forEach((v) => v.el.pause());
+    this.disarm();
+    this.el?.pause();
     this.set("error");
   }
 
-  async on() {
+  /** Called once by the music button: start now if the browser allows it, otherwise on the first interaction. */
+  init() {
+    if (this.armed || this.state !== "off" || this.pref() === "off") return;
+    this.arm();
+    // some browsers allow sound right away (e.g. a site the visitor often plays media on)
+    void this.start(true);
+  }
+
+  private arm() {
+    if (this.armed) return;
+    this.armed = true;
+    this.set("armed");
+    GESTURES.forEach((e) => window.addEventListener(e, this.onGesture, { capture: true, passive: true }));
+  }
+  private disarm() {
+    if (!this.armed) return;
+    this.armed = false;
+    GESTURES.forEach((e) => window.removeEventListener(e, this.onGesture, { capture: true }));
+  }
+  private onGesture = (e: Event) => {
+    if (e instanceof KeyboardEvent && (e.key === "Escape" || e.metaKey || e.ctrlKey || e.altKey)) return;
+    // the music button handles its own click (it may be the visitor turning the music off)
+    if ((e.target as Element | null)?.closest?.(".music-toggle")) return;
+    void this.start(false);
+  };
+
+  private async start(silentFail: boolean) {
     if (this.state === "on" || this.state === "loading") return;
     if (this.stopTimer) { clearTimeout(this.stopTimer); this.stopTimer = null; }
     if (!this.setup()) return this.fail();
+    const wasArmed = this.armed;
     this.set("loading");
     try {
-      await this.ctx!.resume();
-      const v = this.voices[this.active];
-      await v.el.play();
-    } catch {
+      // resume() and play() must both be called inside the gesture
+      const resumed = this.ctx?.resume().catch(() => {});
+      await this.el!.play();
+      if (this.ctx) {
+        // a context that is still not allowed to run would play silently: treat it as refused
+        await Promise.race([resumed, new Promise((r) => setTimeout(r, 400))]);
+        if (this.ctx.state !== "running") { this.el!.pause(); throw new DOMException("Audio not allowed yet", "NotAllowedError"); }
+      }
+    } catch (err) {
+      if ((this.state as MusicState) !== "loading") return;
+      // NotAllowedError = no interaction yet: keep waiting for one
+      if (wasArmed && (err as DOMException)?.name === "NotAllowedError") { this.set("armed"); return; }
+      if (silentFail) { this.set("armed"); return; }
       return this.fail();
     }
-    if ((this.state as MusicState) !== "loading") { this.voices[this.active].el.pause(); return; } // turned off while loading
-    const now = this.ctx!.currentTime;
-    const g = this.master!.gain;
-    g.cancelScheduledValues(now);
-    g.setValueAtTime(g.value, now);
-    g.linearRampToValueAtTime(VOLUME, now + FADE_IN);
-    this.voices[1 - this.active].el.preload = "auto";
-    this.startLoop();
+    if ((this.state as MusicState) !== "loading") { this.el!.pause(); return; } // turned off while loading
+    this.disarm();
+    this.fadeTo(VOLUME, FADE_IN);
     this.set("on");
+  }
+
+  private fadeTo(v: number, secs: number) {
+    if (this.ctx && this.master) {
+      const now = this.ctx.currentTime;
+      const g = this.master.gain;
+      g.cancelScheduledValues(now);
+      g.setValueAtTime(g.value, now);
+      g.linearRampToValueAtTime(v, now + secs);
+    } else if (this.el) {
+      this.el.volume = v; // no Web Audio: no fade
+    }
+  }
+
+  async on() {
     this.remember(true);
+    if (!this.armed) this.arm();
+    await this.start(false);
   }
 
   off() {
-    if (this.state === "error") { this.set("off"); return; }
-    if (this.state === "off") return;
     this.remember(false);
+    this.disarm();
+    if (this.state === "error" || this.state === "armed") { this.set("off"); return; }
+    if (this.state === "off") return;
     this.set("off");
-    this.stopLoop();
-    if (!this.ctx || !this.master) return;
-    const now = this.ctx.currentTime;
-    const g = this.master.gain;
-    g.cancelScheduledValues(now);
-    g.setValueAtTime(g.value, now);
-    g.linearRampToValueAtTime(0, now + FADE_OUT);
+    this.fadeTo(0, FADE_OUT);
     // pause after the fade so nothing keeps decoding; position is kept for the next "on"
     this.stopTimer = window.setTimeout(() => {
-      this.voices.forEach((v) => v.el.pause());
+      this.el?.pause();
       this.ctx?.suspend().catch(() => {});
       this.stopTimer = null;
     }, FADE_OUT * 1000 + 60);
   }
 
-  toggle() { return this.state === "on" || this.state === "loading" ? this.off() : this.on(); }
-
-  private startLoop() {
-    if (this.timer) return;
-    this.timer = window.setInterval(() => {
-      const cur = this.voices[this.active];
-      if (!this.swapping && cur.el.currentTime >= LOOP) this.swap(cur.el.currentTime);
-    }, 200);
-  }
-  private stopLoop() { if (this.timer) { clearInterval(this.timer); this.timer = null; } }
-
-  /** Start the other copy at the same musical position and cross-fade to it. */
-  private swap(at: number) {
-    if (!this.ctx || this.swapping) return;
-    this.swapping = true;
-    const from = this.voices[this.active];
-    const to = this.voices[1 - this.active];
-    to.el.currentTime = Math.max(0, at - LOOP);
-    to.el.play().then(() => {
-      const now = this.ctx!.currentTime;
-      from.gain.gain.cancelScheduledValues(now);
-      from.gain.gain.setValueAtTime(1, now);
-      from.gain.gain.linearRampToValueAtTime(0, now + XFADE);
-      to.gain.gain.cancelScheduledValues(now);
-      to.gain.gain.setValueAtTime(0, now);
-      to.gain.gain.linearRampToValueAtTime(1, now + XFADE);
-      this.active = 1 - this.active;
-      window.setTimeout(() => {
-        from.el.pause();
-        from.el.currentTime = 0;
-        this.swapping = false;
-      }, XFADE * 1000 + 100);
-    }).catch(() => { this.swapping = false; this.fail(); });
+  /** Button: armed (enabled but not yet audible) → start now; playing → off; off → on. */
+  toggle() {
+    if (this.state === "armed") return this.start(false);
+    return this.state === "on" || this.state === "loading" ? this.off() : this.on();
   }
 
-  private remember(on: boolean) { try { sessionStorage.setItem(PREF, on ? "on" : "off"); } catch {} }
+  private pref() { try { return localStorage.getItem(PREF); } catch { return null; } }
+  private remember(on: boolean) { try { localStorage.setItem(PREF, on ? "on" : "off"); } catch {} }
 }
 
 let engine: AmbientEngine | null = null;

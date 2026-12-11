@@ -159,6 +159,13 @@ Visitors can react to the **About me** section and to each project (on its page)
 - Each brand: name, official https:// link (opens in a new tab), optional description (EN/FR), optional date (YYYY or YYYY-MM), alt text, "white in dark theme" for dark logos, order (▲▼), publish / unpublish, preview in both themes.
 - Section display: scrolling band and/or grid, direction, speed, pause on hover, animation on phones. Visitors with "reduce motion" see a still row. Migration: `drizzle/0004_brands.sql` (applied by `build:vercel`).
 
+## 5e. Background music
+
+The track is `public/audio/background.mp3` (your MP3, re-encoded at 160 kbps). To change it, replace that file with another MP3 of the same name.
+- Music is **on by default**, but browsers never allow sound before the visitor interacts with the page, so it starts softly on the visitor's first click, tap or key press. The speaker button in the header shows it as enabled until then.
+- A visitor who turns it off is remembered on that browser and is not played to again unless they turn it back on.
+- Volume is set in `src/lib/audio/ambient.ts` (`VOLUME`, 0 to 1).
+
 ## 6. Security
 
 - Passwords hashed with bcrypt (cost 12); sessions are random 256-bit tokens stored as SHA-256 hashes in the database, in an `HttpOnly`, `SameSite=Lax`, `Secure` cookie, valid 7 days; sign-out deletes the session.
