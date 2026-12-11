@@ -3,8 +3,8 @@ import { SAMPLE_PROJECTS, sampleCategorySlug } from "@/content/samples";
 import { and, asc, eq } from "drizzle-orm";
 import { db, hasDb, schema as s } from "@/db";
 import {
-  catalog, suggestedFields, defaultAvailability, defaultBrandsDisplay, defaultProfile, defaultSite, defaultSocials, defaultStats, defaultToolkit,
-  type Availability, type BrandsDisplay, type Profile, type SiteSettings, type Socials, type Stat, type ToolGroup,
+  catalog, suggestedFields, defaultAvailability, defaultBrandsDisplay, defaultPricing, defaultProfile, defaultSite, defaultSocials, defaultStats, defaultToolkit,
+  type Availability, type BrandsDisplay, type PricingDisplay, type Profile, type SiteSettings, type Socials, type Stat, type ToolGroup,
 } from "@/content/defaults";
 
 export const SETTING_DEFAULTS = {
@@ -15,9 +15,10 @@ export const SETTING_DEFAULTS = {
   toolkit: defaultToolkit,
   site: defaultSite,
   brands: defaultBrandsDisplay,
+  pricing: defaultPricing,
 } as const;
 export type SettingKey = keyof typeof SETTING_DEFAULTS;
-type SettingType = { profile: Profile; socials: Socials; availability: Availability; stats: Stat[]; toolkit: ToolGroup[]; site: SiteSettings; brands: BrandsDisplay };
+type SettingType = { profile: Profile; socials: Socials; availability: Availability; stats: Stat[]; toolkit: ToolGroup[]; site: SiteSettings; brands: BrandsDisplay; pricing: PricingDisplay };
 
 /** Read one settings row; falls back to defaults if there is no database or no row yet. */
 export async function getSetting<K extends SettingKey>(key: K): Promise<SettingType[K]> {
@@ -32,11 +33,11 @@ export async function getSetting<K extends SettingKey>(key: K): Promise<SettingT
 }
 
 export async function getSiteData() {
-  const [profile, socials, availability, stats, toolkit, site] = await Promise.all([
+  const [profile, socials, availability, stats, toolkit, site, pricing] = await Promise.all([
     getSetting("profile"), getSetting("socials"), getSetting("availability"),
-    getSetting("stats"), getSetting("toolkit"), getSetting("site"),
+    getSetting("stats"), getSetting("toolkit"), getSetting("site"), getSetting("pricing"),
   ]);
-  return { profile, socials, availability, stats, toolkit, site };
+  return { profile, socials, availability, stats, toolkit, site, pricing };
 }
 export type SiteData = Awaited<ReturnType<typeof getSiteData>>;
 
@@ -67,19 +68,40 @@ function fallbackCatalog(): CatalogView {
 }
 
 /** Categories → subcategories → services. Public callers get active items only. */
+/** An amount of money, in any currency the site may use (€, $, £, Ar/MGA, CHF…). */
+const MONEY = /(?:[€$£]|\b(?:EUR|USD|GBP|CHF|CAD|MGA|Ar)\b)\s?\d|\d[\d\s.,\u202f\u00a0]*\s?(?:[€$£]|\b(?:EUR|USD|GBP|CHF|CAD|MGA|Ar)\b)/i;
+
+/** When prices are hidden, sentences that state an amount are left out of public descriptions. */
+export function dropPrices(text: string) {
+  if (!MONEY.test(text)) return text;
+  return text.split(/(?<=[.!?])\s+/).filter((sentence) => !MONEY.test(sentence)).join(" ").trim();
+}
+
+/**
+ * Service catalogue. The public version (default) leaves out inactive services
+ * and, when prices are hidden in the dashboard, every price: they never reach
+ * the page, its source or any public response. The dashboard asks for
+ * includeInactive and always gets the real prices.
+ */
 export async function getCatalog(opts: { includeInactive?: boolean } = {}): Promise<CatalogView> {
   if (!hasDb()) return fallbackCatalog();
   const d = db();
-  const [cats, subs, svcs] = await Promise.all([
+  const hidePrices = !opts.includeInactive && !(await getSetting("pricing")).visible;
+  const [cats, subs, rawSvcs] = await Promise.all([
     d.select().from(s.serviceCategories).orderBy(asc(s.serviceCategories.sort), asc(s.serviceCategories.id)),
     d.select().from(s.serviceSubcategories).orderBy(asc(s.serviceSubcategories.sort), asc(s.serviceSubcategories.id)),
     d.select().from(s.services).orderBy(asc(s.services.sort), asc(s.services.id)),
   ]);
+  const svcs: ServiceRow[] = hidePrices
+    ? rawSvcs.map((v) => ({ ...v, price: null, priceMode: "quote" as const, descriptionEn: dropPrices(v.descriptionEn), descriptionFr: dropPrices(v.descriptionFr) }))
+    : rawSvcs;
   const ok = (x: { active: boolean }) => opts.includeInactive || x.active;
+  const clean = <T extends Record<string, unknown>>(row: T, keys: (keyof T)[]) =>
+    hidePrices ? { ...row, ...Object.fromEntries(keys.map((k) => [k, dropPrices(String(row[k] ?? ""))])) } : row;
   return cats.filter(ok).map((c) => ({
-    ...c,
+    ...clean(c, ["summaryEn", "summaryFr"]),
     subs: subs.filter((x) => x.categoryId === c.id).map((sub) => ({
-      ...sub, services: svcs.filter((v) => v.subcategoryId === sub.id && ok(v)),
+      ...clean(sub, ["descriptionEn", "descriptionFr"]), services: svcs.filter((v) => v.subcategoryId === sub.id && ok(v)),
     })),
     loose: svcs.filter((v) => v.categoryId === c.id && v.subcategoryId === null && ok(v)),
   }));

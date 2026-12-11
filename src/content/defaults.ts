@@ -83,6 +83,10 @@ export type BrandsDisplay = {
 };
 export const defaultBrandsDisplay: BrandsDisplay = { direction: "left", speed: 40, pauseOnHover: true, marqueeOnMobile: true };
 
+/** Whether service prices are shown on the public website (prices stay stored either way). */
+export type PricingDisplay = { visible: boolean };
+export const defaultPricing: PricingDisplay = { visible: true };
+
 export const defaultSite: SiteSettings = {
   currency: "EUR",
   siteUrl: "https://valosniaina.github.io/my_portfolio",

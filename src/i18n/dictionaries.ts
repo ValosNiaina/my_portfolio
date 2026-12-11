@@ -40,6 +40,8 @@ const en = {
   pricing: {
     label: "Pricing", title: ["Clear *prices*", "to get started"], all: "All prices",
     note: "Starting prices in euros, excluding any printing or third-party costs. After a short call you get a fixed quote for your project, with no surprises.",
+    hidden: { label: "Offers", title: ["Tailored *quotes*", "for every project"], all: "All services",
+      note: "Every project is priced individually. After a short call you get a fixed quote for your project, with no surprises." },
   },
   process: {
     label: "My creative process", title: ["From first call", "to *launch* day"],
@@ -159,6 +161,8 @@ const fr: Dict = {
   pricing: {
     label: "Tarifs", title: ["Des *tarifs* clairs", "pour commencer"], all: "Tous les tarifs",
     note: "Prix de départ en euros, hors impression et frais de tiers. Après un court échange, vous recevez un devis fixe pour votre projet, sans surprise.",
+    hidden: { label: "Offres", title: ["Des *devis*", "sur mesure"], all: "Tous les services",
+      note: "Chaque projet est chiffré individuellement. Après un court échange, vous recevez un devis fixe pour votre projet, sans surprise." },
   },
   process: {
     label: "Mon processus créatif", title: ["Du premier appel", "au *lancement*"],

@@ -40,7 +40,7 @@ export default async function SiteLayout({ children, params }: LayoutProps<"/[lo
   const { locale: raw } = await params;
   if (!isLocale(raw)) notFound();
   const locale = raw as Locale;
-  const { profile, socials, availability, site } = await getSiteData();
+  const { profile, socials, availability, site, pricing } = await getSiteData();
   const t = getDict(locale);
   return (
     <html lang={locale} data-theme={site.defaultTheme} suppressHydrationWarning>
@@ -48,7 +48,7 @@ export default async function SiteLayout({ children, params }: LayoutProps<"/[lo
         <script dangerouslySetInnerHTML={{ __html: themeScript(site.defaultTheme) }} />
       </head>
       <body className="noise">
-        <SiteProvider value={{ locale, t, data: { profile, socials, availability, site } }}>
+        <SiteProvider value={{ locale, t, data: { profile, socials, availability, site, pricing } }}>
           <SmoothScroll />
           <Tuner />
           <Preloader />

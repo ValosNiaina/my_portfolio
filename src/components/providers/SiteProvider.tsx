@@ -2,9 +2,9 @@
 import { createContext, useContext, type ReactNode } from "react";
 import type { Locale } from "@/i18n/config";
 import type { Dict } from "@/i18n/dictionaries";
-import type { Profile, Socials, Availability, SiteSettings } from "@/content/defaults";
+import type { Profile, Socials, Availability, SiteSettings, PricingDisplay } from "@/content/defaults";
 
-export type PublicSite = { profile: Profile; socials: Socials; availability: Availability; site: SiteSettings };
+export type PublicSite = { profile: Profile; socials: Socials; availability: Availability; site: SiteSettings; pricing: PricingDisplay };
 type Ctx = { locale: Locale; t: Dict; data: PublicSite };
 
 const C = createContext<Ctx | null>(null);

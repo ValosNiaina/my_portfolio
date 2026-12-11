@@ -181,6 +181,12 @@ Every image field of the dashboard (project gallery, profile photo, testimonials
 - Not supported (clear message shown): JPEG XL, PSD, PDF, EPS, RAW camera files. Animated PNG and multi-page TIFF keep their first frame/page only.
 - Only a signed-in admin can upload (all three endpoints under `/api/admin/upload`). Pieces of unfinished large uploads are deleted after a day.
 
+## 5g. Show or hide prices
+
+*Dashboard → Services & pricing* has a **Show prices on the website** switch (saved in `settings.pricing`, applied at once to every public page, no redeploy).
+- Hidden: the public catalogue is built without any price (`getCatalog()` in `src/lib/data.ts`), so no amount reaches the page, its source or any public response. Prices show as "On quote / Request a quote", the home pricing cards become "Tailored quotes" with *Request a quote* buttons, and description sentences that state an amount (e.g. "Pack of 10 from €250.") are left out. Order requests still work; the dashboard and the order email to you keep the real prices.
+- Your prices in the database are never changed by the switch.
+
 ## 6. Security
 
 - Passwords hashed with bcrypt (cost 12); sessions are random 256-bit tokens stored as SHA-256 hashes in the database, in an `HttpOnly`, `SameSite=Lax`, `Secure` cookie, valid 7 days; sign-out deletes the session.

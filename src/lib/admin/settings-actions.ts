@@ -61,3 +61,6 @@ export const saveSite = adminAction(z.object({
   defaultTheme: z.enum(["dark", "light"]),
   orderNotifyEmail: z.string().trim().email("Enter a valid email.").or(z.literal("")),
 }), (v) => put("site", v));
+
+/** Show or hide every service price on the public website. The prices themselves are never changed. */
+export const savePricingVisibility = adminAction(z.object({ visible: z.boolean() }), (v) => put("pricing", { visible: v.visible }));
