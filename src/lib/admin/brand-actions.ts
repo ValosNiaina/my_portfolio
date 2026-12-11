@@ -72,13 +72,11 @@ export const reorderBrands = adminAction(z.object({ ids: z.array(z.number().int(
 });
 
 export const saveBrandsDisplay = adminAction(z.object({
-  marquee: z.boolean(),
-  grid: z.boolean(),
   direction: z.enum(["left", "right"]),
   speed: z.number().int().min(10, "Between 10 and 200.").max(200, "Between 10 and 200."),
   pauseOnHover: z.boolean(),
   marqueeOnMobile: z.boolean(),
-}).refine((v) => v.marquee || v.grid, { path: ["grid"], message: "Keep at least the scrolling band or the grid." }), async (v) => {
+}), async (v) => {
   await db().insert(s.settings).values({ key: "brands", value: v, updatedAt: new Date() })
     .onConflictDoUpdate({ target: s.settings.key, set: { value: v, updatedAt: new Date() } });
   done();

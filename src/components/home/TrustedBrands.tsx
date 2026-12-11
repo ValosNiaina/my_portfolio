@@ -1,11 +1,9 @@
 "use client";
 import { useLayoutEffect, useRef, useState } from "react";
-import { motion, useReducedMotion } from "framer-motion";
 import { useSite } from "@/components/providers/SiteProvider";
 import { RevealText } from "@/components/ui/RevealText";
 import { Reveal } from "@/components/ui/Reveal";
 import { SectionHead } from "@/components/ui/Section";
-import { easeOut } from "@/lib/motion";
 import type { BrandsDisplay } from "@/content/defaults";
 
 export type PublicBrand = {
@@ -14,13 +12,6 @@ export type PublicBrand = {
 };
 
 const fill = (s: string, v: Record<string, string>) => s.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? "");
-
-/** "2025-03" → "March 2025" / "mars 2025"; "2025" stays as is. */
-function sinceText(since: string, locale: string) {
-  const [y, m] = since.split("-");
-  if (!m) return y;
-  return new Date(Date.UTC(Number(y), Number(m) - 1, 1)).toLocaleDateString(locale === "fr" ? "fr-FR" : "en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
-}
 
 function Logo({ b, alt, height, className = "" }: { b: PublicBrand; alt: string; height: number; className?: string }) {
   const ratio = b.logoWidth && b.logoHeight ? b.logoWidth / b.logoHeight : 2.5;
@@ -99,49 +90,6 @@ function Marquee({ brands, display, decorative }: { brands: PublicBrand[]; displ
   );
 }
 
-function Grid({ brands }: { brands: PublicBrand[] }) {
-  const { t, locale } = useSite();
-  const tb = t.brands;
-  const reduce = useReducedMotion();
-  return (
-    <ul className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 border-l border-t border-[var(--line)]">
-      {brands.map((b, i) => {
-        const desc = (locale === "fr" ? b.descriptionFr : b.descriptionEn) || b.descriptionEn || b.descriptionFr;
-        const alt = b.altText || fill(tb.logo, { name: b.name });
-        const body = (
-          <>
-            <div className="h-20 md:h-24 flex items-center justify-center">
-              <Logo b={b} alt={alt} height={48} className="group-hover:scale-[1.04]" />
-            </div>
-            <div className="mt-6 text-center">
-              <p className="text-[14px] font-medium">{b.name}{b.url && <span aria-hidden className="ml-1 text-[var(--muted)]">↗</span>}</p>
-              {desc && <p className="mt-1 text-[13px] leading-snug text-[var(--muted)] line-clamp-3">{desc}</p>}
-              {b.since && <p className="mt-2 label">{fill(tb.since, { date: sinceText(b.since, locale) })}</p>}
-            </div>
-          </>
-        );
-        const cls = "brand-item group flex h-full flex-col justify-between p-6 md:p-8 bg-[var(--bg)] transition-colors duration-500 hover:bg-[var(--bg-2)] focus-visible:bg-[var(--bg-2)] outline-offset-[-2px]";
-        return (
-          <motion.li
-            key={b.id}
-            className="border-r border-b border-[var(--line)]"
-            initial={{ opacity: 0, y: 16 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: "0px 0px -8% 0px" }}
-            transition={reduce ? { duration: 0 } : { duration: 0.8, ease: easeOut, delay: Math.min(i, 11) * 0.06 }}
-          >
-            {b.url ? (
-              <a href={b.url} target="_blank" rel="noopener noreferrer" className={cls} aria-label={fill(tb.visit, { name: b.name })}>{body}</a>
-            ) : (
-              <div className={cls}>{body}</div>
-            )}
-          </motion.li>
-        );
-      })}
-    </ul>
-  );
-}
-
 /**
  * "Trusted brands": only companies published from the dashboard (real
  * collaborations or permission confirmed there). Hidden when there are none.
@@ -150,7 +98,6 @@ export function TrustedBrands({ brands, display }: { brands: PublicBrand[]; disp
   const { t } = useSite();
   if (brands.length === 0) return null;
   const tb = t.brands;
-  const showGrid = display.grid || !display.marquee;
   return (
     <section className="section rule" id="brands" aria-labelledby="brands-title">
       <div className="wrap">
@@ -159,12 +106,9 @@ export function TrustedBrands({ brands, display }: { brands: PublicBrand[]; disp
           <Reveal delay={0.15}><p className="mt-6 max-w-[520px] text-[17px] text-[var(--muted)]">{tb.sub}</p></Reveal>
         </SectionHead>
       </div>
-      {display.marquee && (
-        <Reveal y={20} className={`${showGrid ? "mb-16 md:mb-24" : ""} ${showGrid && !display.marqueeOnMobile ? "max-md:hidden" : ""}`}>
-          <Marquee brands={brands} display={display} decorative={showGrid} />
-        </Reveal>
-      )}
-      {showGrid && <div className="wrap"><Grid brands={brands} /></div>}
+      <Reveal y={20}>
+        <Marquee brands={brands} display={display} decorative={false} />
+      </Reveal>
     </section>
   );
 }

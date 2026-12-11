@@ -56,18 +56,15 @@ function DisplaySettings({ display }: { display: BrandsDisplay }) {
   return (
     <Card title="Section display">
       <div className="grid gap-4">
-        <Toggle checked={v.marquee} onChange={(x) => setV({ ...v, marquee: x })} label="Scrolling logo band" />
-        <Toggle checked={v.grid} onChange={(x) => setV({ ...v, grid: x })} label="Logo grid with names and links" />
-        {fields.grid && <p className="err text-[13px]">{fields.grid}</p>}
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Scroll direction">
-            <Select value={v.direction} onChange={(e) => setV({ ...v, direction: e.target.value as "left" | "right" })} disabled={!v.marquee}>
+            <Select value={v.direction} onChange={(e) => setV({ ...v, direction: e.target.value as "left" | "right" })}>
               <option value="left">← {t("Right to left")}</option>
               <option value="right">→ {t("Left to right")}</option>
             </Select>
           </Field>
           <Field label="Speed (pixels per second)" error={fields.speed} hint="40 is calm, 100 is fast.">
-            <Input type="number" min={10} max={200} value={v.speed} disabled={!v.marquee}
+            <Input type="number" min={10} max={200} value={v.speed}
               onChange={(e) => setV({ ...v, speed: Math.round(Number(e.target.value) || 0) })} aria-invalid={!!fields.speed} />
           </Field>
         </div>

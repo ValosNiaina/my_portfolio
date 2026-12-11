@@ -158,7 +158,7 @@ Visitors can react to the **About me** section and to each project (on its page)
 - Add only companies you have really worked with, or that allowed you to show their logo. Publishing requires ticking that confirmation and a logo. Nothing is pre-filled; the section stays hidden until one brand is published.
 - Logos: PNG, WebP or SVG (also JPG). SVGs containing scripts or links to outside files are refused; every logo is converted to an optimised WebP (transparent margins trimmed, max 1200×600). Replacing or deleting a logo deletes the old file.
 - Each brand: name, official https:// link (opens in a new tab), optional description (EN/FR), optional date (YYYY or YYYY-MM), alt text, "white in dark theme" for dark logos, order (▲▼), publish / unpublish, preview in both themes.
-- Section display: scrolling band and/or grid, direction, speed, pause on hover, animation on phones. Visitors with "reduce motion" see a still row. Migration: `drizzle/0004_brands.sql` (applied by `build:vercel`).
+- The section is a scrolling logo band (the logo grid was removed at your request on 2026-12-11; description and date are kept in the dashboard but not shown). Display: direction, speed, pause on hover, animation on phones. Visitors with "reduce motion" see a still row. Migration: `drizzle/0004_brands.sql` (applied by `build:vercel`).
 
 ## 5e. Background music
 
