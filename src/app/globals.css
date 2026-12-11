@@ -158,3 +158,44 @@ textarea.field { resize: vertical; min-height: 120px; }
 @keyframes music-wave { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
 .music-wave { animation: music-wave 1.6s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .music-wave { animation: none; opacity: 0.8; } }
+
+/* ── Trusted brands ─────────────────────────────────────── */
+/* logos: monochrome at rest, original colours on hover / focus */
+.brand-logo {
+  filter: grayscale(1) contrast(1.1);
+  opacity: 0.6;
+  transition: filter 0.45s ease, opacity 0.45s ease, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.brand-item:hover .brand-logo, .brand-item:focus-visible .brand-logo, .brand-logo:hover { filter: none; opacity: 1; }
+/* dark logo on a transparent background: drawn light in the dark theme */
+:root:not([data-theme="light"]) .brand-logo[data-invert],
+:root:not([data-theme="light"]) .brand-item:hover .brand-logo[data-invert],
+:root:not([data-theme="light"]) .brand-item:focus-visible .brand-logo[data-invert],
+:root:not([data-theme="light"]) .brand-logo[data-invert]:hover { filter: brightness(0) invert(1); }
+
+.brand-marquee {
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+}
+.brand-track {
+  display: flex; width: max-content; align-items: center;
+  animation: marquee var(--brand-dur, 40s) linear infinite;
+  will-change: transform;
+}
+.brand-marquee[data-dir="right"] .brand-track { animation-direction: reverse; }
+.brand-marquee[data-pause]:hover .brand-track,
+.brand-marquee[data-pause]:focus-within .brand-track { animation-play-state: paused; }
+/* not moving (reduced motion, or turned off on mobile): one centred, wrapping row */
+@media (prefers-reduced-motion: reduce) {
+  .brand-marquee .brand-track { animation: none !important; width: auto; justify-content: center; }
+  .brand-marquee .brand-set { flex-wrap: wrap; justify-content: center; row-gap: 24px; }
+  .brand-marquee [data-clone] { display: none; }
+  .brand-marquee { -webkit-mask-image: none; mask-image: none; }
+}
+@media (max-width: 767px) {
+  .brand-marquee[data-mobile="static"] .brand-track { animation: none; width: auto; justify-content: center; }
+  .brand-marquee[data-mobile="static"] .brand-set { flex-wrap: wrap; justify-content: center; row-gap: 24px; }
+  .brand-marquee[data-mobile="static"] [data-clone] { display: none; }
+  .brand-marquee[data-mobile="static"] { -webkit-mask-image: none; mask-image: none; }
+}

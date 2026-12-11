@@ -151,6 +151,14 @@ Visitors can react to the **About me** section and to each project (on its page)
 
 ---
 
+## 5d. Trusted brands
+
+*Dashboard → Trusted brands* manages the "Brands that trusted my creativity." section on the home page.
+- Add only companies you have really worked with, or that allowed you to show their logo. Publishing requires ticking that confirmation and a logo. Nothing is pre-filled; the section stays hidden until one brand is published.
+- Logos: PNG, WebP or SVG (also JPG). SVGs containing scripts or links to outside files are refused; every logo is converted to an optimised WebP (transparent margins trimmed, max 1200×600). Replacing or deleting a logo deletes the old file.
+- Each brand: name, official https:// link (opens in a new tab), optional description (EN/FR), optional date (YYYY or YYYY-MM), alt text, "white in dark theme" for dark logos, order (▲▼), publish / unpublish, preview in both themes.
+- Section display: scrolling band and/or grid, direction, speed, pause on hover, animation on phones. Visitors with "reduce motion" see a still row. Migration: `drizzle/0004_brands.sql` (applied by `build:vercel`).
+
 ## 6. Security
 
 - Passwords hashed with bcrypt (cost 12); sessions are random 256-bit tokens stored as SHA-256 hashes in the database, in an `HttpOnly`, `SameSite=Lax`, `Secure` cookie, valid 7 days; sign-out deletes the session.

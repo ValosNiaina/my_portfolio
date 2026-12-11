@@ -134,6 +134,31 @@ export const testimonials = pgTable("testimonials", {
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 });
 
+/* ── Trusted brands ───────────────────────────────────── */
+
+/** Companies the owner has really worked with (or has permission to show). Never seeded. */
+export const brands = pgTable("brands", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  url: text("url").notNull().default(""),
+  descriptionEn: text("description_en").notNull().default(""),
+  descriptionFr: text("description_fr").notNull().default(""),
+  altText: text("alt_text").notNull().default(""),
+  /** optional collaboration date, "YYYY" or "YYYY-MM" */
+  since: text("since").notNull().default(""),
+  logoUrl: text("logo_url"),
+  logoKey: text("logo_key"),
+  logoWidth: integer("logo_width"),
+  logoHeight: integer("logo_height"),
+  /** dark logo on a transparent background: shown light in dark theme */
+  invertDark: boolean("invert_dark").notNull().default(false),
+  /** owner confirmed a real collaboration or permission to show the logo */
+  permission: boolean("permission").notNull().default(false),
+  published: boolean("published").notNull().default(false),
+  sort: integer("sort").notNull().default(0),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
 /* ── Orders ───────────────────────────────────────────── */
 
 export const orderStatus = pgEnum("order_status", ["new", "in_progress", "completed", "cancelled"]);

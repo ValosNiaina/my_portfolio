@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { requireAdmin, UnauthorizedError } from "@/lib/auth";
-import { saveImage, UploadError } from "@/lib/storage";
+import { saveImage, saveLogo, UploadError } from "@/lib/storage";
 
-const FOLDERS = ["projects", "profile", "testimonials", "tools"] as const;
+const FOLDERS = ["projects", "profile", "testimonials", "tools", "brands"] as const;
 
 /** Authenticated image upload. Returns the stored image's public URL and key. */
 export async function POST(req: Request) {
@@ -16,7 +16,9 @@ export async function POST(req: Request) {
     if (!FOLDERS.includes(folder as (typeof FOLDERS)[number])) return NextResponse.json({ ok: false, error: "Bad folder" }, { status: 400 });
     const file = form.get("file");
     if (!(file instanceof File)) return NextResponse.json({ ok: false, error: "No file" }, { status: 400 });
-    const img = await saveImage(file, folder as (typeof FOLDERS)[number], folder === "projects" ? 2400 : 1200);
+    const img = folder === "brands"
+      ? await saveLogo(file)
+      : await saveImage(file, folder as Exclude<(typeof FOLDERS)[number], "brands">, folder === "projects" ? 2400 : 1200);
     return NextResponse.json({ ok: true, ...img });
   } catch (e) {
     if (e instanceof UnauthorizedError) return NextResponse.json({ ok: false, error: "Not signed in" }, { status: 401 });

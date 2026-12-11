@@ -3,8 +3,8 @@ import { SAMPLE_PROJECTS, sampleCategorySlug } from "@/content/samples";
 import { and, asc, eq } from "drizzle-orm";
 import { db, hasDb, schema as s } from "@/db";
 import {
-  catalog, suggestedFields, defaultAvailability, defaultProfile, defaultSite, defaultSocials, defaultStats, defaultToolkit,
-  type Availability, type Profile, type SiteSettings, type Socials, type Stat, type ToolGroup,
+  catalog, suggestedFields, defaultAvailability, defaultBrandsDisplay, defaultProfile, defaultSite, defaultSocials, defaultStats, defaultToolkit,
+  type Availability, type BrandsDisplay, type Profile, type SiteSettings, type Socials, type Stat, type ToolGroup,
 } from "@/content/defaults";
 
 export const SETTING_DEFAULTS = {
@@ -14,9 +14,10 @@ export const SETTING_DEFAULTS = {
   stats: defaultStats,
   toolkit: defaultToolkit,
   site: defaultSite,
+  brands: defaultBrandsDisplay,
 } as const;
 export type SettingKey = keyof typeof SETTING_DEFAULTS;
-type SettingType = { profile: Profile; socials: Socials; availability: Availability; stats: Stat[]; toolkit: ToolGroup[]; site: SiteSettings };
+type SettingType = { profile: Profile; socials: Socials; availability: Availability; stats: Stat[]; toolkit: ToolGroup[]; site: SiteSettings; brands: BrandsDisplay };
 
 /** Read one settings row; falls back to defaults if there is no database or no row yet. */
 export async function getSetting<K extends SettingKey>(key: K): Promise<SettingType[K]> {
@@ -137,4 +138,15 @@ export async function getPublishedTestimonials() {
   return db().select().from(s.testimonials)
     .where(and(eq(s.testimonials.published, true)))
     .orderBy(asc(s.testimonials.sort), asc(s.testimonials.id));
+}
+
+/* ── Trusted brands ── */
+
+/** Published brands that have a logo, in the chosen order. Empty without a database. */
+export async function getPublishedBrands() {
+  if (!hasDb()) return [];
+  const rows = await db().select().from(s.brands)
+    .where(eq(s.brands.published, true))
+    .orderBy(asc(s.brands.sort), asc(s.brands.id));
+  return rows.filter((b) => b.logoUrl);
 }

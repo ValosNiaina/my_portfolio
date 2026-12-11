@@ -229,7 +229,7 @@ export type Uploaded = { url: string; key: string; width: number; height: number
 /** Vercel functions accept request bodies up to 4.5 MB, so big photos are shrunk in the browser first. */
 const MAX_UPLOAD = 4 * 1024 * 1024;
 
-async function shrink(file: File): Promise<Blob> {
+async function shrink(file: File, keepAlpha = false): Promise<Blob> {
   if (file.size <= MAX_UPLOAD || !/^image\/(jpeg|png|webp)$/.test(file.type)) return file;
   const bmp = await createImageBitmap(file);
   let side = 2400;
@@ -239,15 +239,17 @@ async function shrink(file: File): Promise<Blob> {
     c.width = Math.round(bmp.width * scale);
     c.height = Math.round(bmp.height * scale);
     c.getContext("2d")!.drawImage(bmp, 0, 0, c.width, c.height);
-    const blob = await new Promise<Blob | null>((res) => c.toBlob(res, "image/jpeg", q));
+    const blob = await new Promise<Blob | null>((res) => c.toBlob(res, keepAlpha ? "image/webp" : "image/jpeg", q));
     if (!blob) return file;
     if (blob.size <= MAX_UPLOAD || q < 0.5) return blob;
     side = Math.round(side * 0.85);
   }
 }
 
-export async function uploadImage(file: File, folder: "projects" | "profile" | "testimonials" | "tools"): Promise<Uploaded> {
-  const blob = await shrink(file);
+export type UploadFolder = "projects" | "profile" | "testimonials" | "tools" | "brands";
+
+export async function uploadImage(file: File, folder: UploadFolder): Promise<Uploaded> {
+  const blob = await shrink(file, folder === "brands");
   if (blob.size > MAX_UPLOAD) throw new Error("Image is too large (max 4 MB). Please export a smaller file.");
   const fd = new FormData();
   fd.append("folder", folder);
@@ -258,8 +260,8 @@ export async function uploadImage(file: File, folder: "projects" | "profile" | "
   return j;
 }
 
-export function UploadButton({ folder, onUploaded, multiple, label = "Upload image", disabled }: {
-  folder: "projects" | "profile" | "testimonials" | "tools"; onUploaded: (img: Uploaded) => void; multiple?: boolean; label?: string; disabled?: boolean;
+export function UploadButton({ folder, onUploaded, multiple, label = "Upload image", disabled, accept = "image/jpeg,image/png,image/webp,image/gif,image/avif" }: {
+  folder: UploadFolder; onUploaded: (img: Uploaded) => void; multiple?: boolean; label?: string; disabled?: boolean; accept?: string;
 }) {
   const toast = useToast();
   const t = useT();
@@ -267,7 +269,7 @@ export function UploadButton({ folder, onUploaded, multiple, label = "Upload ima
   const input = useRef<HTMLInputElement>(null);
   return (
     <>
-      <input ref={input} type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" multiple={multiple} className="hidden"
+      <input ref={input} type="file" accept={accept} multiple={multiple} className="hidden"
         onChange={async (e) => {
           const files = Array.from(e.target.files ?? []);
           e.target.value = "";

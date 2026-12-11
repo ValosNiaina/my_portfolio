@@ -77,6 +77,12 @@ export const defaultToolkit: ToolGroup[] = [
   ] },
 ];
 
+/** Display options of the "Trusted brands" section. */
+export type BrandsDisplay = {
+  marquee: boolean; grid: boolean; direction: "left" | "right"; speed: number; pauseOnHover: boolean; marqueeOnMobile: boolean;
+};
+export const defaultBrandsDisplay: BrandsDisplay = { marquee: true, grid: true, direction: "left", speed: 40, pauseOnHover: true, marqueeOnMobile: true };
+
 export const defaultSite: SiteSettings = {
   currency: "EUR",
   siteUrl: "https://valosniaina.github.io/my_portfolio",

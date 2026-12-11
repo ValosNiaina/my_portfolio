@@ -66,6 +66,8 @@ const en = {
     soonName: "Client", soonRole: "Project in progress",
     yoursLabel: "Your project", yoursTitle: ["Your story could be", "next."],
     yoursText: "Tell me about your brand, product or idea. Let's build something you'll be proud to talk about.", yoursContact: "Get in touch" },
+  brands: { label: "Trusted by", title: ["Brands that trusted", "my *creativity*."], sub: "Proud to collaborate with businesses and creative teams.",
+    logo: "{name} logo", visit: "{name} website (opens in a new tab)", since: "Since {date}", band: "Brands, scrolling" },
   cta: { label: "Let's work together", title: ["Have a project", "in *mind*?"], button: "Start a project" },
   contact: {
     label: "Contact", title: ["Let's start", "a *project*"], email: "Email", based: "Based in", socials: "Socials",
@@ -183,6 +185,8 @@ const fr: Dict = {
     soonName: "Client", soonRole: "Projet en cours",
     yoursLabel: "Votre projet", yoursTitle: ["Votre histoire pourrait être", "la prochaine."],
     yoursText: "Parlez-moi de votre marque, de votre produit ou de votre idée. Construisons quelque chose dont vous serez fier.", yoursContact: "Me contacter" },
+  brands: { label: "Ils m'ont fait confiance", title: ["Les marques qui ont fait", "confiance à ma *créativité*."], sub: "C'est une fierté de collaborer avec des entreprises et des équipes créatives.",
+    logo: "Logo {name}", visit: "Site de {name} (nouvel onglet)", since: "Depuis {date}", band: "Marques, défilement" },
   cta: { label: "Travaillons ensemble", title: ["Un projet", "en *tête* ?"], button: "Démarrer un projet" },
   contact: {
     label: "Contact", title: ["Démarrons", "un *projet*"], email: "E-mail", based: "Basé à", socials: "Réseaux",
