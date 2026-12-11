@@ -1,7 +1,7 @@
-:HL["/my_portfolio/_next/static/chunks/0wch-wa3odk2v.css","style"]
+:HL["/my_portfolio/_next/static/chunks/2k_zn0fprau_f.css","style"]
 :HC["/",""]
 4:[["children",{"s":"__PAGE__","h":160}]]
 3:[["children",{"s":"work","h":64,"c":"$Q4"}]]
 2:[["children",{"s":{"n":"locale","t":"d","k":"en","s":[]},"h":48,"c":"$Q3"}]]
 1:[["children",{"s":"(site)","h":112,"c":"$Q2"}]]
-0:{"b":"Qkn0NAtVzPE4k_7RqklOk","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"Tdt3HvzcxC2gfgYsMKhXa","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
