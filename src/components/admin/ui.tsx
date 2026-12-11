@@ -1,6 +1,14 @@
 "use client";
 import { createContext, useCallback, useContext, useRef, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
+import { dateLocale, makeT, type AdminLang, type T } from "@/lib/admin/i18n";
+
+/* ── Language ─────────────────────────────────────────── */
+
+const LangCtx = createContext<AdminLang>("en");
+export const useLang = () => useContext(LangCtx);
+export function useT(): T { const l = useContext(LangCtx); return makeT(l); }
+export function useDateLocale() { return dateLocale(useContext(LangCtx)); }
 
 /* ── Toasts ───────────────────────────────────────────── */
 
@@ -8,31 +16,33 @@ type Toast = { id: number; kind: "ok" | "error"; text: string };
 const ToastCtx = createContext<(kind: Toast["kind"], text: string) => void>(() => {});
 const ConfirmCtx = createContext<(msg: string, danger?: string) => Promise<boolean>>(async () => false);
 
-export function AdminProviders({ children }: { children: ReactNode }) {
+export function AdminProviders({ children, lang = "en" }: { children: ReactNode; lang?: AdminLang }) {
+  const t = makeT(lang);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const push = useCallback((kind: Toast["kind"], text: string) => {
     const id = Date.now() + Math.random();
-    setToasts((t) => [...t, { id, kind, text }]);
-    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), kind === "error" ? 7000 : 3500);
-  }, []);
+    setToasts((list) => [...list, { id, kind, text: t(text) }]);
+    setTimeout(() => setToasts((list) => list.filter((x) => x.id !== id)), kind === "error" ? 7000 : 3500);
+  }, [t]);
 
   const [dialog, setDialog] = useState<{ msg: string; danger: string } | null>(null);
   const resolver = useRef<(v: boolean) => void>(() => {});
   const confirm = useCallback((msg: string, danger = "Delete") => {
-    setDialog({ msg, danger });
+    setDialog({ msg: t(msg), danger: t(danger) });
     return new Promise<boolean>((res) => { resolver.current = res; });
-  }, []);
+  }, [t]);
   const close = (v: boolean) => { resolver.current(v); setDialog(null); };
 
   return (
+    <LangCtx.Provider value={lang}>
     <ToastCtx.Provider value={push}>
       <ConfirmCtx.Provider value={confirm}>
         {children}
         <div className="fixed bottom-4 right-4 z-[200] flex flex-col gap-2 w-[min(380px,calc(100vw-2rem))]" aria-live="polite">
-          {toasts.map((t) => (
-            <div key={t.id} role={t.kind === "error" ? "alert" : "status"}
-              className={`px-4 py-3 rounded-lg shadow-xl text-[15px] ${t.kind === "ok" ? "bg-[var(--accent)] text-[#0d0d0c]" : "bg-[#b83a12] text-white"}`}>
-              {t.text}
+          {toasts.map((x) => (
+            <div key={x.id} role={x.kind === "error" ? "alert" : "status"}
+              className={`px-4 py-3 rounded-lg shadow-xl text-[15px] ${x.kind === "ok" ? "bg-[var(--accent)] text-[#0d0d0c]" : "bg-[#b83a12] text-white"}`}>
+              {x.text}
             </div>
           ))}
         </div>
@@ -41,7 +51,7 @@ export function AdminProviders({ children }: { children: ReactNode }) {
             <div role="alertdialog" aria-modal="true" aria-labelledby="confirm-msg" className="w-full max-w-md bg-[var(--bg-2)] p-6 rounded-xl border border-[var(--line)]">
               <p id="confirm-msg" className="text-[17px] mb-6">{dialog.msg}</p>
               <div className="flex justify-end gap-3">
-                <Button variant="ghost" onClick={() => close(false)} autoFocus>Cancel</Button>
+                <Button variant="ghost" onClick={() => close(false)} autoFocus>{t("Cancel")}</Button>
                 <Button variant="danger" onClick={() => close(true)}>{dialog.danger}</Button>
               </div>
             </div>
@@ -49,6 +59,7 @@ export function AdminProviders({ children }: { children: ReactNode }) {
         )}
       </ConfirmCtx.Provider>
     </ToastCtx.Provider>
+    </LangCtx.Provider>
   );
 }
 
@@ -90,6 +101,8 @@ export function useAction() {
 const base = "w-full rounded-lg border border-[var(--line)] bg-[var(--bg)] px-3 py-2.5 text-[15px] focus:outline-none focus:border-[var(--accent)] aria-[invalid=true]:border-[#ff6b3d]";
 
 export function Field({ label, hint, error, children, className = "" }: { label: string; hint?: string; error?: string; children: ReactNode; className?: string }) {
+  const t = useT();
+  label = t(label); hint = hint && t(hint); error = error && t(error);
   return (
     <label className={`grid gap-1.5 content-start ${className}`}>
       <span className="text-[13px] font-medium">{label}</span>
@@ -111,6 +124,8 @@ export function Select(props: React.SelectHTMLAttributes<HTMLSelectElement>) {
 }
 
 export function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
+  const t = useT();
+  label = t(label);
   return (
     <label className="inline-flex items-center gap-3 cursor-pointer select-none">
       <button type="button" role="switch" aria-checked={checked} onClick={() => onChange(!checked)}
@@ -123,6 +138,8 @@ export function Toggle({ checked, onChange, label }: { checked: boolean; onChang
 }
 
 export function Button({ variant = "primary", className = "", ...p }: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "ghost" | "danger" }) {
+  const t = useT();
+  if (typeof p.children === "string") p = { ...p, children: t(p.children) };
   const v = {
     primary: "bg-[var(--ink)] text-[var(--bg)] hover:opacity-90",
     ghost: "border border-[var(--line)] hover:border-[var(--ink)]",
@@ -132,6 +149,8 @@ export function Button({ variant = "primary", className = "", ...p }: React.Butt
 }
 
 export function Card({ title, actions, children, className = "" }: { title?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string }) {
+  const t = useT();
+  if (typeof title === "string") title = t(title);
   return (
     <section className={`rounded-xl border border-[var(--line)] bg-[var(--bg-2)] p-5 md:p-6 ${className}`}>
       {(title || actions) && (
@@ -146,6 +165,8 @@ export function Card({ title, actions, children, className = "" }: { title?: Rea
 }
 
 export function PageHead({ title, sub, actions }: { title: string; sub?: string; actions?: ReactNode }) {
+  const t = useT();
+  title = t(title); sub = sub && t(sub);
   return (
     <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
       <div>
@@ -158,6 +179,8 @@ export function PageHead({ title, sub, actions }: { title: string; sub?: string;
 }
 
 export function Empty({ text, action }: { text: string; action?: ReactNode }) {
+  const t = useT();
+  text = t(text);
   return (
     <div className="rounded-xl border border-dashed border-[var(--line)] p-10 text-center text-[var(--muted)]">
       <p className="mb-4">{text}</p>
@@ -167,6 +190,8 @@ export function Empty({ text, action }: { text: string; action?: ReactNode }) {
 }
 
 export function Badge({ tone = "muted", children }: { tone?: "muted" | "ok" | "warn" | "info" | "danger"; children: ReactNode }) {
+  const t = useT();
+  if (typeof children === "string") children = t(children);
   const c = {
     muted: "bg-[var(--line)] text-[var(--ink)]",
     ok: "bg-[var(--accent)] text-[#0d0d0c]",
@@ -183,6 +208,8 @@ export function Bilingual({ label, en, fr, onEn, onFr, multiline, rows, errorEn,
   multiline?: boolean; rows?: number; errorEn?: string; errorFr?: string; hint?: string;
 }) {
   const C = multiline ? Textarea : Input;
+  const t = useT();
+  label = t(label);
   return (
     <div className="grid gap-3 sm:grid-cols-2">
       <Field label={`${label} · EN`} error={errorEn} hint={hint}>
@@ -235,6 +262,7 @@ export function UploadButton({ folder, onUploaded, multiple, label = "Upload ima
   folder: "projects" | "profile" | "testimonials" | "tools"; onUploaded: (img: Uploaded) => void; multiple?: boolean; label?: string; disabled?: boolean;
 }) {
   const toast = useToast();
+  const t = useT();
   const [busy, setBusy] = useState(0);
   const input = useRef<HTMLInputElement>(null);
   return (
@@ -246,12 +274,12 @@ export function UploadButton({ folder, onUploaded, multiple, label = "Upload ima
           setBusy(files.length);
           for (const f of files) {
             try { onUploaded(await uploadImage(f, folder)); }
-            catch (err) { toast("error", `${f.name}: ${(err as Error).message}`); }
+            catch (err) { toast("error", `${f.name}: ${t((err as Error).message)}`); }
             setBusy((b) => b - 1);
           }
         }} />
       <Button variant="ghost" disabled={disabled || busy > 0} onClick={() => input.current?.click()}>
-        {busy > 0 ? `Uploading… (${busy})` : label}
+        {busy > 0 ? t("Uploading… ({n})", { n: busy }) : t(label)}
       </Button>
     </>
   );

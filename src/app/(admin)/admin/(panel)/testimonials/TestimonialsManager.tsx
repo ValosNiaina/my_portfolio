@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { deleteTestimonial, saveTestimonial, setTestimonialPublished } from "@/lib/admin/testimonial-actions";
-import { Badge, Bilingual, Button, Card, Empty, Field, Input, Toggle, UploadButton, useAction, useConfirm } from "@/components/admin/ui";
+import { Badge, Bilingual, Button, Card, Empty, Field, Input, Toggle, UploadButton, useAction, useConfirm, useT } from "@/components/admin/ui";
 
 type T = { id: number | null; name: string; role: string; textEn: string; textFr: string; photoUrl: string | null; photoKey: string | null; published: boolean };
 const blank: T = { id: null, name: "", role: "", textEn: "", textFr: "", photoUrl: null, photoKey: null, published: false };
@@ -10,6 +10,7 @@ export function TestimonialsManager({ items }: { items: (T & { id: number })[] }
   const [edit, setEdit] = useState<T | null>(null);
   const { run, pending, fields } = useAction();
   const confirm = useConfirm();
+  const tr = useT();
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_440px] items-start">
@@ -35,7 +36,7 @@ export function TestimonialsManager({ items }: { items: (T & { id: number })[] }
                   {t.published ? "Unpublish" : "Publish"}
                 </Button>
                 <Button variant="danger" className="!h-8" disabled={pending} onClick={async () => {
-                  if (await confirm(`Delete the testimonial from ${t.name}?`)) { run(() => deleteTestimonial({ id: t.id }), "Deleted."); if (edit?.id === t.id) setEdit(null); }
+                  if (await confirm(tr("Delete the testimonial from {name}?", { name: t.name }))) { run(() => deleteTestimonial({ id: t.id }), "Deleted."); if (edit?.id === t.id) setEdit(null); }
                 }}>Delete</Button>
               </div>
             </div>
@@ -53,7 +54,7 @@ export function TestimonialsManager({ items }: { items: (T & { id: number })[] }
             <div className="flex flex-wrap items-center gap-3">
               <div className="h-14 w-14 rounded-full bg-[var(--line)] overflow-hidden">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                {edit.photoUrl && <img src={edit.photoUrl} alt="Preview" className="h-full w-full object-cover" />}
+                {edit.photoUrl && <img src={edit.photoUrl} alt={tr("Preview")} className="h-full w-full object-cover" />}
               </div>
               <UploadButton folder="testimonials" label={edit.photoUrl ? "Replace photo" : "Add photo (optional)"} onUploaded={(img) => setEdit({ ...edit, photoUrl: img.url, photoKey: img.key })} />
               {edit.photoUrl && <Button variant="ghost" onClick={() => setEdit({ ...edit, photoUrl: null, photoKey: null })}>Remove</Button>}

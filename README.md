@@ -10,6 +10,8 @@ Bilingual (EN/FR) portfolio with a private admin dashboard, a guided service-ord
 
 ## 1. What the dashboard manages
 
+The dashboard is available in **English and French**: use the EN / FR switch at the bottom of the sidebar (in the menu on mobile). The choice is remembered on that browser for a year; the first visit follows the browser language. Texts live in `src/lib/admin/i18n-fr.ts`, keyed by their English wording. Content you type (project titles, services…) keeps its own EN and FR fields.
+
 | Module | What you can do |
 | --- | --- |
 | Overview | Published/draft projects, services, testimonials, new orders, availability |

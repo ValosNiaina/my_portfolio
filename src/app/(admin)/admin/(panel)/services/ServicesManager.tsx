@@ -4,20 +4,22 @@ import type { CatalogView, ServiceRow, SubRow } from "@/lib/data";
 import {
   deleteCategory, deleteService, deleteSubcategory, reorder, saveCategory, saveService, saveSubcategory,
 } from "@/lib/admin/service-actions";
-import { Badge, Bilingual, Button, Card, Field, Input, Select, Toggle, useAction, useConfirm } from "@/components/admin/ui";
+import { Badge, Bilingual, Button, Card, Field, Input, Select, Toggle, useAction, useConfirm, useLang, useT } from "@/components/admin/ui";
+import type { T } from "@/lib/admin/i18n";
 import { formatMoney } from "@/lib/format";
 
 type Cat = CatalogView[number];
 type SvcDraft = Omit<ServiceRow, "id" | "sort"> & { id: number | null };
 
-const priceText = (s: { price: number | null; priceMode: string }, cur: string) =>
-  s.price == null || s.priceMode === "quote" ? "On quote" : `${s.priceMode === "from" ? "from " : ""}${formatMoney(s.price, cur, "en")}`;
+const priceText = (s: { price: number | null; priceMode: string }, cur: string, t: T, ln: "en" | "fr") =>
+  s.price == null || s.priceMode === "quote" ? t("On quote") : `${s.priceMode === "from" ? t("from") + " " : ""}${formatMoney(s.price, cur, ln)}`;
 
 function Arrows({ onUp, onDown, up, down }: { onUp: () => void; onDown: () => void; up: boolean; down: boolean }) {
+  const t = useT();
   return (
     <span className="inline-flex flex-col leading-none">
-      <button type="button" aria-label="Move up" disabled={!up} onClick={onUp} className="px-1.5 disabled:opacity-25">▲</button>
-      <button type="button" aria-label="Move down" disabled={!down} onClick={onDown} className="px-1.5 disabled:opacity-25">▼</button>
+      <button type="button" aria-label={t("Move up")} disabled={!up} onClick={onUp} className="px-1.5 disabled:opacity-25">▲</button>
+      <button type="button" aria-label={t("Move down")} disabled={!down} onClick={onDown} className="px-1.5 disabled:opacity-25">▼</button>
     </span>
   );
 }
@@ -25,6 +27,8 @@ function Arrows({ onUp, onDown, up, down }: { onUp: () => void; onDown: () => vo
 function ServiceEditor({ draft, subs, onClose, currency }: { draft: SvcDraft; subs: SubRow[]; onClose: () => void; currency: string }) {
   const [v, setV] = useState(draft);
   const { run, pending, fields } = useAction();
+  const t = useT();
+  const ln = useLang();
   return (
     <div className="rounded-lg border border-[var(--accent)] bg-[var(--bg)] p-4 grid gap-4 my-2">
       <Bilingual label="Service name" en={v.nameEn} fr={v.nameFr} errorEn={fields.nameEn} errorFr={fields.nameFr}
@@ -34,19 +38,19 @@ function ServiceEditor({ draft, subs, onClose, currency }: { draft: SvcDraft; su
       <div className="grid gap-4 sm:grid-cols-3">
         <Field label="Price display">
           <Select value={v.priceMode} onChange={(e) => setV({ ...v, priceMode: e.target.value as SvcDraft["priceMode"] })}>
-            <option value="quote">On quote (no price shown)</option>
-            <option value="fixed">Fixed price</option>
-            <option value="from">Starting at (“from …”)</option>
+            <option value="quote">{t("On quote (no price shown)")}</option>
+            <option value="fixed">{t("Fixed price")}</option>
+            <option value="from">{t("Starting at (“from …”)")}</option>
           </Select>
         </Field>
-        <Field label={`Price (${currency})`} error={fields.price} hint={v.priceMode === "quote" ? "Not used for “On quote”." : "Whole amount, no decimals."}>
+        <Field label={`${t("Price")} (${currency})`} error={fields.price} hint={v.priceMode === "quote" ? "Not used for “On quote”." : "Whole amount, no decimals."}>
           <Input type="number" min={0} inputMode="numeric" disabled={v.priceMode === "quote"} value={v.price ?? ""}
             onChange={(e) => setV({ ...v, price: e.target.value === "" ? null : Math.max(0, Math.round(Number(e.target.value))) })} aria-invalid={!!fields.price} />
         </Field>
         <Field label="Subcategory">
           <Select value={v.subcategoryId ?? ""} onChange={(e) => setV({ ...v, subcategoryId: e.target.value ? Number(e.target.value) : null })}>
-            <option value="">— None —</option>
-            {subs.map((s) => <option key={s.id} value={s.id}>{s.titleEn}</option>)}
+            <option value="">— {t("None")} —</option>
+            {subs.map((s) => <option key={s.id} value={s.id}>{ln === "fr" ? s.titleFr || s.titleEn : s.titleEn}</option>)}
           </Select>
         </Field>
       </div>
@@ -65,6 +69,8 @@ function ServiceList({ list, cat, sub, currency }: { list: ServiceRow[]; cat: Ca
   const [editing, setEditing] = useState<number | "new" | null>(null);
   const { run, pending } = useAction();
   const confirm = useConfirm();
+  const t = useT();
+  const ln = useLang();
   const blank: SvcDraft = { id: null, categoryId: cat.id, subcategoryId: sub?.id ?? null, nameEn: "", nameFr: "", descriptionEn: "", descriptionFr: "",
     price: null, priceMode: "quote", deliveryEn: "", deliveryFr: "", active: true };
   const move = (i: number, d: number) => {
@@ -84,11 +90,11 @@ function ServiceList({ list, cat, sub, currency }: { list: ServiceRow[]; cat: Ca
               <span className="flex-1 min-w-[160px]">
                 {s.nameEn}<span className="text-[var(--muted)] text-[13px]"> · {s.nameFr}</span>
               </span>
-              <span className={`text-[14px] tabular-nums ${s.price == null || s.priceMode === "quote" ? "text-[var(--muted)]" : "font-medium"}`}>{priceText(s, currency)}</span>
+              <span className={`text-[14px] tabular-nums ${s.price == null || s.priceMode === "quote" ? "text-[var(--muted)]" : "font-medium"}`}>{priceText(s, currency, t, ln)}</span>
               {!s.active && <Badge>Inactive</Badge>}
               <Button variant="ghost" className="!h-8" onClick={() => setEditing(s.id)}>Edit</Button>
               <Button variant="ghost" className="!h-8" disabled={pending} onClick={async () => {
-                if (await confirm(`Delete the service “${s.nameEn}”?`)) run(() => deleteService({ id: s.id }), "Service deleted.");
+                if (await confirm(t("Delete the service “{name}”?", { name: s.nameEn }))) run(() => deleteService({ id: s.id }), "Service deleted.");
               }}>Delete</Button>
             </li>
           ),
@@ -108,17 +114,20 @@ function SubBlock({ sub, cat, currency, index, total, onMove }: { sub: Cat["subs
   const [v, setV] = useState(sub);
   const { run, pending, fields } = useAction();
   const confirm = useConfirm();
+  const t = useT();
+  const ln = useLang();
+  const desc = ln === "fr" ? sub.descriptionFr || sub.descriptionEn : sub.descriptionEn;
   return (
     <div className="rounded-lg border border-[var(--line)] p-4">
       <div className="flex flex-wrap items-start gap-3 mb-3">
         <Arrows up={index > 0} down={index < total - 1} onUp={() => onMove(-1)} onDown={() => onMove(1)} />
         <div className="flex-1 min-w-[200px]">
           <p className="font-semibold">{sub.titleEn} <span className="font-normal text-[var(--muted)]">· {sub.titleFr}</span></p>
-          {sub.descriptionEn && <p className="text-[13px] text-[var(--muted)]">{sub.descriptionEn}</p>}
+          {desc && <p className="text-[13px] text-[var(--muted)]">{desc}</p>}
         </div>
         <Button variant="ghost" className="!h-8" onClick={() => setEdit(!edit)}>{edit ? "Close" : "Edit subcategory"}</Button>
         <Button variant="ghost" className="!h-8" disabled={pending} onClick={async () => {
-          if (await confirm(`Delete the subcategory “${sub.titleEn}” and its ${sub.services.length} service(s)?`)) run(() => deleteSubcategory({ id: sub.id }), "Subcategory deleted.");
+          if (await confirm(t("Delete the subcategory “{name}” and its {n} service(s)?", { name: sub.titleEn, n: sub.services.length }))) run(() => deleteSubcategory({ id: sub.id }), "Subcategory deleted.");
         }}>Delete</Button>
       </div>
       {edit && (
@@ -140,6 +149,8 @@ function CategoryCard({ cat, currency, index, total, onMove }: { cat: Cat; curre
   const [newSub, setNewSub] = useState<{ titleEn: string; titleFr: string; descriptionEn: string; descriptionFr: string } | null>(null);
   const { run, pending, fields } = useAction();
   const confirm = useConfirm();
+  const t = useT();
+  const ln = useLang();
   const count = cat.subs.reduce((n, s) => n + s.services.length, 0) + cat.loose.length;
   const moveSub = (i: number, d: number) => {
     const ids = cat.subs.map((s) => s.id);
@@ -152,7 +163,7 @@ function CategoryCard({ cat, currency, index, total, onMove }: { cat: Cat; curre
         <span className="flex items-center gap-3">
           <Arrows up={index > 0} down={index < total - 1} onUp={() => onMove(-1)} onDown={() => onMove(1)} />
           <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="text-left">
-            {cat.titleEn} <span className="text-[14px] font-normal text-[var(--muted)]">· {count} services</span>
+            {ln === "fr" ? cat.titleFr || cat.titleEn : cat.titleEn} <span className="text-[14px] font-normal text-[var(--muted)]">· {t("{n} services", { n: count })}</span>
           </button>
           {!cat.active && <Badge>Hidden</Badge>}
         </span>
@@ -177,7 +188,7 @@ function CategoryCard({ cat, currency, index, total, onMove }: { cat: Cat; curre
               <div className="flex flex-wrap gap-2">
                 <Button disabled={pending} onClick={() => run(() => saveCategory({ id: v.id, slug: v.slug, titleEn: v.titleEn, titleFr: v.titleFr, summaryEn: v.summaryEn, summaryFr: v.summaryFr, active: v.active }), "Category saved.", () => setEdit(false))}>Save category</Button>
                 <Button variant="danger" disabled={pending} onClick={async () => {
-                  if (await confirm(`Delete the category “${cat.titleEn}” with all its subcategories and ${count} services? Projects in this category will become uncategorised.`)) run(() => deleteCategory({ id: cat.id }), "Category deleted.");
+                  if (await confirm(t("Delete the category “{name}” with all its subcategories and {n} services? Projects in this category will become uncategorised.", { name: cat.titleEn, n: count }))) run(() => deleteCategory({ id: cat.id }), "Category deleted.");
                 }}>Delete category</Button>
               </div>
             </div>
@@ -186,7 +197,7 @@ function CategoryCard({ cat, currency, index, total, onMove }: { cat: Cat; curre
             <SubBlock key={s.id} sub={s} cat={cat} currency={currency} index={i} total={cat.subs.length} onMove={(d) => moveSub(i, d)} />
           ))}
           <div className="rounded-lg border border-dashed border-[var(--line)] p-4">
-            <p className="text-[13px] text-[var(--muted)] mb-2">{cat.subs.length ? "Services without a subcategory" : "Services"}</p>
+            <p className="text-[13px] text-[var(--muted)] mb-2">{cat.subs.length ? t("Services without a subcategory") : t("Services")}</p>
             <ServiceList list={cat.loose} cat={cat} sub={null} currency={currency} />
           </div>
           {newSub ? (

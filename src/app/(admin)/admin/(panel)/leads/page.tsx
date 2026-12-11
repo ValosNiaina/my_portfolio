@@ -7,11 +7,16 @@ import { LEAD_STATUSES, leadLabel } from "@/lib/leadStatus";
 import { waLink } from "@/lib/format";
 import { when } from "@/components/admin/visit";
 import { LeadStatusSelect } from "./LeadStatusSelect";
+import { getAdminLang } from "@/lib/admin/i18n-server";
+import { makeT } from "@/lib/admin/i18n";
+
 
 export const dynamic = "force-dynamic";
 
 export default async function LeadsPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
   await requireAdminPage();
+  const ln = await getAdminLang();
+  const t = makeT(ln);
   const st = (await searchParams).status;
   const filter = LEAD_STATUSES.includes(st as never) ? st! : null;
   const list = await db().select().from(s.orders)
@@ -24,9 +29,9 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
   return (
     <>
       <PageHead title="Potential clients" sub="People who voluntarily sent their contact details through the order form." />
-      <div className="flex flex-wrap gap-2 mb-6">{tab(null, "All")}{LEAD_STATUSES.map((x) => tab(x, leadLabel(x)))}</div>
+      <div className="flex flex-wrap gap-2 mb-6">{tab(null, t("All"))}{LEAD_STATUSES.map((x) => tab(x, t(leadLabel(x))))}</div>
       {list.length === 0 ? (
-        <Card><p className="py-10 text-center text-[var(--muted)]">No leads {filter ? `with status “${leadLabel(filter)}”` : "yet"}.</p></Card>
+        <Card><p className="py-10 text-center text-[var(--muted)]">{filter ? t("No leads with status “{s}”.", { s: t(leadLabel(filter)) }) : t("No leads yet.")}</p></Card>
       ) : (
         <div className="grid gap-4">
           {list.map((o) => {
@@ -41,10 +46,10 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
                       {o.phone && <> · {wa ? <a className="underline underline-offset-4" href={wa} target="_blank" rel="noopener noreferrer">WhatsApp {o.phone}</a> : o.phone}</>}
                       {o.company && <> · {o.company}</>}
                     </p>
-                    <p className="mt-3 text-[14px]"><span className="text-[var(--muted)]">Interested in:</span> {o.categoryTitle}{o.items.length ? ` · ${o.items.map((i) => i.nameEn).join(", ")}` : ""}</p>
+                    <p className="mt-3 text-[14px]"><span className="text-[var(--muted)]">{t("Interested in:")}</span> {o.categoryTitle}{o.items.length ? ` · ${o.items.map((i) => (ln === "fr" ? i.nameFr || i.nameEn : i.nameEn)).join(", ")}` : ""}</p>
                     <p className="mt-1 text-[14px] text-[var(--muted)] line-clamp-2">{o.description}</p>
                     <p className="mt-3 text-[12px] text-[var(--muted)]">
-                      Submitted {when(o.createdAt)} · {o.visitorId ? "activity history available" : "no activity history"} · <Link className="underline" href={`/admin/orders/${o.id}`}>View details</Link>
+                      {t("Submitted")} {when(o.createdAt, ln)} · {o.visitorId ? t("activity history available") : t("no activity history")} · <Link className="underline" href={`/admin/orders/${o.id}`}>{t("View details")}</Link>
                     </p>
                   </div>
                   <LeadStatusSelect id={o.id} status={o.leadStatus} compact />

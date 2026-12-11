@@ -5,9 +5,14 @@ import { db, schema as s } from "@/db";
 import { getSetting } from "@/lib/data";
 import { Badge, Card, PageHead } from "@/components/admin/ui";
 import { statusTone, statusLabel } from "@/components/admin/orderStatus";
+import { getAdminLang } from "@/lib/admin/i18n-server";
+import { dateLocale, makeT } from "@/lib/admin/i18n";
 
 export default async function Overview() {
   await requireAdminPage();
+  const lang = await getAdminLang();
+  const t = makeT(lang);
+  const loc = dateLocale(lang);
   const d = db();
   const c = async (q: Promise<{ n: number }[]>) => (await q)[0].n;
   const [published, drafts, services, activeServices, testimonials, newOrders, recent, availability] = await Promise.all([
@@ -34,21 +39,21 @@ export default async function Overview() {
         {stats.map((x) => (
           <Link key={x.label} href={x.href} className={`rounded-xl border p-5 transition-colors hover:border-[var(--ink)] ${x.hot ? "border-[var(--accent)]" : "border-[var(--line)]"} bg-[var(--bg-2)]`}>
             <p className="text-[34px] font-semibold tracking-tight tabular-nums">{x.value}</p>
-            <p className="text-[13px] text-[var(--muted)]">{x.label}</p>
+            <p className="text-[13px] text-[var(--muted)]">{t(x.label)}</p>
           </Link>
         ))}
       </div>
       <div className="grid gap-6 lg:grid-cols-3">
-        <Card title="Latest orders" className="lg:col-span-2" actions={<Link href="/admin/orders" className="text-[14px] underline underline-offset-4">All orders</Link>}>
-          {recent.length === 0 ? <p className="text-[var(--muted)]">No orders yet.</p> : (
+        <Card title="Latest orders" className="lg:col-span-2" actions={<Link href="/admin/orders" className="text-[14px] underline underline-offset-4">{t("All orders")}</Link>}>
+          {recent.length === 0 ? <p className="text-[var(--muted)]">{t("No orders yet.")}</p> : (
             <ul className="divide-y divide-[var(--line)]">
               {recent.map((o) => (
                 <li key={o.id}>
                   <Link href={`/admin/orders/${o.id}`} className="flex flex-wrap items-center justify-between gap-3 py-3 hover:opacity-80">
                     <span><span className="font-medium">{o.name}</span> <span className="text-[var(--muted)] text-[14px]">· {o.categoryTitle || "—"}</span></span>
                     <span className="flex items-center gap-3 text-[13px] text-[var(--muted)]">
-                      {o.createdAt.toLocaleDateString("en-GB")}
-                      <Badge tone={statusTone(o.status)}>{statusLabel(o.status)}</Badge>
+                      {o.createdAt.toLocaleDateString(loc, { timeZone: "Indian/Antananarivo" })}
+                      <Badge tone={statusTone(o.status)}>{t(statusLabel(o.status))}</Badge>
                     </span>
                   </Link>
                 </li>
@@ -56,12 +61,12 @@ export default async function Overview() {
             </ul>
           )}
         </Card>
-        <Card title="Availability" actions={<Link href="/admin/availability" className="text-[14px] underline underline-offset-4">Edit</Link>}>
-          <p className="text-[22px] font-semibold capitalize">{availability.status}</p>
+        <Card title="Availability" actions={<Link href="/admin/availability" className="text-[14px] underline underline-offset-4">{t("Edit")}</Link>}>
+          <p className="text-[22px] font-semibold capitalize">{t(availability.status)}</p>
           <p className="text-[var(--muted)] mt-1">
             {availability.month && availability.year
-              ? `Booking from ${new Date(availability.year, availability.month - 1).toLocaleString("en-GB", { month: "long", year: "numeric" })}`
-              : "No booking date set"}
+              ? t("Booking from {date}", { date: new Date(availability.year, availability.month - 1).toLocaleString(loc, { month: "long", year: "numeric" }) })
+              : t("No booking date set")}
           </p>
         </Card>
       </div>

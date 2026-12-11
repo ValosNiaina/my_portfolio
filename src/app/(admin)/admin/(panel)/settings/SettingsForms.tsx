@@ -3,7 +3,7 @@ import { useState } from "react";
 import type { SiteSettings, Socials } from "@/content/defaults";
 import { saveSite, saveSocials } from "@/lib/admin/settings-actions";
 import { changeEmailAction, changePasswordAction } from "@/lib/admin/auth-actions";
-import { Button, Card, Field, Input, Select, useAction } from "@/components/admin/ui";
+import { Button, Card, Field, Input, Select, useAction, useT } from "@/components/admin/ui";
 
 export function SocialsForm({ initial }: { initial: Socials }) {
   const [v, setV] = useState(initial);
@@ -23,6 +23,7 @@ export function SocialsForm({ initial }: { initial: Socials }) {
 export function SiteForm({ initial, emailConfigured }: { initial: SiteSettings; emailConfigured: boolean }) {
   const [v, setV] = useState(initial);
   const { run, pending, fields } = useAction();
+  const t = useT();
   return (
     <Card title="Website">
       <div className="grid gap-5">
@@ -30,13 +31,13 @@ export function SiteForm({ initial, emailConfigured }: { initial: SiteSettings; 
           <Input type="email" value={v.orderNotifyEmail} onChange={(e) => setV({ ...v, orderNotifyEmail: e.target.value })} />
         </Field>
         <p className={`text-[13px] ${emailConfigured ? "text-[var(--muted)]" : "text-[#ff6b3d]"}`}>
-          {emailConfigured ? "Email sending is configured." : "Email sending is not configured yet (RESEND_API_KEY). Orders are still saved here."}
+          {emailConfigured ? t("Email sending is configured.") : t("Email sending is not configured yet (RESEND_API_KEY). Orders are still saved here.")}
         </p>
         <div className="grid gap-5 sm:grid-cols-2">
           <Field label="Currency" error={fields.currency} hint="EUR, USD, MGA…"><Input value={v.currency} maxLength={3} onChange={(e) => setV({ ...v, currency: e.target.value.toUpperCase() })} /></Field>
           <Field label="Default theme for new visitors">
             <Select value={v.defaultTheme} onChange={(e) => setV({ ...v, defaultTheme: e.target.value as "dark" | "light" })}>
-              <option value="dark">Dark</option><option value="light">Light</option>
+              <option value="dark">{t("Dark")}</option><option value="light">{t("Light")}</option>
             </Select>
           </Field>
         </div>

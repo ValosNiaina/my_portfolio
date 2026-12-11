@@ -4,6 +4,9 @@ import { Badge, Card, PageHead } from "@/components/admin/ui";
 import { eventsFor, leadsByVid, recentSessions } from "@/lib/analytics/activity";
 import { duration, lang, pagePath, place, sourceText, when } from "@/components/admin/visit";
 import { DeleteAll, DeleteVisitor } from "./ActivityControls";
+import { getAdminLang } from "@/lib/admin/i18n-server";
+import { dateLocale, makeT } from "@/lib/admin/i18n";
+
 
 export const dynamic = "force-dynamic";
 const PER_PAGE = 25;
@@ -11,6 +14,8 @@ const daysAgo = (d: number) => new Date(Date.now() - d * 86_400_000);
 
 export default async function ActivityPage({ searchParams }: { searchParams: Promise<{ page?: string; days?: string }> }) {
   await requireAdminPage();
+  const ln = await getAdminLang();
+  const t = makeT(ln);
   const sp = await searchParams;
   const days = [1, 7, 30, 90].includes(Number(sp.days)) ? Number(sp.days) : 7;
   const page = Math.max(1, Number(sp.page) || 1);
@@ -23,18 +28,18 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
   return (
     <>
       <PageHead title="Visitor activity" sub="Recent visits, page by page. Clicks and service interest appear only for visitors who accepted analytics." actions={<DeleteAll />} />
-      <div className="flex flex-wrap items-center gap-2 mb-6" role="group" aria-label="Period">
+      <div className="flex flex-wrap items-center gap-2 mb-6" role="group" aria-label={t("Period")}>
         {[1, 7, 30, 90].map((d) => (
           <Link key={d} href={q({ days: d })} aria-current={d === days ? "true" : undefined}
             className={`h-9 inline-flex items-center rounded-lg px-3 text-[14px] ${d === days ? "bg-[var(--ink)] text-[var(--bg)]" : "border border-[var(--line)] hover:border-[var(--ink)]"}`}>
-            {d === 1 ? "Last 24 hours" : `Last ${d} days`}
+            {d === 1 ? t("Last 24 hours") : t("Last {n} days", { n: d })}
           </Link>
         ))}
-        <span className="ml-auto text-[13px] text-[var(--muted)]">{total} session{total === 1 ? "" : "s"}</span>
+        <span className="ml-auto text-[13px] text-[var(--muted)]">{t(total === 1 ? "{n} session" : "{n} sessions", { n: total })}</span>
       </div>
 
       {list.length === 0 ? (
-        <Card><p className="py-10 text-center text-[var(--muted)]">No visits recorded in this period yet.</p></Card>
+        <Card><p className="py-10 text-center text-[var(--muted)]">{t("No visits recorded in this period yet.")}</p></Card>
       ) : (
         <div className="grid gap-4">
           {list.map((v) => {
@@ -45,12 +50,12 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
               <Card key={v.key}>
                 <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
                   <div>
-                    <p className="font-medium">{when(v.start)} <span className="text-[var(--muted)] font-normal">· {duration(Math.max(0, end - +new Date(v.start)))} · {v.views} page{v.views === 1 ? "" : "s"}</span></p>
-                    <p className="text-[13px] text-[var(--muted)]">{place(v.country, v.city)} · <span className="capitalize">{v.device}</span> · {v.browser} · {sourceText(v.source, v.referrer)}</p>
+                    <p className="font-medium">{when(v.start, ln)} <span className="text-[var(--muted)] font-normal">· {duration(Math.max(0, end - +new Date(v.start)))} · {t(v.views === 1 ? "{n} page" : "{n} pages", { n: v.views })}</span></p>
+                    <p className="text-[13px] text-[var(--muted)]">{place(v.country, v.city, ln)} · <span className="capitalize">{t(v.device)}</span> · {v.browser} · {sourceText(v.source, v.referrer, ln)}</p>
                   </div>
                   <div className="flex items-center gap-2">
                     {v.vid ? <Badge tone="info">Accepted analytics</Badge> : <Badge>Anonymous</Badge>}
-                    {lead && <Link href={`/admin/orders/${lead.id}`}><Badge tone="ok">Lead: {lead.name}</Badge></Link>}
+                    {lead && <Link href={`/admin/orders/${lead.id}`}><Badge tone="ok">{t("Lead")}: {lead.name}</Badge></Link>}
                     <DeleteVisitor visitor={v.visitor} vid={v.vid} />
                   </div>
                 </div>
@@ -65,7 +70,7 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
                 {ev.length > 0 && (
                   <ul className="mt-3 grid gap-1 text-[13px]">
                     {ev.map((e, i) => (
-                      <li key={i}><span className="text-[var(--muted)]">{new Date(e.ts).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Indian/Antananarivo" })}</span> · {e.type === "click" ? "Clicked" : "Interested in"} <b className="font-medium">{e.label}</b></li>
+                      <li key={i}><span className="text-[var(--muted)]">{new Date(e.ts).toLocaleTimeString(dateLocale(ln), { hour: "2-digit", minute: "2-digit", timeZone: "Indian/Antananarivo" })}</span> · {e.type === "click" ? t("Clicked") : t("Interested in")} <b className="font-medium">{e.label}</b></li>
                     ))}
                   </ul>
                 )}
@@ -76,12 +81,12 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
       )}
       {pages > 1 && (
         <div className="flex items-center justify-between mt-6 text-[14px]">
-          {page > 1 ? <Link className="underline" href={q({ page: page - 1 })}>← Newer</Link> : <span />}
-          <span className="text-[var(--muted)]">Page {page} of {pages}</span>
-          {page < pages ? <Link className="underline" href={q({ page: page + 1 })}>Older →</Link> : <span />}
+          {page > 1 ? <Link className="underline" href={q({ page: page - 1 })}>← {t("Newer")}</Link> : <span />}
+          <span className="text-[var(--muted)]">{t("Page {p} of {n}", { p: page, n: pages })}</span>
+          {page < pages ? <Link className="underline" href={q({ page: page + 1 })}>{t("Older")} →</Link> : <span />}
         </div>
       )}
-      <p className="mt-8 text-[13px] text-[var(--muted)]">Times are shown in Madagascar time. Visit data is deleted automatically after about 13 months.</p>
+      <p className="mt-8 text-[13px] text-[var(--muted)]">{t("Times are shown in Madagascar time. Visit data is deleted automatically after about 13 months.")}</p>
     </>
   );
 }

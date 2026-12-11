@@ -4,9 +4,11 @@ import { requireAdminPage } from "@/lib/auth";
 import { db, schema as s } from "@/db";
 import { Empty, PageHead } from "@/components/admin/ui";
 import { ProjectsTable, SampleNotice } from "./ProjectsTable";
+import { adminT } from "@/lib/admin/i18n-server";
 
 export default async function ProjectsPage() {
   await requireAdminPage();
+  const t = await adminT();
   const d = db();
   const [rows, imgs, cats] = await Promise.all([
     d.select().from(s.projects).orderBy(asc(s.projects.sort), asc(s.projects.id)),
@@ -20,7 +22,7 @@ export default async function ProjectsPage() {
     images: imgs.filter((i) => i.projectId === p.id).length,
     sample: p.isSample,
   }));
-  const add = <Link href="/admin/projects/new" className="inline-flex items-center h-10 px-4 rounded-lg bg-[var(--ink)] text-[var(--bg)] text-[14px] font-medium">New project</Link>;
+  const add = <Link href="/admin/projects/new" className="inline-flex items-center h-10 px-4 rounded-lg bg-[var(--ink)] text-[var(--bg)] text-[14px] font-medium">{t("New project")}</Link>;
   return (
     <>
       <PageHead title="Projects" sub="Only published projects appear on the website. Drag order = display order." actions={add} />

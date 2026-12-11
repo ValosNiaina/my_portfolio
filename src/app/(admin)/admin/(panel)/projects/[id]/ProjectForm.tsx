@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { saveProject } from "@/lib/admin/project-actions";
 import { DISCIPLINES, type Discipline, type Layout } from "@/content/samples";
 import { DISCIPLINE_LABELS } from "@/i18n/disciplines";
-import { Bilingual, Button, Card, Field, Input, Select, UploadButton, useAction, type Uploaded } from "@/components/admin/ui";
+import { Bilingual, Button, Card, Field, Input, Select, UploadButton, useAction, useLang, useT, type Uploaded } from "@/components/admin/ui";
 
 type Img = { url: string; key: string; width: number | null; height: number | null; altEn: string; altFr: string };
 export type ProjectDraft = {
@@ -23,6 +23,8 @@ export function ProjectForm({ initial, categories }: { initial: ProjectDraft; ca
   const [drag, setDrag] = useState<number | null>(null);
   const { run, pending, fields } = useAction();
   const router = useRouter();
+  const t = useT();
+  const ln = useLang();
   const set = <K extends keyof ProjectDraft>(k: K, v: ProjectDraft[K]) => { setP((x) => ({ ...x, [k]: v })); setDirty(true); };
 
   useEffect(() => {
@@ -40,7 +42,7 @@ export function ProjectForm({ initial, categories }: { initial: ProjectDraft; ca
   };
 
   const save = (status: "draft" | "published") => {
-    const tools = toolText.split(",").map((t) => t.trim()).filter(Boolean);
+    const tools = toolText.split(",").map((x) => x.trim()).filter(Boolean);
     run(() => saveProject({ ...p, status, tools }), status === "published" ? "Saved and published." : "Saved as draft.", (r) => {
       setDirty(false);
       setP((x) => ({ ...x, status }));
@@ -64,7 +66,7 @@ export function ProjectForm({ initial, categories }: { initial: ProjectDraft; ca
             </Field>
             <Field label="Category">
               <Select value={p.categoryId ?? ""} onChange={(e) => set("categoryId", e.target.value ? Number(e.target.value) : null)}>
-                <option value="">— None —</option>
+                <option value="">— {t("None")} —</option>
                 {categories.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
               </Select>
             </Field>
@@ -79,13 +81,13 @@ export function ProjectForm({ initial, categories }: { initial: ProjectDraft; ca
           <div className="grid gap-5 sm:grid-cols-2">
             <Field label="Work filter" hint="The tag used to filter the Work page.">
               <Select value={p.discipline} onChange={(e) => set("discipline", e.target.value as Discipline)}>
-                {DISCIPLINES.map((d) => <option key={d} value={d}>{DISCIPLINE_LABELS[d].en}</option>)}
+                {DISCIPLINES.map((d) => <option key={d} value={d}>{DISCIPLINE_LABELS[d][ln]}</option>)}
               </Select>
             </Field>
             <Field label="Page layout" hint="Case study = long page with a side menu built from “## ” headings.">
               <Select value={p.layout} onChange={(e) => set("layout", e.target.value as Layout)}>
-                <option value="project">Project (images + info)</option>
-                <option value="case">Case study</option>
+                <option value="project">{t("Project (images + info)")}</option>
+                <option value="case">{t("Case study")}</option>
               </Select>
             </Field>
           </div>
@@ -100,12 +102,12 @@ export function ProjectForm({ initial, categories }: { initial: ProjectDraft; ca
         </div>
       </Card>
 
-      <Card title={`Images (${p.images.length})`} actions={
+      <Card title={`${t("Images")} (${p.images.length})`} actions={
         <UploadButton folder="projects" multiple label="Add images" onUploaded={(img: Uploaded) => setP((x) => { setDirty(true); return { ...x, images: [...x.images, { ...img, altEn: "", altFr: "" }] }; })} />
       }>
-        {f("images") && <p className="text-[14px] text-[#ff6b3d] mb-4">{f("images")}</p>}
+        {f("images") && <p className="text-[14px] text-[#ff6b3d] mb-4">{t(f("images"))}</p>}
         {p.images.length === 0 ? (
-          <p className="text-[var(--muted)]">No images yet. The first image is the cover. Drag to reorder.</p>
+          <p className="text-[var(--muted)]">{t("No images yet. The first image is the cover. Drag to reorder.")}</p>
         ) : (
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {p.images.map((img, i) => (
@@ -115,15 +117,15 @@ export function ProjectForm({ initial, categories }: { initial: ProjectDraft; ca
                 <div className="relative aspect-[4/3] overflow-hidden rounded-md bg-[var(--line)] cursor-grab">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={img.url} alt="" className="h-full w-full object-cover" />
-                  {i === 0 && <span className="absolute left-2 top-2 rounded-full bg-[var(--accent)] text-[#0d0d0c] text-[11px] font-semibold px-2 py-0.5">Cover</span>}
+                  {i === 0 && <span className="absolute left-2 top-2 rounded-full bg-[var(--accent)] text-[#0d0d0c] text-[11px] font-semibold px-2 py-0.5">{t("Cover")}</span>}
                 </div>
                 <div className="grid gap-2 mt-2">
-                  <Input placeholder="Alt text (EN)" value={img.altEn} onChange={(e) => set("images", p.images.map((x, j) => (j === i ? { ...x, altEn: e.target.value } : x)))} />
+                  <Input placeholder={t("Alt text (EN)")} value={img.altEn} onChange={(e) => set("images", p.images.map((x, j) => (j === i ? { ...x, altEn: e.target.value } : x)))} />
                   <Input placeholder="Texte alternatif (FR)" value={img.altFr} onChange={(e) => set("images", p.images.map((x, j) => (j === i ? { ...x, altFr: e.target.value } : x)))} />
                   <div className="flex gap-1">
-                    <Button variant="ghost" className="!h-8 !px-2" aria-label="Move earlier" disabled={i === 0} onClick={() => moveImg(i, i - 1)}>←</Button>
-                    <Button variant="ghost" className="!h-8 !px-2" aria-label="Move later" disabled={i === p.images.length - 1} onClick={() => moveImg(i, i + 1)}>→</Button>
-                    <Button variant="ghost" className="!h-8 !px-2 ml-auto" onClick={() => set("images", p.images.filter((_, j) => j !== i))}>Remove</Button>
+                    <Button variant="ghost" className="!h-8 !px-2" aria-label={t("Move earlier")} disabled={i === 0} onClick={() => moveImg(i, i - 1)}>←</Button>
+                    <Button variant="ghost" className="!h-8 !px-2" aria-label={t("Move later")} disabled={i === p.images.length - 1} onClick={() => moveImg(i, i + 1)}>→</Button>
+                    <Button variant="ghost" className="!h-8 !px-2 ml-auto" onClick={() => set("images", p.images.filter((_, j) => j !== i))}>{t("Remove")}</Button>
                   </div>
                 </div>
               </li>
@@ -132,17 +134,17 @@ export function ProjectForm({ initial, categories }: { initial: ProjectDraft; ca
         )}
       </Card>
 
-      <Card title="External links" actions={<Button variant="ghost" onClick={() => set("links", [...p.links, { label: "", url: "" }])}>Add link</Button>}>
-        {p.links.length === 0 ? <p className="text-[var(--muted)]">Live site, Behance, Dribbble… (optional)</p> : (
+      <Card title="External links" actions={<Button variant="ghost" onClick={() => set("links", [...p.links, { label: "", url: "" }])}>{t("Add link")}</Button>}>
+        {p.links.length === 0 ? <p className="text-[var(--muted)]">{t("Live site, Behance, Dribbble… (optional)")}</p> : (
           <div className="grid gap-3">
             {p.links.map((l, i) => (
               <div key={i} className="grid gap-2 sm:grid-cols-[1fr_2fr_auto] items-start">
-                <Input placeholder="Label" value={l.label} onChange={(e) => set("links", p.links.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)))} />
+                <Input placeholder={t("Label")} value={l.label} onChange={(e) => set("links", p.links.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)))} />
                 <div>
                   <Input placeholder="https://…" value={l.url} aria-invalid={!!f(`links.${i}.url`)} onChange={(e) => set("links", p.links.map((x, j) => (j === i ? { ...x, url: e.target.value } : x)))} />
-                  {f(`links.${i}.url`) && <p className="text-[13px] text-[#ff6b3d] mt-1">{f(`links.${i}.url`)}</p>}
+                  {f(`links.${i}.url`) && <p className="text-[13px] text-[#ff6b3d] mt-1">{t(f(`links.${i}.url`))}</p>}
                 </div>
-                <Button variant="ghost" onClick={() => set("links", p.links.filter((_, j) => j !== i))}>Remove</Button>
+                <Button variant="ghost" onClick={() => set("links", p.links.filter((_, j) => j !== i))}>{t("Remove")}</Button>
               </div>
             ))}
           </div>
@@ -151,10 +153,10 @@ export function ProjectForm({ initial, categories }: { initial: ProjectDraft; ca
 
       <div className="sticky bottom-0 z-10 -mx-4 md:-mx-8 lg:-mx-10 px-4 md:px-8 lg:px-10 py-4 bg-[var(--bg)]/95 backdrop-blur border-t border-[var(--line)] flex flex-wrap items-center gap-3">
         <span className="text-[13px] text-[var(--muted)] mr-auto">
-          Status: <strong className="text-[var(--ink)]">{p.status === "published" ? "Published" : "Draft"}</strong>{dirty && " · unsaved changes"}
+          {t("Status")}: <strong className="text-[var(--ink)]">{p.status === "published" ? t("Published") : t("Draft")}</strong>{dirty && ` · ${t("unsaved changes")}`}
         </span>
-        <Button variant="ghost" disabled={pending} onClick={() => save("draft")}>{p.status === "published" ? "Unpublish & save" : "Save draft"}</Button>
-        <Button disabled={pending} onClick={() => save("published")}>{pending ? "Saving…" : p.status === "published" ? "Save" : "Save & publish"}</Button>
+        <Button variant="ghost" disabled={pending} onClick={() => save("draft")}>{p.status === "published" ? t("Unpublish & save") : t("Save draft")}</Button>
+        <Button disabled={pending} onClick={() => save("published")}>{pending ? t("Saving…") : p.status === "published" ? t("Save") : t("Save & publish")}</Button>
       </div>
     </div>
   );

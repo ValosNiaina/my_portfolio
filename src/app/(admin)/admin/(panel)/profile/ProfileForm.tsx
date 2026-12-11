@@ -2,11 +2,12 @@
 import { useState } from "react";
 import type { Profile } from "@/content/defaults";
 import { saveProfile } from "@/lib/admin/settings-actions";
-import { Bilingual, Button, Card, Field, Input, Textarea, UploadButton, useAction } from "@/components/admin/ui";
+import { Bilingual, Button, Card, Field, Input, Textarea, UploadButton, useAction, useT } from "@/components/admin/ui";
 
 export function ProfileForm({ initial }: { initial: Profile }) {
   const [p, setP] = useState(initial);
   const { run, pending, fields } = useAction();
+  const t = useT();
   const set = <K extends keyof Profile>(k: K, v: Profile[K]) => setP((x) => ({ ...x, [k]: v }));
   const bio = (l: "en" | "fr") => p.bio[l].join("\n\n");
   const setBio = (l: "en" | "fr", v: string) => set("bio", { ...p.bio, [l]: v.split(/\n\s*\n/) });
@@ -18,8 +19,8 @@ export function ProfileForm({ initial }: { initial: Profile }) {
         <div className="aspect-[4/5] rounded-lg overflow-hidden bg-[var(--line)] mb-4 grid place-items-center">
           {p.photoUrl
             // eslint-disable-next-line @next/next/no-img-element
-            ? <img src={p.photoUrl} alt="Profile preview" className="h-full w-full object-cover" />
-            : <span className="text-[var(--muted)] text-[14px]">No photo. The About section shows text only.</span>}
+            ? <img src={p.photoUrl} alt={t("Profile preview")} className="h-full w-full object-cover" />
+            : <span className="text-[var(--muted)] text-[14px]">{t("No photo. The About section shows text only.")}</span>}
         </div>
         <div className="flex flex-wrap gap-2">
           <UploadButton folder="profile" label={p.photoUrl ? "Replace photo" : "Upload photo"}
@@ -28,7 +29,7 @@ export function ProfileForm({ initial }: { initial: Profile }) {
             <Button variant="ghost" disabled={pending} onClick={() => { const next = { ...p, photoUrl: null, photoKey: null }; setP(next); save(next); }}>Remove</Button>
           )}
         </div>
-        <p className="text-[12px] text-[var(--muted)] mt-3">Photo changes are saved immediately.</p>
+        <p className="text-[12px] text-[var(--muted)] mt-3">{t("Photo changes are saved immediately.")}</p>
       </Card>
 
       <Card title="Identity" className="lg:col-span-2">
