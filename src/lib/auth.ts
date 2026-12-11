@@ -1,5 +1,5 @@
 import "server-only";
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { and, eq, gt, lt, sql } from "drizzle-orm";
 import { cookies, headers } from "next/headers";
@@ -58,6 +58,68 @@ export async function login(emailRaw: string, password: string): Promise<LoginRe
     expires: expiresAt,
   });
   return { ok: true };
+}
+
+async function startSession(adminId: number) {
+  const token = randomBytes(32).toString("base64url");
+  const expiresAt = new Date(Date.now() + SESSION_DAYS * 86_400_000);
+  await db().insert(s.sessions).values({ id: sha256(token), adminId, expiresAt });
+  (await cookies()).set(SESSION_COOKIE, token, {
+    httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", expires: expiresAt,
+  });
+}
+
+/** The setup code from the ADMIN_SETUP_TOKEN env variable (set by the owner in Vercel), or null when unset/too short. */
+export function setupToken() {
+  const t = (process.env.ADMIN_SETUP_TOKEN ?? "").trim();
+  return t.length >= 16 ? t : null;
+}
+
+export type SetupResult = { ok: true } | { ok: false; error: "disabled" | "rate" | "code" };
+
+/**
+ * Create the admin account, or reset its email/password, with the setup code.
+ * Only the site owner can know the code (it lives in the hosting settings).
+ * All other sessions are signed out; the caller is signed in.
+ */
+export async function setupAdmin(code: string, emailRaw: string, password: string): Promise<SetupResult> {
+  const expected = setupToken();
+  if (!expected) return { ok: false, error: "disabled" };
+  const ip = await clientIp();
+  if (!(await allowAttempt(`setup:${ip}`))) return { ok: false, error: "rate" };
+  const a = Buffer.from(sha256(code.trim())), b = Buffer.from(sha256(expected));
+  if (!timingSafeEqual(a, b)) return { ok: false, error: "code" };
+  await db().delete(s.loginAttempts).where(eq(s.loginAttempts.key, `setup:${ip}`));
+
+  const email = emailRaw.trim().toLowerCase();
+  const passwordHash = await bcrypt.hash(password, 12);
+  const existing = await db().select({ id: s.admins.id }).from(s.admins).limit(1);
+  let id: number;
+  if (existing.length) {
+    // single-admin site: the one account gets the new email + password
+    id = existing[0].id;
+    await db().update(s.admins).set({ email, passwordHash }).where(eq(s.admins.id, id));
+    await db().delete(s.sessions).where(eq(s.sessions.adminId, id));
+  } else {
+    [{ id }] = await db().insert(s.admins).values({ email, passwordHash }).returning({ id: s.admins.id });
+  }
+  await startSession(id);
+  return { ok: true };
+}
+
+export async function adminExists() {
+  const r = await db().select({ id: s.admins.id }).from(s.admins).limit(1);
+  return r.length > 0;
+}
+
+export async function changeEmail(adminId: number, current: string, emailRaw: string) {
+  const admin = await db().query.admins.findFirst({ where: eq(s.admins.id, adminId) });
+  if (!admin || !(await bcrypt.compare(current, admin.passwordHash))) return "password" as const;
+  const email = emailRaw.trim().toLowerCase();
+  const taken = await db().query.admins.findFirst({ where: eq(s.admins.email, email) });
+  if (taken && taken.id !== adminId) return "taken" as const;
+  await db().update(s.admins).set({ email }).where(eq(s.admins.id, adminId));
+  return "ok" as const;
 }
 
 export async function logout() {

@@ -2,7 +2,7 @@
 import { useState } from "react";
 import type { SiteSettings, Socials } from "@/content/defaults";
 import { saveSite, saveSocials } from "@/lib/admin/settings-actions";
-import { changePasswordAction } from "@/lib/admin/auth-actions";
+import { changeEmailAction, changePasswordAction } from "@/lib/admin/auth-actions";
 import { Button, Card, Field, Input, Select, useAction } from "@/components/admin/ui";
 
 export function SocialsForm({ initial }: { initial: Socials }) {
@@ -57,6 +57,20 @@ export function PasswordForm() {
         <Field label="New password" hint="At least 12 characters."><Input type="password" autoComplete="new-password" value={v.next} onChange={(e) => setV({ ...v, next: e.target.value })} /></Field>
         <Field label="Repeat new password"><Input type="password" autoComplete="new-password" value={v.confirm} onChange={(e) => setV({ ...v, confirm: e.target.value })} /></Field>
         <div><Button disabled={pending} onClick={() => run(() => changePasswordAction(v), "", (r) => { if (r.ok) setV({ current: "", next: "", confirm: "" }); })}>{pending ? "Saving…" : "Change password"}</Button></div>
+      </div>
+    </Card>
+  );
+}
+
+export function EmailForm({ email }: { email: string }) {
+  const [v, setV] = useState({ email, current: "" });
+  const { run, pending } = useAction();
+  return (
+    <Card title="Sign-in email">
+      <div className="grid gap-5">
+        <Field label="Email"><Input type="email" autoComplete="username" value={v.email} onChange={(e) => setV({ ...v, email: e.target.value })} /></Field>
+        <Field label="Current password"><Input type="password" autoComplete="current-password" value={v.current} onChange={(e) => setV({ ...v, current: e.target.value })} /></Field>
+        <div><Button disabled={pending} onClick={() => run(() => changeEmailAction(v), "", (r) => { if (r.ok) setV({ ...v, current: "" }); })}>{pending ? "Saving…" : "Change email"}</Button></div>
       </div>
     </Card>
   );

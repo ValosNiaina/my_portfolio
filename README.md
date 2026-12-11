@@ -70,6 +70,8 @@ npm run admin:create -- rakotoniainaherinavalona28@gmail.com
 ```
 `admin:create` asks for a password (min. 12 characters) without showing it, and stores only a bcrypt hash. Run it again with the same email to reset a forgotten password.
 
+**No terminal?** Add `ADMIN_SETUP_TOKEN` (a secret of 16+ characters) in Vercel → Settings → Environment Variables, redeploy, then open `/admin/setup`: enter the code and choose your email and password. Remove the variable afterwards.
+
 ---
 
 ## 4. Deploy on Vercel (same GitHub repository)
@@ -100,6 +102,7 @@ Every `git push` to `main` deploys automatically. Dashboard edits are live witho
 | `STORAGE_DRIVER` | yes (`s3`) | `local` only for development |
 | `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_PUBLIC_BASE_URL` | yes | Image storage |
 | `RESEND_API_KEY`, `MAIL_FROM` | for email | Order and contact notifications |
+| `ADMIN_SETUP_TOKEN` | optional | 16+ character code that unlocks `/admin/setup` to create the admin account or reset a forgotten password from the browser. Remove it after use. |
 | `ORDER_NOTIFY_EMAIL` | optional | Overrides the dashboard notification email |
 | `MAIL_CONFIRM_CLIENT` | optional | `1` = send clients a confirmation (needs a verified domain) |
 
