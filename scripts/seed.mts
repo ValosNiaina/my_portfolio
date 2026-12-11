@@ -9,7 +9,7 @@ import {
 } from "../src/content/defaults";
 import { SAMPLE_PROJECTS, sampleCategorySlug } from "../src/content/samples";
 
-const url = process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL;
+const url = process.env.DATABASE_URL_UNPOOLED || process.env.POSTGRES_URL_NON_POOLING || process.env.DATABASE_URL || process.env.POSTGRES_URL;
 if (!url) { console.log("[seed] DATABASE_URL not set, skipping."); process.exit(0); }
 const client = postgres(url, { max: 1 });
 const db = drizzle(client, { schema: s });

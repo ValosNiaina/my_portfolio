@@ -7,7 +7,7 @@ import bcrypt from "bcryptjs";
 import { createInterface } from "node:readline";
 import * as s from "../src/db/schema";
 
-const url = process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL;
+const url = process.env.DATABASE_URL_UNPOOLED || process.env.POSTGRES_URL_NON_POOLING || process.env.DATABASE_URL || process.env.POSTGRES_URL;
 if (!url) { console.error("Set DATABASE_URL first."); process.exit(1); }
 const email = (process.argv[2] || "").trim().toLowerCase();
 if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { console.error("Usage: npm run admin:create -- you@example.com"); process.exit(1); }

@@ -4,7 +4,7 @@ import bcrypt from "bcryptjs";
 import { and, eq, gt, lt, sql } from "drizzle-orm";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { db, schema as s } from "@/db";
+import { db, hasDb, schema as s } from "@/db";
 
 export const SESSION_COOKIE = "vn_session";
 const SESSION_DAYS = 7;
@@ -131,7 +131,7 @@ export async function logout() {
 
 /** The signed-in admin, or null. Always checks the session in the database. */
 export async function getAdmin() {
-  if (!process.env.DATABASE_URL) return null;
+  if (!hasDb()) return null;
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!token || token.length > 100) return null;
   const [row] = await db()
