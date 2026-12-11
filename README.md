@@ -39,7 +39,7 @@ Rules built in: services without a price show **“On quote / Request a quote”
 
 | Service | Used for | Free plan (checked Dec 2026) | Notes |
 | --- | --- | --- | --- |
-| **Vercel** (Hobby) | Hosting, serverless functions | 100 GB bandwidth, 1M function invocations, 4 CPU-hours, 1M CDN requests / month; 100 deploys / day | If a limit is exceeded, Vercel can **pause the account for up to 30 days**. The Hobby plan is for *personal or non-commercial use* only (Vercel Terms §4). A site that takes paid client orders may count as commercial: Vercel Pro costs 20 USD / month. Uploads are limited to 4.5 MB per request (the dashboard shrinks photos to under 4 MB automatically). |
+| **Vercel** (Hobby) | Hosting, serverless functions | 100 GB bandwidth, 1M function invocations, 4 CPU-hours, 1M CDN requests / month; 100 deploys / day | If a limit is exceeded, Vercel can **pause the account for up to 30 days**. The Hobby plan is for *personal or non-commercial use* only (Vercel Terms §4). A site that takes paid client orders may count as commercial: Vercel Pro costs 20 USD / month. Requests are limited to 4.5 MB, so the dashboard sends larger images in 3.5 MB pieces (up to 25 MB per image by default). |
 | **Neon** | PostgreSQL + image storage | 1 GB database, 100 CU-hours compute / month, 5 GB object storage | The database sleeps after 5 min idle; the first request after that takes ~0.5–1 s. |
 | **Resend** | Order notification email | 3,000 emails / month, 100 / day | Without a verified domain Resend can only send **to your own Resend account email**. Client confirmation emails need a domain you own (a domain costs ~10–15 USD/year). |
 
@@ -113,6 +113,7 @@ Every `git push` to `main` deploys automatically. Dashboard edits are live witho
 | `RESEND_API_KEY`, `MAIL_FROM` | for email | Order and contact notifications |
 | `ADMIN_SETUP_TOKEN` | optional | 16+ character code that unlocks `/admin/setup` to create the admin account or reset a forgotten password from the browser. Remove it after use. |
 | `ORDER_NOTIFY_EMAIL` | optional | Overrides the dashboard notification email |
+| `NEXT_PUBLIC_UPLOAD_MAX_MB` | optional | Largest image the dashboard accepts, in MB (default 25; SVG is always capped at 2 MB) |
 | `MAIL_CONFIRM_CLIENT` | optional | `1` = send clients a confirmation (needs a verified domain) |
 
 ---
@@ -165,6 +166,20 @@ The track is `public/audio/background.mp3` (your MP3, re-encoded at 160 kbps). T
 - Music is **on by default**, but browsers never allow sound before the visitor interacts with the page, so it starts softly on the visitor's first click, tap or key press. The speaker button in the header shows it as enabled until then.
 - A visitor who turns it off is remembered on that browser and is not played to again unless they turn it back on.
 - Volume is set in `src/lib/audio/ambient.ts` (`VOLUME`, 0 to 1).
+
+## 5f. Image uploads
+
+Every image field of the dashboard (project gallery, profile photo, testimonials, toolkit logos, trusted brands) uses the same uploader and the same server checks (`src/lib/images/`).
+
+| Format | What is stored |
+| --- | --- |
+| JPEG, PNG, WebP, AVIF, GIF, BMP, ICO | optimised WebP (transparency kept; animated GIF/WebP stay animated; small PNG/BMP/ICO/GIF are stored lossless) |
+| TIFF, HEIC / HEIF (iPhone photos) | WebP for the website, **plus the untouched original** next to it (`<name>.original.tiff/.heic`, download only) |
+| SVG | kept as SVG (vector). Refused if it contains scripts, event handlers, entities, embedded content or links to outside files; comments and metadata are removed |
+
+- The real format is read from the file's first bytes (the name and the browser-declared type must also look like an image). Each file is fully decoded on the server, so damaged files are refused. Photos are turned upright and their metadata (including GPS position) is removed. Images larger than needed are reduced (projects 2400 px, profile 1600 px, others 1200 px), never enlarged, and keep their proportions. Images over 120 megapixels are refused.
+- Not supported (clear message shown): JPEG XL, PSD, PDF, EPS, RAW camera files. Animated PNG and multi-page TIFF keep their first frame/page only.
+- Only a signed-in admin can upload (all three endpoints under `/api/admin/upload`). Pieces of unfinished large uploads are deleted after a day.
 
 ## 6. Security
 

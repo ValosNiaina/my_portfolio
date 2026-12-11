@@ -4,6 +4,8 @@ import type { NextConfig } from "next";
 const pages = process.env.PAGES_EXPORT === "1";
 
 const nextConfig: NextConfig = {
+  // image decoders loaded at runtime on the server (WebAssembly / CommonJS)
+  serverExternalPackages: ["heic-decode", "libheif-js", "decode-bmp", "decode-ico"],
   turbopack: {
     rules: {
       "*.css": { loaders: ["@tailwindcss/turbopack"], as: "*.css" },

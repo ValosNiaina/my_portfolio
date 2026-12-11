@@ -15,7 +15,6 @@ const blank: Brand = {
   id: null, name: "", url: "", descriptionEn: "", descriptionFr: "", altText: "", since: "",
   logoUrl: null, logoKey: null, logoWidth: null, logoHeight: null, invertDark: false, permission: false, published: false,
 };
-const LOGO_ACCEPT = "image/png,image/webp,image/svg+xml,.svg,image/jpeg,image/avif";
 
 /** Same look as the website: monochrome at rest, original colours on hover. */
 function logoFilter(theme: "dark" | "light", hover: boolean, invert: boolean) {
@@ -158,11 +157,11 @@ export function BrandsManager({ items, display }: { items: (Brand & { id: number
             <div className="grid gap-2">
               <p className="text-[13px] font-medium">{t("Logo")}</p>
               <div className="flex flex-wrap items-center gap-2">
-                <UploadButton folder="brands" accept={LOGO_ACCEPT} label={edit.logoUrl ? "Replace logo" : "Upload logo"}
+                <UploadButton folder="brands" label={edit.logoUrl ? "Replace logo" : "Upload logo"}
                   onUploaded={(img) => setEdit({ ...edit, logoUrl: img.url, logoKey: img.key, logoWidth: img.width, logoHeight: img.height })} />
                 {edit.logoUrl && <Button variant="ghost" onClick={() => setEdit({ ...edit, logoUrl: null, logoKey: null, logoWidth: null, logoHeight: null, published: false })}>Remove logo</Button>}
               </div>
-              <p className="text-[12px] text-[var(--muted)]">{t("PNG, WebP or SVG, ideally with a transparent background. SVG files are checked and converted to an image, so no script can run.")}</p>
+              <p className="text-[12px] text-[var(--muted)]">{t("PNG, SVG, WebP, AVIF, JPEG, GIF, BMP, ICO, TIFF or HEIC, ideally with a transparent background. SVG files are checked for scripts and kept as vectors.")}</p>
               {fields.logo && <p className="err text-[13px]">{t(fields.logo)}</p>}
               <Preview b={edit} />
               <Toggle checked={edit.invertDark} onChange={(x) => setEdit({ ...edit, invertDark: x })} label="Show the logo in white in the dark theme (for dark logos)" />

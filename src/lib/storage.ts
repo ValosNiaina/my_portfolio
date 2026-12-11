@@ -1,20 +1,24 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { mkdir, unlink, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rm, stat, unlink, writeFile } from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
-import { DeleteObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
-import sharp from "sharp";
+import { DeleteObjectCommand, GetObjectCommand, ListObjectsV2Command, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { processImage, UploadError, type UploadFolder } from "@/lib/images/process";
+import { CHUNK_BYTES, MAX_UPLOAD_MB } from "@/lib/images/formats";
+
+export { UploadError };
 
 /**
  * Image storage.
  *  - STORAGE_DRIVER=s3 (production): any S3-compatible bucket with public read
  *    (Neon Object Storage, Cloudflare R2, Supabase Storage, AWS S3…).
  *  - STORAGE_DRIVER=local (development only): writes to /public/uploads.
+ *
+ * Every upload goes through processImage() (src/lib/images/process.ts): the web
+ * version is stored as <folder>/<yyyy-mm>/<uuid>.webp (or .svg), and for HEIC
+ * and TIFF the untouched original is kept next to it as <uuid>.original.<ext>.
  */
-const MAX_BYTES = 10 * 1024 * 1024;
-const ALLOWED = new Set(["jpeg", "png", "webp", "gif", "avif", "tiff", "heif"]);
-
-export class UploadError extends Error {}
 
 /**
  * S3-compatible storage. Reads the S3_* variables, or falls back to the AWS_*
@@ -46,131 +50,130 @@ function client() {
 }
 
 const driver = () => (process.env.STORAGE_DRIVER === "local" ? "local" : "s3");
+const localPath = (key: string) => path.join(process.cwd(), "public", "uploads", key);
+const ORIGINAL_EXTS = ["heic", "tiff"];
 
-/**
- * Validates an uploaded image by decoding it (not by trusting its name or type),
- * strips metadata, resizes to max 2400px and re-encodes to WebP.
- */
-export async function saveImage(file: File, folder: "projects" | "profile" | "testimonials" | "tools", maxSize = 2400) {
-  if (!(file instanceof File) || file.size === 0) throw new UploadError("No file received.");
-  if (file.size > MAX_BYTES) throw new UploadError("Image is larger than 10 MB.");
-  const input = Buffer.from(await file.arrayBuffer());
-  let meta;
-  try {
-    meta = await sharp(input).metadata();
-  } catch {
-    throw new UploadError("This file is not a supported image.");
-  }
-  if (!meta.format || !ALLOWED.has(meta.format)) throw new UploadError("Use a JPG, PNG, WebP, GIF or AVIF image.");
+function assertS3() {
+  if (!env.bucket() || !env.base() || !env.key()) throw new UploadError("Image storage is not configured (connect Neon Object Storage, or set S3_BUCKET / S3_PUBLIC_BASE_URL).");
+}
 
-  const { data, info } = await sharp(input, { animated: meta.format === "gif" })
-    .rotate()
-    .resize({ width: maxSize, height: maxSize, fit: "inside", withoutEnlargement: true })
-    .webp({ quality: 82 })
-    .toBuffer({ resolveWithObject: true });
-
-  const key = `${folder}/${new Date().toISOString().slice(0, 7)}/${randomUUID()}.webp`;
-
+async function put(key: string, data: Buffer, contentType: string, extra: { disposition?: string } = {}) {
   if (driver() === "local") {
-    const dest = path.join(process.cwd(), "public", "uploads", key);
-    await mkdir(path.dirname(dest), { recursive: true });
-    await writeFile(dest, data);
-    return { key, url: `/uploads/${key}`, width: info.width, height: info.height };
+    await mkdir(path.dirname(localPath(key)), { recursive: true });
+    await writeFile(localPath(key), data);
+    return `/uploads/${key}`;
   }
-
-  const bucket = env.bucket();
-  const base = env.base();
-  if (!bucket || !base || !env.key()) throw new UploadError("Image storage is not configured (connect Neon Object Storage, or set S3_BUCKET / S3_PUBLIC_BASE_URL).");
+  assertS3();
   await client().send(new PutObjectCommand({
-    Bucket: bucket, Key: key, Body: data, ContentType: "image/webp", CacheControl: "public, max-age=31536000, immutable",
+    Bucket: env.bucket(), Key: key, Body: data, ContentType: contentType,
+    CacheControl: "public, max-age=31536000, immutable",
+    ...(extra.disposition ? { ContentDisposition: extra.disposition } : {}),
   }));
-  return { key, url: `${base.replace(/\/$/, "")}/${key}`, width: info.width, height: info.height };
+  return `${env.base().replace(/\/$/, "")}/${key}`;
+}
+
+/** Validate, convert and store one image. */
+export async function saveUpload(buf: Buffer, folder: UploadFolder, originalName = "") {
+  const img = await processImage(buf, folder);
+  const base = `${folder}/${new Date().toISOString().slice(0, 7)}/${randomUUID()}`;
+  const key = `${base}.${img.ext}`;
+  const url = await put(key, img.data, img.contentType);
+  if (img.original) {
+    // never shown on the site; kept so nothing of the original photo is lost
+    const safeName = (originalName.replace(/\.[^.]+$/, "").replace(/[^\w.-]+/g, "_").slice(0, 60) || "original") + "." + img.original.ext;
+    await put(`${base}.original.${img.original.ext}`, img.original.data, img.original.contentType, { disposition: `attachment; filename="${safeName}"` })
+      .catch((e) => console.warn("[storage] original not kept", e));
+  }
+  return {
+    url, key, width: img.width, height: img.height,
+    format: img.format, stored: img.ext, animated: img.animated, converted: img.converted, keptOriginal: !!img.original, bytes: img.data.length,
+  };
 }
 
 export async function deleteImage(key: string | null | undefined) {
   // sample images ship with the site (public/samples) and are never deleted
-  if (!key || key.includes("..") || key.startsWith("samples/") || key.startsWith("static/")) return;
+  if (!key || key.includes("..") || key.startsWith("samples/") || key.startsWith("static/") || key.startsWith("/")) return;
+  const base = key.replace(/\.(webp|svg|png|jpe?g|gif|avif)$/i, "");
+  const keys = [key, ...ORIGINAL_EXTS.map((e) => `${base}.original.${e}`)];
   try {
-    if (driver() === "local") await unlink(path.join(process.cwd(), "public", "uploads", key));
-    else await client().send(new DeleteObjectCommand({ Bucket: env.bucket(), Key: key }));
+    if (driver() === "local") await Promise.all(keys.map((k) => unlink(localPath(k)).catch(() => {})));
+    // one call per key: not every S3-compatible service accepts batch deletes
+    else await Promise.all(keys.map((Key) => client().send(new DeleteObjectCommand({ Bucket: env.bucket(), Key }))));
   } catch (e) {
     console.warn("[storage] delete failed", key, e);
   }
 }
 
-const LOGO_FORMATS = new Set(["png", "webp", "svg", "jpeg", "avif"]);
-const MAX_SVG_BYTES = 1024 * 1024;
+/* ── Large files: uploaded in pieces, then assembled here ─────────────── */
 
-/**
- * SVG files can carry scripts or load outside resources, so they are never
- * stored or served as SVG: anything that could run or fetch is refused, and the
- * drawing is rendered to a transparent WebP image on the server.
- */
-function assertSafeSvg(text: string) {
-  const t = text.toLowerCase();
-  const unsafe =
-    /<!doctype|<!entity|<script|<foreignobject|<iframe|<embed|<object|<use\b[^>]*href\s*=\s*["']?(?!#)/.test(t) ||
-    /\son[a-z]+\s*=/.test(t) ||
-    /javascript:/.test(t) ||
-    /(?:xlink:)?href\s*=\s*["']\s*(?!#|data:image\/(?:png|jpe?g|webp|gif);base64,)/.test(t) ||
-    /url\(\s*["']?\s*(?!#|data:image\/(?:png|jpe?g|webp|gif);base64,)/.test(t) ||
-    /@import/.test(t);
-  if (unsafe) throw new UploadError("This SVG contains scripts or links to outside files. Export a plain SVG, or use PNG or WebP.");
+const MAX_PARTS = Math.ceil((MAX_UPLOAD_MB * 1024 * 1024) / CHUNK_BYTES) + 1;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const tmpDir = (id: string) => path.join(os.tmpdir(), "vn-upload", id);
+const partKey = (id: string, i: number) => `incoming/${id}/${String(i).padStart(4, "0")}`;
+
+function checkPart(id: string, index: number) {
+  if (!UUID.test(id)) throw new UploadError("Invalid upload.");
+  if (!Number.isInteger(index) || index < 0 || index >= MAX_PARTS) throw new UploadError(`The file is larger than ${MAX_UPLOAD_MB} MB.`);
 }
 
-/**
- * Brand logo upload: PNG, WebP or SVG (also JPG/AVIF). Keeps transparency and
- * proportions, trims empty transparent margins so logos line up, caps the size
- * at 1200×600 and stores a WebP.
- */
-export async function saveLogo(file: File) {
-  if (!(file instanceof File) || file.size === 0) throw new UploadError("No file received.");
-  if (file.size > MAX_BYTES) throw new UploadError("Image is larger than 10 MB.");
-  const input = Buffer.from(await file.arrayBuffer());
-  const head = input.subarray(0, 1024).toString("utf8").trimStart().toLowerCase();
-  const looksSvg = head.startsWith("<svg") || (head.startsWith("<?xml") && head.includes("<svg")) || head.startsWith("<!--");
-  if (looksSvg) {
-    if (input.length > MAX_SVG_BYTES) throw new UploadError("SVG is larger than 1 MB.");
-    assertSafeSvg(input.toString("utf8"));
-  }
-  let meta;
-  try {
-    meta = await sharp(input, { density: looksSvg ? 300 : undefined }).metadata();
-  } catch {
-    throw new UploadError("This file is not a supported image.");
-  }
-  if (!meta.format || !LOGO_FORMATS.has(meta.format)) throw new UploadError("Use a PNG, WebP or SVG logo.");
-  if (meta.format === "svg" && !looksSvg) throw new UploadError("This file is not a supported image.");
-
-  // render SVGs large enough for a sharp 1200px result
-  const density = meta.format === "svg" && meta.width ? Math.min(1200, Math.max(72, Math.round((72 * 1200) / meta.width))) : undefined;
-  let img = sharp(input, { density }).rotate();
-  if (meta.hasAlpha || meta.format === "svg") {
-    try {
-      const trimmed = await img.clone().trim({ threshold: 1 }).toBuffer({ resolveWithObject: true });
-      if (trimmed.info.width > 4 && trimmed.info.height > 4) img = sharp(trimmed.data);
-    } catch { /* plain image: keep as is */ }
-  }
-  const { data, info } = await img
-    .resize({ width: 1200, height: 600, fit: "inside", withoutEnlargement: true })
-    .webp({ quality: 90, alphaQuality: 100, effort: 5 })
-    .toBuffer({ resolveWithObject: true });
-  return storeWebp(data, "brands", info.width, info.height);
-}
-
-async function storeWebp(data: Buffer, folder: string, width: number, height: number) {
-  const key = `${folder}/${new Date().toISOString().slice(0, 7)}/${randomUUID()}.webp`;
+export async function savePart(id: string, index: number, data: Buffer) {
+  checkPart(id, index);
+  if (data.length === 0 || data.length > CHUNK_BYTES) throw new UploadError("Invalid upload piece.");
   if (driver() === "local") {
-    const dest = path.join(process.cwd(), "public", "uploads", key);
-    await mkdir(path.dirname(dest), { recursive: true });
-    await writeFile(dest, data);
-    return { key, url: `/uploads/${key}`, width, height };
+    await mkdir(tmpDir(id), { recursive: true });
+    await writeFile(path.join(tmpDir(id), String(index)), data);
+    return;
   }
-  const bucket = env.bucket();
-  const base = env.base();
-  if (!bucket || !base || !env.key()) throw new UploadError("Image storage is not configured (connect Neon Object Storage, or set S3_BUCKET / S3_PUBLIC_BASE_URL).");
-  await client().send(new PutObjectCommand({
-    Bucket: bucket, Key: key, Body: data, ContentType: "image/webp", CacheControl: "public, max-age=31536000, immutable",
-  }));
-  return { key, url: `${base.replace(/\/$/, "")}/${key}`, width, height };
+  assertS3();
+  await client().send(new PutObjectCommand({ Bucket: env.bucket(), Key: partKey(id, index), Body: data, ContentType: "application/octet-stream", CacheControl: "no-store" }));
+}
+
+async function readPart(id: string, i: number): Promise<Buffer> {
+  if (driver() === "local") return readFile(path.join(tmpDir(id), String(i)));
+  const r = await client().send(new GetObjectCommand({ Bucket: env.bucket(), Key: partKey(id, i) }));
+  return Buffer.from(await r.Body!.transformToByteArray());
+}
+
+async function dropParts(id: string, parts: number) {
+  if (driver() === "local") { await rm(tmpDir(id), { recursive: true, force: true }); return; }
+  await Promise.all(Array.from({ length: parts }, (_, i) =>
+    client().send(new DeleteObjectCommand({ Bucket: env.bucket(), Key: partKey(id, i) })).catch(() => {})));
+}
+
+/** Pieces of uploads that were never finished are removed after a day. */
+async function sweepAbandoned() {
+  const dayAgo = Date.now() - 24 * 3600 * 1000;
+  try {
+    if (driver() === "local") {
+      const root = path.join(os.tmpdir(), "vn-upload");
+      for (const d of await readdir(root).catch(() => [])) {
+        if ((await stat(path.join(root, d))).mtimeMs < dayAgo) await rm(path.join(root, d), { recursive: true, force: true });
+      }
+      return;
+    }
+    const list = await client().send(new ListObjectsV2Command({ Bucket: env.bucket(), Prefix: "incoming/", MaxKeys: 500 }));
+    const old = (list.Contents ?? []).filter((o) => o.Key && o.LastModified && o.LastModified.getTime() < dayAgo).map((o) => o.Key!);
+    await Promise.all(old.slice(0, 100).map((Key) => client().send(new DeleteObjectCommand({ Bucket: env.bucket(), Key })).catch(() => {})));
+  } catch (e) {
+    console.warn("[storage] sweep failed", e);
+  }
+}
+
+export async function completeParts(id: string, parts: number, size: number, folder: UploadFolder, name: string) {
+  checkPart(id, Math.max(0, parts - 1));
+  if (parts < 1 || size < 1 || size > MAX_UPLOAD_MB * 1024 * 1024) throw new UploadError(`The file is larger than ${MAX_UPLOAD_MB} MB.`);
+  try {
+    let pieces: Buffer[];
+    try {
+      pieces = await Promise.all(Array.from({ length: parts }, (_, i) => readPart(id, i)));
+    } catch {
+      throw new UploadError("Part of the file did not arrive. Please try again.");
+    }
+    const buf = Buffer.concat(pieces);
+    if (buf.length !== size) throw new UploadError("The file did not arrive complete. Please try again.");
+    return await saveUpload(buf, folder, name);
+  } finally {
+    await dropParts(id, parts);
+    void sweepAbandoned();
+  }
 }

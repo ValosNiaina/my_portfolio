@@ -116,7 +116,7 @@ export function ProjectForm({ initial, categories }: { initial: ProjectDraft; ca
                 className={`rounded-lg border bg-[var(--bg)] p-2 ${drag === i ? "opacity-50" : ""} ${i === 0 ? "border-[var(--accent)]" : "border-[var(--line)]"}`}>
                 <div className="relative aspect-[4/3] overflow-hidden rounded-md bg-[var(--line)] cursor-grab">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={img.url} alt="" className="h-full w-full object-cover" />
+                  <img src={img.url} alt="" className="h-full w-full object-contain" />
                   {i === 0 && <span className="absolute left-2 top-2 rounded-full bg-[var(--accent)] text-[#0d0d0c] text-[11px] font-semibold px-2 py-0.5">{t("Cover")}</span>}
                 </div>
                 <div className="grid gap-2 mt-2">

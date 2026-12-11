@@ -2,6 +2,7 @@
 import { createContext, useCallback, useContext, useRef, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { dateLocale, makeT, type AdminLang, type T } from "@/lib/admin/i18n";
+import { ACCEPT, CHUNK_BYTES, checkNameAndType, FORMAT_LABEL, MAX_SVG_MB, MAX_UPLOAD_MB, sniff, type ImageFormat } from "@/lib/images/formats";
 
 /* ── Language ─────────────────────────────────────────── */
 
@@ -154,8 +155,8 @@ export function Card({ title, actions, children, className = "" }: { title?: Rea
   return (
     <section className={`rounded-xl border border-[var(--line)] bg-[var(--bg-2)] p-5 md:p-6 ${className}`}>
       {(title || actions) && (
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
-          {title && <h2 className="text-[18px] font-semibold tracking-tight">{title}</h2>}
+        <div className="flex flex-wrap items-start justify-between gap-3 mb-5">
+          {title && <h2 className={`text-[18px] font-semibold tracking-tight ${actions ? "pt-1.5" : ""}`}>{title}</h2>}
           {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
         </div>
       )}
@@ -225,64 +226,161 @@ export function Bilingual({ label, en, fr, onEn, onFr, multiline, rows, errorEn,
 /* ── Image upload ─────────────────────────────────────── */
 
 export type Uploaded = { url: string; key: string; width: number; height: number };
-
-/** Vercel functions accept request bodies up to 4.5 MB, so big photos are shrunk in the browser first. */
-const MAX_UPLOAD = 4 * 1024 * 1024;
-
-async function shrink(file: File, keepAlpha = false): Promise<Blob> {
-  if (file.size <= MAX_UPLOAD || !/^image\/(jpeg|png|webp)$/.test(file.type)) return file;
-  const bmp = await createImageBitmap(file);
-  let side = 2400;
-  for (let q = 0.88; ; q -= 0.12) {
-    const scale = Math.min(1, side / Math.max(bmp.width, bmp.height));
-    const c = document.createElement("canvas");
-    c.width = Math.round(bmp.width * scale);
-    c.height = Math.round(bmp.height * scale);
-    c.getContext("2d")!.drawImage(bmp, 0, 0, c.width, c.height);
-    const blob = await new Promise<Blob | null>((res) => c.toBlob(res, keepAlpha ? "image/webp" : "image/jpeg", q));
-    if (!blob) return file;
-    if (blob.size <= MAX_UPLOAD || q < 0.5) return blob;
-    side = Math.round(side * 0.85);
-  }
-}
-
+type UploadResult = Uploaded & { format: ImageFormat; stored: "webp" | "svg"; animated: boolean; converted: boolean; keptOriginal: boolean; bytes: number };
 export type UploadFolder = "projects" | "profile" | "testimonials" | "tools" | "brands";
 
-export async function uploadImage(file: File, folder: UploadFolder): Promise<Uploaded> {
-  const blob = await shrink(file, folder === "brands");
-  if (blob.size > MAX_UPLOAD) throw new Error("Image is too large (max 4 MB). Please export a smaller file.");
-  const fd = new FormData();
-  fd.append("folder", folder);
-  fd.append("file", blob, file.name);
-  const res = await fetch("/api/admin/upload", { method: "POST", body: fd });
-  const j = await res.json().catch(() => ({ ok: false, error: "Upload failed" }));
-  if (!j.ok) throw new Error(j.error || "Upload failed");
-  return j;
+class UploadFail extends Error {}
+
+/** One request with upload progress (fetch can't report it). */
+function send(url: string, body: FormData | string, onProgress?: (sent: number) => void) {
+  return new Promise<Record<string, unknown>>((resolve, reject) => {
+    const x = new XMLHttpRequest();
+    x.open("POST", url);
+    if (typeof body === "string") x.setRequestHeader("Content-Type", "application/json");
+    x.upload.onprogress = (e) => onProgress?.(e.loaded);
+    x.onload = () => {
+      let j: Record<string, unknown> = {};
+      try { j = JSON.parse(x.responseText); } catch { /* not JSON */ }
+      if (x.status === 413) return reject(new UploadFail("The file is too large for the server."));
+      if (x.status >= 200 && x.status < 300 && j.ok) resolve(j);
+      else reject(new UploadFail(String(j.error || "Upload failed. Please try again.")));
+    };
+    x.onerror = () => reject(new UploadFail("Network error. Check your connection and try again."));
+    x.ontimeout = () => reject(new UploadFail("The upload took too long. Please try again."));
+    x.timeout = 120_000;
+    x.send(body);
+  });
 }
 
-export function UploadButton({ folder, onUploaded, multiple, label = "Upload image", disabled, accept = "image/jpeg,image/png,image/webp,image/gif,image/avif" }: {
-  folder: UploadFolder; onUploaded: (img: Uploaded) => void; multiple?: boolean; label?: string; disabled?: boolean; accept?: string;
+/** Early checks in the browser (the server checks everything again). Returns the real format. */
+export async function precheck(file: File): Promise<ImageFormat> {
+  const why = checkNameAndType(file.name, file.type);
+  if (why) throw new UploadFail(why);
+  if (file.size === 0) throw new UploadFail("The file is empty.");
+  if (file.size > MAX_UPLOAD_MB * 1024 * 1024) throw new UploadFail(`The file is larger than ${MAX_UPLOAD_MB} MB.`);
+  const kind = sniff(new Uint8Array(await file.slice(0, 4096).arrayBuffer()));
+  if (!kind) throw new UploadFail("This file is not a supported image.");
+  if ("unsupported" in kind) throw new UploadFail(`${kind.unsupported} files are not supported. Export the image as PNG, JPEG or WebP.`);
+  if (kind.format === "svg" && file.size > MAX_SVG_MB * 1024 * 1024) throw new UploadFail(`SVG files are limited to ${MAX_SVG_MB} MB.`);
+  return kind.format;
+}
+
+/** Sends a file (in pieces when large) and returns the stored image. Progress goes from 0 to 1. */
+export async function uploadImage(file: File, folder: UploadFolder, onProgress?: (p: number) => void): Promise<UploadResult> {
+  await precheck(file);
+  if (file.size <= CHUNK_BYTES) {
+    const fd = new FormData();
+    fd.append("folder", folder);
+    fd.append("file", file, file.name);
+    return (await send("/api/admin/upload", fd, (n) => onProgress?.(Math.min(0.95, n / file.size)))) as unknown as UploadResult;
+  }
+  const id = crypto.randomUUID();
+  const parts = Math.ceil(file.size / CHUNK_BYTES);
+  for (let i = 0; i < parts; i++) {
+    const fd = new FormData();
+    fd.append("id", id);
+    fd.append("index", String(i));
+    fd.append("chunk", file.slice(i * CHUNK_BYTES, (i + 1) * CHUNK_BYTES));
+    let tries = 0;
+    for (;;) {
+      try { await send("/api/admin/upload/part", fd, (n) => onProgress?.(Math.min(0.95, (i * CHUNK_BYTES + n) / file.size))); break; }
+      catch (e) { if (++tries >= 3 || !(e as Error).message.startsWith("Network")) throw e; await new Promise((r) => setTimeout(r, 800 * tries)); }
+    }
+  }
+  onProgress?.(0.96);
+  return (await send("/api/admin/upload/complete", JSON.stringify({ id, parts, size: file.size, folder, name: file.name, type: file.type }))) as unknown as UploadResult;
+}
+
+type Job = { id: number; name: string; size: number; format: string; preview: string | null; progress: number; status: "checking" | "uploading" | "processing" | "done" | "error"; message: string };
+
+const fmtSize = (n: number) => (n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
+/** Formats every current browser can show before the upload (HEIC and TIFF only in Safari). */
+const PREVIEWABLE: ImageFormat[] = ["jpeg", "png", "gif", "webp", "avif", "bmp", "ico", "svg"];
+
+/**
+ * File picker + progress list. Each file shows a preview (when the browser can
+ * draw that format), its name, real format and size, a progress bar while it
+ * is sent and converted, then the result or a clear error.
+ */
+export function UploadButton({ folder, onUploaded, multiple, label = "Upload image", disabled }: {
+  folder: UploadFolder; onUploaded: (img: Uploaded) => void; multiple?: boolean; label?: string; disabled?: boolean;
 }) {
-  const toast = useToast();
   const t = useT();
-  const [busy, setBusy] = useState(0);
+  const [jobs, setJobs] = useState<Job[]>([]);
   const input = useRef<HTMLInputElement>(null);
+  const seq = useRef(0);
+  const busy = jobs.some((j) => j.status === "checking" || j.status === "uploading" || j.status === "processing");
+  const patch = (id: number, p: Partial<Job>) => setJobs((js) => js.map((j) => (j.id === id ? { ...j, ...p } : j)));
+  const dismiss = (id: number) => setJobs((js) => { const j = js.find((x) => x.id === id); if (j?.preview) URL.revokeObjectURL(j.preview); return js.filter((x) => x.id !== id); });
+
+  const run = async (file: File, id: number) => {
+    let format: ImageFormat;
+    try {
+      format = await precheck(file);
+    } catch (e) {
+      return patch(id, { status: "error", message: t((e as Error).message) });
+    }
+    const preview = PREVIEWABLE.includes(format) ? URL.createObjectURL(file) : null;
+    patch(id, { format: FORMAT_LABEL[format], preview, status: "uploading" });
+    try {
+      const r = await uploadImage(file, folder, (p) => patch(id, { progress: p, status: p >= 0.95 ? "processing" : "uploading" }));
+      onUploaded({ url: r.url, key: r.key, width: r.width, height: r.height });
+      const notes = [
+        r.stored === "svg" ? t("kept as SVG (vector)") : r.converted ? t("converted to WebP") : t("optimised WebP"),
+        r.animated ? t("animation kept") : "",
+        r.keptOriginal ? t("original file kept") : "",
+      ].filter(Boolean).join(" · ");
+      patch(id, { status: "done", progress: 1, message: `${notes} · ${r.width}×${r.height} · ${fmtSize(r.bytes)}` });
+      window.setTimeout(() => dismiss(id), 8000);
+    } catch (e) {
+      patch(id, { status: "error", message: t((e as Error).message) });
+    }
+  };
+
   return (
-    <>
-      <input ref={input} type="file" accept={accept} multiple={multiple} className="hidden"
+    <div className="grid gap-2 justify-items-start">
+      <input ref={input} type="file" accept={ACCEPT} multiple={multiple} className="hidden" data-upload={folder}
         onChange={async (e) => {
           const files = Array.from(e.target.files ?? []);
           e.target.value = "";
-          setBusy(files.length);
-          for (const f of files) {
-            try { onUploaded(await uploadImage(f, folder)); }
-            catch (err) { toast("error", `${f.name}: ${t((err as Error).message)}`); }
-            setBusy((b) => b - 1);
-          }
+          const added = files.map((f) => ({ file: f, job: { id: ++seq.current, name: f.name, size: f.size, format: "…", preview: null, progress: 0, status: "checking" as const, message: "" } }));
+          setJobs((js) => [...js.filter((j) => j.status !== "done"), ...added.map((a) => a.job)]);
+          // one after the other, so a gallery keeps the order the files were picked in
+          for (const a of added) await run(a.file, a.job.id);
         }} />
-      <Button variant="ghost" disabled={disabled || busy > 0} onClick={() => input.current?.click()}>
-        {busy > 0 ? t("Uploading… ({n})", { n: busy }) : t(label)}
+      <Button variant="ghost" disabled={disabled || busy} onClick={() => input.current?.click()}>
+        {busy ? t("Uploading…") : t(label)}
       </Button>
-    </>
+      {jobs.length > 0 && (
+        <ul className="grid gap-2 w-full min-w-[260px] max-w-[460px]" aria-live="polite" aria-label={t("Uploads")}>
+          {jobs.map((j) => (
+            <li key={j.id} className={`flex gap-3 items-center rounded-lg border p-2 text-[13px] ${j.status === "error" ? "border-[#ff6b3d]/60" : "border-[var(--line)]"}`} data-upload-status={j.status}>
+              <div className="h-12 w-12 shrink-0 rounded-md bg-[var(--line)] grid place-items-center overflow-hidden" style={{ backgroundImage: "conic-gradient(#0000 25%, #ffffff10 0 50%, #0000 0 75%, #ffffff10 0)", backgroundSize: "12px 12px" }}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {j.preview ? <img src={j.preview} alt="" className="max-h-full max-w-full object-contain" onError={() => patch(j.id, { preview: null })} />
+                  : <span className="text-[10px] font-semibold text-[var(--muted)]">{j.format}</span>}
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="truncate font-medium" title={j.name}>{j.name}</p>
+                <p className="text-[12px] text-[var(--muted)]">{j.format} · {fmtSize(j.size)}</p>
+                {(j.status === "uploading" || j.status === "processing" || j.status === "checking") && (
+                  <div className="mt-1">
+                    <div className="h-1.5 rounded-full bg-[var(--line)] overflow-hidden" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(j.progress * 100)} aria-label={j.name}>
+                      <div className="h-full bg-[var(--accent)] transition-[width] duration-200" style={{ width: `${Math.round(j.progress * 100)}%` }} />
+                    </div>
+                    <p className="mt-0.5 text-[11px] text-[var(--muted)]">{j.status === "processing" ? t("Checking and optimising…") : j.status === "checking" ? t("Checking…") : `${Math.round(j.progress * 100)} %`}</p>
+                  </div>
+                )}
+                {j.status === "done" && <p className="text-[12px] text-[var(--accent-text,#9ccc00)]">✓ {j.message}</p>}
+                {j.status === "error" && <p className="text-[12px] text-[#ff6b3d]" role="alert">{j.message}</p>}
+              </div>
+              {(j.status === "done" || j.status === "error") && (
+                <button type="button" onClick={() => dismiss(j.id)} className="self-start px-1.5 text-[var(--muted)] hover:text-current" aria-label={t("Dismiss")}>×</button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
