@@ -6,7 +6,7 @@ import { useHref, useSite } from "@/components/providers/SiteProvider";
 import { RevealText } from "@/components/ui/RevealText";
 import { Reveal } from "@/components/ui/Reveal";
 import { SectionHead } from "@/components/ui/Section";
-import { formatMoney } from "@/lib/format";
+import { Price, cheapest, isQuote, useQuoteText } from "@/components/ui/Price";
 
 /** Services shown first in each pricing card (by English name); others fill in if missing. */
 const FEATURED: Record<string, string[]> = {
@@ -27,16 +27,16 @@ export function Pricing({ catalog }: { catalog: CatalogView }) {
   const href = useHref();
   const hidden = !data.pricing.visible;
   const tp = hidden ? { ...t.pricing, ...t.pricing.hidden } : t.pricing;
+  const q = useQuoteText();
   const cards = catalog
     .map((c) => {
-      const all = [...c.subs.flatMap((s) => s.services), ...c.loose].filter((s) => hidden || (s.price != null && s.priceMode !== "quote"));
+      const all = [...c.subs.flatMap((s) => s.services), ...c.loose].filter((s) => hidden || !isQuote(s));
       const want = FEATURED[c.slug] ?? [];
       const picked = [...want.map((n) => all.find((s) => s.nameEn === n)).filter(Boolean), ...all].filter((s, i, a) => a.indexOf(s) === i).slice(0, 4);
-      return { c, picked: picked as typeof all, min: all.length && !hidden ? Math.min(...all.map((s) => s.price!)) : null, any: all.length > 0 };
+      return { c, picked: picked as typeof all, min: hidden ? null : c.fromPrice != null ? { price: c.fromPrice, priceMode: "from" } : cheapest(all), any: all.length > 0 };
     })
     .filter((x) => (hidden ? x.any : x.min !== null));
   if (!cards.length) return null;
-  const money = (v: number) => formatMoney(v, data.site.currency, locale);
 
   return (
     <section className="section wrap" id="pricing">
@@ -50,12 +50,11 @@ export function Pricing({ catalog }: { catalog: CatalogView }) {
               <p className="label">0{i + 1}</p>
               <h3 className="mt-3 text-[24px] md:text-[28px] font-medium tracking-[-0.03em] leading-[1.05]">{pick(locale, c.titleEn, c.titleFr)}</h3>
               {min != null ? (
-                <p className="mt-6 flex items-baseline gap-2">
-                  <span className="text-[13px] text-[var(--muted)]">{t.services.from}</span>
-                  <span className="text-[44px] md:text-[52px] font-semibold tracking-[-0.05em] leading-none">{money(min)}</span>
+                <p className="mt-6">
+                  <Price s={{ ...min, priceMode: "from" }} size="lg" className="font-semibold !items-start" />
                 </p>
               ) : (
-                <p className="mt-6 text-[28px] md:text-[32px] font-semibold tracking-[-0.04em] leading-none">{t.services.requestQuote}</p>
+                <p className="mt-6 text-[28px] md:text-[32px] font-semibold tracking-[-0.04em] leading-none">{q.cta}</p>
               )}
               <ul className="mt-8 grid gap-3 text-[15px]">
                 {picked.map((s) => (
@@ -64,14 +63,12 @@ export function Pricing({ catalog }: { catalog: CatalogView }) {
                       {pick(locale, s.nameEn, s.nameFr)}
                       {pick(locale, s.descriptionEn, s.descriptionFr) && <span className="block text-[13px] text-[var(--muted)]">{pick(locale, s.descriptionEn, s.descriptionFr)}</span>}
                     </span>
-                    {s.price != null && s.priceMode !== "quote" && (
-                      <span className="shrink-0 font-medium tabular-nums">{s.priceMode === "from" ? `${t.services.from} ` : ""}{money(s.price)}</span>
-                    )}
+                    {!isQuote(s) && <Price s={s} size="sm" showEnd={false} className="shrink-0 !items-end" />}
                   </li>
                 ))}
               </ul>
               <div className="mt-auto pt-8 flex flex-wrap gap-3">
-                <Link href={href(`/order?category=${c.slug}`)} className="btn btn-solid">{hidden ? t.services.requestQuote : t.services.order} →</Link>
+                <Link href={href(`/order?category=${c.slug}`)} className="btn btn-solid">{hidden ? q.cta : t.services.order} →</Link>
                 <Link href={href(`/services#${c.slug}`)} className="btn">{tp.all}</Link>
               </div>
             </article>

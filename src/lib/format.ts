@@ -1,6 +1,9 @@
 import type { Locale } from "@/i18n/config";
 
 export function formatMoney(n: number, currency: string, locale: Locale) {
+  // Ariary is written after the amount, as in Madagascar: "150 000 Ar" / "150,000 Ar"
+  if (currency === "MGA")
+    return `${new Intl.NumberFormat(locale === "fr" ? "fr-FR" : "en-US", { maximumFractionDigits: 0 }).format(n)}\u00a0Ar`;
   try {
     return new Intl.NumberFormat(locale === "fr" ? "fr-FR" : "en-US", { style: "currency", currency, maximumFractionDigits: 0 }).format(n);
   } catch {

@@ -63,4 +63,5 @@ export const saveSite = adminAction(z.object({
 }), (v) => put("site", v));
 
 /** Show or hide every service price on the public website. The prices themselves are never changed. */
-export const savePricingVisibility = adminAction(z.object({ visible: z.boolean() }), (v) => put("pricing", { visible: v.visible }));
+export const savePricingVisibility = adminAction(z.object({ visible: z.boolean(), hiddenLabel: z.enum(["quote", "contact"]) }),
+  (v) => put("pricing", { visible: v.visible, hiddenLabel: v.hiddenLabel }));

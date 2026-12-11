@@ -9,7 +9,12 @@ import { parseBody, placedImages } from "@/lib/body";
 import { ProjectDetail, type DetailImage } from "@/components/work/ProjectDetail";
 
 export const dynamicParams = true; // build-pages switches this to false for the static export
-export async function generateStaticParams() {
+// Pages read the visitor's currency (cookie + country) through the layout, so on the server they
+// render per request. Only the static export (GitHub Pages) pre-builds every project page:
+// build-pages turns the line below into an export.
+// export { staticParams as generateStaticParams };
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- exported only in the static export
+async function staticParams() {
   const ps = await getPublishedProjects();
   const params = locales.flatMap((locale) => ps.map((p) => ({ locale, slug: p.slug })));
   // a static export needs at least one entry; this placeholder renders a 404

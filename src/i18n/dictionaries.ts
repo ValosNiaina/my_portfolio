@@ -2,7 +2,7 @@ import type { Locale } from "./config";
 
 const en = {
   nav: { work: "Work", services: "Services", about: "About", contact: "Contact", order: "Order a service" },
-  header: { menu: "Menu", close: "Close", theme: { dark: "Dark", light: "Light", toggle: "Switch theme" }, language: "Language",
+  header: { menu: "Menu", close: "Close", theme: { dark: "Dark", light: "Light", toggle: "Switch theme" }, language: "Language", currency: "Currency",
     music: { enable: "Enable Music", disable: "Disable Music", error: "Music unavailable" } },
   preloader: { portfolio: "Portfolio" },
   hero: {
@@ -35,11 +35,12 @@ const en = {
     pageLabel: "Services · pricing", pageTitle: ["Services", "& *pricing*"],
     pageIntro: "Choose a service, describe your project and send your request. I reply within 48 hours to confirm details and timing.",
     from: "from", quote: "On quote", requestQuote: "Request a quote", order: "Order", delivery: "Delivery",
-    other: "Other",
+    other: "Other", contactPricing: "Contact for pricing",
+    promo: { badge: "Offer", until: "Offer ends {date}", endsIn: "Ends in {time}", was: "Original price", now: "Offer price" },
   },
   pricing: {
     label: "Pricing", title: ["Clear *prices*", "to get started"], all: "All prices",
-    note: "Starting prices in euros, excluding any printing or third-party costs. After a short call you get a fixed quote for your project, with no surprises.",
+    note: "Starting prices, excluding any printing or third-party costs. After a short call you get a fixed quote for your project, with no surprises.",
     hidden: { label: "Offers", title: ["Tailored *quotes*", "for every project"], all: "All services",
       note: "Every project is priced individually. After a short call you get a fixed quote for your project, with no surprises." },
   },
@@ -123,7 +124,7 @@ export type Dict = typeof en;
 
 const fr: Dict = {
   nav: { work: "Projets", services: "Services", about: "À propos", contact: "Contact", order: "Commander un service" },
-  header: { menu: "Menu", close: "Fermer", theme: { dark: "Sombre", light: "Clair", toggle: "Changer de thème" }, language: "Langue",
+  header: { menu: "Menu", close: "Fermer", theme: { dark: "Sombre", light: "Clair", toggle: "Changer de thème" }, language: "Langue", currency: "Devise",
     music: { enable: "Activer la musique", disable: "Couper la musique", error: "Musique indisponible" } },
   preloader: { portfolio: "Portfolio" },
   hero: {
@@ -156,11 +157,12 @@ const fr: Dict = {
     pageLabel: "Services · tarifs", pageTitle: ["Services", "& *tarifs*"],
     pageIntro: "Choisissez un service, décrivez votre projet et envoyez votre demande. Je réponds sous 48 heures pour confirmer les détails et les délais.",
     from: "à partir de", quote: "Sur devis", requestQuote: "Demander un devis", order: "Commander", delivery: "Délai",
-    other: "Autres",
+    other: "Autres", contactPricing: "Contacter pour le tarif",
+    promo: { badge: "Offre", until: "Jusqu’au {date}", endsIn: "Se termine dans {time}", was: "Prix d’origine", now: "Prix promotionnel" },
   },
   pricing: {
     label: "Tarifs", title: ["Des *tarifs* clairs", "pour commencer"], all: "Tous les tarifs",
-    note: "Prix de départ en euros, hors impression et frais de tiers. Après un court échange, vous recevez un devis fixe pour votre projet, sans surprise.",
+    note: "Prix de départ, hors impression et frais de tiers. Après un court échange, vous recevez un devis fixe pour votre projet, sans surprise.",
     hidden: { label: "Offres", title: ["Des *devis*", "sur mesure"], all: "Tous les services",
       note: "Chaque projet est chiffré individuellement. Après un court échange, vous recevez un devis fixe pour votre projet, sans surprise." },
   },

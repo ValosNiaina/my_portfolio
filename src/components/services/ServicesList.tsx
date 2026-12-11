@@ -1,16 +1,17 @@
 "use client";
 import Link from "next/link";
-import type { CatalogView, ServiceRow } from "@/lib/data";
+import type { CatalogService, CatalogView } from "@/lib/data";
 import { pick } from "@/i18n/config";
 import { useHref, useSite } from "@/components/providers/SiteProvider";
 import { Reveal } from "@/components/ui/Reveal";
 import { Accent } from "@/components/ui/Accent";
-import { priceLabel } from "@/lib/format";
+import { Price, isQuote, useQuoteText } from "@/components/ui/Price";
 
-function Row({ s }: { s: ServiceRow }) {
-  const { t, locale, data } = useSite();
+function Row({ s }: { s: CatalogService }) {
+  const { t, locale } = useSite();
   const href = useHref();
-  const quote = s.price == null || s.priceMode === "quote";
+  const q = useQuoteText();
+  const quote = isQuote(s);
   const desc = pick(locale, s.descriptionEn, s.descriptionFr);
   const delivery = pick(locale, s.deliveryEn, s.deliveryFr);
   return (
@@ -22,12 +23,12 @@ function Row({ s }: { s: ServiceRow }) {
             <p className="text-[var(--muted)] text-[15px]">{[desc, delivery && `${t.services.delivery}: ${delivery}`].filter(Boolean).join(" · ")}</p>
           )}
         </div>
-        <p className={`md:col-span-3 md:text-right whitespace-nowrap tabular-nums ${quote ? "text-[var(--muted)] text-[16px]" : "text-[20px] md:text-[24px] font-medium"}`}>
-          {priceLabel(s, data.site.currency, locale, t.services)}
+        <p className={`md:col-span-3 md:text-right tabular-nums ${quote ? "text-[16px]" : ""}`}>
+          <Price s={s} />
         </p>
         <div className="col-span-2 md:col-span-3 md:justify-self-end">
           <Link href={href(`/order?service=${s.id}`)} className="btn !h-12 !px-5 !text-[15px]">
-            {quote ? t.services.requestQuote : t.services.order} <span aria-hidden>→</span>
+            {quote ? q.cta : t.services.order} <span aria-hidden>→</span>
           </Link>
         </div>
       </div>

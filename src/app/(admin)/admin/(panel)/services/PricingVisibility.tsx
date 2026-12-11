@@ -1,17 +1,23 @@
 "use client";
 import { useState } from "react";
 import { savePricingVisibility } from "@/lib/admin/settings-actions";
-import { Badge, Card, useAction, useT } from "@/components/admin/ui";
+import { Badge, Card, Field, Select, useAction, useT } from "@/components/admin/ui";
 
 /** Switch that shows or hides all service prices on the public website. */
-export function PricingVisibility({ visible: initial }: { visible: boolean }) {
+export function PricingVisibility({ visible: initial, hiddenLabel: initialLabel }: { visible: boolean; hiddenLabel: "quote" | "contact" }) {
   const [visible, setVisible] = useState(initial);
+  const [label, setLabel] = useState(initialLabel);
   const { run, pending } = useAction();
   const t = useT();
   const change = (next: boolean) => {
     setVisible(next);
-    run(() => savePricingVisibility({ visible: next }), next ? "Prices are now visible on the website." : "Prices are now hidden on the website.")
+    run(() => savePricingVisibility({ visible: next, hiddenLabel: label }), next ? "Prices are now visible on the website." : "Prices are now hidden on the website.")
       .then((r) => { if (!r.ok) setVisible(!next); });
+  };
+  const changeLabel = (next: "quote" | "contact") => {
+    const prev = label;
+    setLabel(next);
+    run(() => savePricingVisibility({ visible, hiddenLabel: next }), "Saved.").then((r) => { if (!r.ok) setLabel(prev); });
   };
   return (
     <Card className="mb-6">
@@ -27,10 +33,16 @@ export function PricingVisibility({ visible: initial }: { visible: boolean }) {
             <p className="text-[13px] text-[var(--muted)]">
               {visible
                 ? t("Visitors see the prices below.")
-                : t("Visitors see “Request a quote” instead of prices. Your prices stay saved here.")}
+                : t(label === "contact" ? "Visitors see “Contact for pricing” instead of prices. Your prices stay saved here." : "Visitors see “Request a quote” instead of prices. Your prices stay saved here.")}
             </p>
           </div>
         </div>
+        <Field label="Text shown when prices are hidden" className="min-w-[220px]">
+          <Select value={label} disabled={pending} data-testid="pricing-label" onChange={(e) => changeLabel(e.target.value as "quote" | "contact")}>
+            <option value="quote">{t("Request a quote")}</option>
+            <option value="contact">{t("Contact for pricing")}</option>
+          </Select>
+        </Field>
         <span data-testid="pricing-status"><Badge tone={visible ? "ok" : "warn"}>{visible ? "Prices visible" : "Prices hidden"}</Badge></span>
       </div>
     </Card>

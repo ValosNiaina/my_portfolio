@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState, useTransition } from "react";
 import { useSite } from "@/components/providers/SiteProvider";
 import { LOCALE_COOKIE, locales } from "@/i18n/config";
 import { waLink } from "@/lib/format";
@@ -27,6 +27,48 @@ export function LangSwitch({ className = "" }: { className?: string }) {
           </Link>
         </span>
       ))}
+    </div>
+  );
+}
+
+/**
+ * € / Ar switch. The choice goes into a cookie the server reads (and checks),
+ * then the page is rendered again with that market's prices. Hidden when
+ * prices are hidden and in the static demo (no server there).
+ */
+export function CurrencySwitch({ className = "" }: { className?: string }) {
+  const { t, data } = useSite();
+  const router = useRouter();
+  const [busy, startTransition] = useTransition();
+  if (!data.pricing.visible || process.env.NEXT_PUBLIC_DEMO === "1") return null;
+  const intl = data.site.currency;
+  const options = [
+    { code: intl, label: intl === "EUR" ? "€" : intl, title: intl === "EUR" ? "Euro" : intl, market: "intl" },
+    { code: "MGA", label: "Ar", title: "Ariary", market: "mg" },
+  ];
+  return (
+    <div className={`flex items-center gap-1 text-[13px] font-medium ${busy ? "opacity-60" : ""}`} role="group" aria-label={t.header.currency} data-currency={data.market.currency}>
+      {options.map((o, i) => {
+        const on = data.market.market === o.market;
+        return (
+          <span key={o.code} className="flex items-center">
+            {i > 0 && <span className="opacity-40 px-1">/</span>}
+            <button
+              type="button"
+              title={o.title}
+              aria-pressed={on}
+              className={`px-1 py-2 transition-opacity ${on ? "opacity-100" : "opacity-50 hover:opacity-100"} ${className}`}
+              onClick={() => {
+                if (on) return;
+                document.cookie = `vn-cur=${o.market === "mg" ? "MGA" : "EUR"};path=/;max-age=31536000;samesite=lax`;
+                startTransition(() => router.refresh());
+              }}
+            >
+              {o.label}
+            </button>
+          </span>
+        );
+      })}
     </div>
   );
 }

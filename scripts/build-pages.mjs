@@ -13,7 +13,9 @@ mkdirSync(".pages-stash", { recursive: true });
 for (const [a, b] of aside) renameSync(a, b);
 const slugPage = "src/app/(site)/[locale]/work/[slug]/page.tsx";
 const slugSrc = readFileSync(slugPage, "utf8");
-writeFileSync(slugPage, slugSrc.replace("export const dynamicParams = true;", "export const dynamicParams = false;"));
+writeFileSync(slugPage, slugSrc
+  .replace("export const dynamicParams = true;", "export const dynamicParams = false;")
+  .replace("// export { staticParams as generateStaticParams };", "export { staticParams as generateStaticParams };"));
 try {
   const env = { ...process.env, PAGES_EXPORT: "1" };
   env.DATABASE_URL = ""; // never read a local database into the public static files (.env.local would otherwise be loaded)

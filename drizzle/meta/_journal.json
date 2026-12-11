@@ -36,6 +36,13 @@
       "when": 1796982490372,
       "tag": "0004_brands",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796993587497,
+      "tag": "0005_market_pricing",
+      "breakpoints": true
     }
   ]
 }

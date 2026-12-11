@@ -2,6 +2,7 @@ import "server-only";
 import { SAMPLE_PROJECTS, sampleCategorySlug } from "@/content/samples";
 import { and, asc, eq } from "drizzle-orm";
 import { db, hasDb, schema as s } from "@/db";
+import { getPromotions, getVisitorPricing, quoteService, type Market, type PriceQuote } from "@/lib/pricing";
 import {
   catalog, suggestedFields, defaultAvailability, defaultBrandsDisplay, defaultPricing, defaultProfile, defaultSite, defaultSocials, defaultStats, defaultToolkit,
   type Availability, type BrandsDisplay, type PricingDisplay, type Profile, type SiteSettings, type Socials, type Stat, type ToolGroup,
@@ -46,20 +47,27 @@ export type SiteData = Awaited<ReturnType<typeof getSiteData>>;
 export type ServiceRow = typeof s.services.$inferSelect;
 export type SubRow = typeof s.serviceSubcategories.$inferSelect;
 export type CategoryRow = typeof s.serviceCategories.$inferSelect;
-export type CatalogView = (CategoryRow & { subs: (SubRow & { services: ServiceRow[] })[]; loose: ServiceRow[] })[];
+/**
+ * Public rows carry the visitor's price only: `price` is the final price in the
+ * visitor's currency (after any promotion), `priceMga` is always null, and
+ * `originalPrice` / `promo` describe a running promotion. The dashboard gets
+ * the stored rows unchanged.
+ */
+export type CatalogService = ServiceRow & { originalPrice?: number | null; promo?: PriceQuote["promo"] };
+export type CatalogView = (CategoryRow & { subs: (SubRow & { services: CatalogService[] })[]; loose: CatalogService[] })[];
 
 function fallbackCatalog(): CatalogView {
   let sid = 1, subId = 1;
   return catalog.map((c, ci) => {
     const catId = ci + 1;
     const mk = (it: [string, string], i: number, subcategoryId: number | null): ServiceRow => ({
-      id: sid++, categoryId: catId, subcategoryId, sort: i, nameEn: it[0], nameFr: it[1], ...suggestedFields(it[0]), active: true,
+      id: sid++, categoryId: catId, subcategoryId, sort: i, nameEn: it[0], nameFr: it[1], ...suggestedFields(it[0]), priceMga: null, active: true,
     });
     return {
-      id: catId, slug: c.slug, sort: ci, titleEn: c.en, titleFr: c.fr, summaryEn: c.sEn, summaryFr: c.sFr, active: true,
+      id: catId, slug: c.slug, sort: ci, titleEn: c.en, titleFr: c.fr, summaryEn: c.sEn, summaryFr: c.sFr, fromPrice: null, fromPriceMga: null, active: true,
       subs: c.subs.map((sub, i) => {
         const id = subId++;
-        return { id, categoryId: catId, sort: i, titleEn: sub.en, titleFr: sub.fr, descriptionEn: sub.dEn, descriptionFr: sub.dFr,
+        return { id, categoryId: catId, sort: i, titleEn: sub.en, titleFr: sub.fr, descriptionEn: sub.dEn, descriptionFr: sub.dFr, fromPrice: null, fromPriceMga: null,
           services: sub.items.map((it, j) => mk(it, j, id)) };
       }),
       loose: c.items.map((it, j) => mk(it, 100 + j, null)),
@@ -72,36 +80,59 @@ function fallbackCatalog(): CatalogView {
 const MONEY = /(?:[€$£]|\b(?:EUR|USD|GBP|CHF|CAD|MGA|Ar)\b)\s?\d|\d[\d\s.,\u202f\u00a0]*\s?(?:[€$£]|\b(?:EUR|USD|GBP|CHF|CAD|MGA|Ar)\b)/i;
 
 /** When prices are hidden, sentences that state an amount are left out of public descriptions. */
-export function dropPrices(text: string) {
-  if (!MONEY.test(text)) return text;
-  return text.split(/(?<=[.!?])\s+/).filter((sentence) => !MONEY.test(sentence)).join(" ").trim();
+export function dropPrices(text: string, re: RegExp = MONEY) {
+  if (!re.test(text)) return text;
+  return text.split(/(?<=[.!?])\s+/).filter((sentence) => !re.test(sentence)).join(" ").trim();
 }
+/** Amounts in another market's currency: a Madagascar visitor never sees euro amounts in texts, and the reverse. */
+const OTHER_MONEY: Record<Market, RegExp> = {
+  mg: /(?:[€$£]|\b(?:EUR|USD|GBP|CHF|CAD)\b)\s?\d|\d[\d\s.,\u202f\u00a0]*\s?(?:[€$£]|\b(?:EUR|USD|GBP|CHF|CAD)\b)/i,
+  intl: /\b(?:MGA|Ar)\b\s?\d|\d[\d\s.,\u202f\u00a0]*\s?\b(?:MGA|Ar)\b/,
+};
 
 /**
  * Service catalogue. The public version (default) leaves out inactive services
- * and, when prices are hidden in the dashboard, every price: they never reach
- * the page, its source or any public response. The dashboard asks for
- * includeInactive and always gets the real prices.
+ * and gives each service the price of the visitor's market (Madagascar = MGA,
+ * elsewhere = site currency), with promotions applied here on the server.
+ * When prices are hidden in the dashboard, no price of any market reaches the
+ * page, its source or any public response. The dashboard asks for
+ * includeInactive and always gets the stored rows.
  */
-export async function getCatalog(opts: { includeInactive?: boolean } = {}): Promise<CatalogView> {
+export async function getCatalog(opts: { includeInactive?: boolean; market?: Market } = {}): Promise<CatalogView> {
   if (!hasDb()) return fallbackCatalog();
   const d = db();
-  const hidePrices = !opts.includeInactive && !(await getSetting("pricing")).visible;
-  const [cats, subs, rawSvcs] = await Promise.all([
+  const admin = !!opts.includeInactive;
+  const [cats, subs, rawSvcs, pricing, promos, market] = await Promise.all([
     d.select().from(s.serviceCategories).orderBy(asc(s.serviceCategories.sort), asc(s.serviceCategories.id)),
     d.select().from(s.serviceSubcategories).orderBy(asc(s.serviceSubcategories.sort), asc(s.serviceSubcategories.id)),
     d.select().from(s.services).orderBy(asc(s.services.sort), asc(s.services.id)),
+    admin ? null : getSetting("pricing"),
+    admin ? [] : getPromotions(),
+    admin ? null : opts.market ?? getSetting("site").then((site) => getVisitorPricing(site.currency)).then((v) => v.market),
   ]);
-  const svcs: ServiceRow[] = hidePrices
-    ? rawSvcs.map((v) => ({ ...v, price: null, priceMode: "quote" as const, descriptionEn: dropPrices(v.descriptionEn), descriptionFr: dropPrices(v.descriptionFr) }))
-    : rawSvcs;
-  const ok = (x: { active: boolean }) => opts.includeInactive || x.active;
+  const hidePrices = !admin && !pricing!.visible;
+  const now = new Date();
+  const svcs: CatalogService[] = admin
+    ? rawSvcs
+    : rawSvcs.map((v) => {
+        if (hidePrices)
+          return { ...v, price: null, priceMga: null, priceMode: "quote" as const, originalPrice: null, promo: null,
+            descriptionEn: dropPrices(v.descriptionEn), descriptionFr: dropPrices(v.descriptionFr) };
+        const q = quoteService(v, market!, promos, now);
+        const re = OTHER_MONEY[market!];
+        return { ...v, price: q.price, priceMga: null, priceMode: q.priceMode, originalPrice: q.originalPrice, promo: q.promo,
+          descriptionEn: dropPrices(v.descriptionEn, re), descriptionFr: dropPrices(v.descriptionFr, re) };
+      });
+  const ok = (x: { active: boolean }) => admin || x.active;
+  const from = (x: { fromPrice: number | null; fromPriceMga: number | null }) =>
+    admin ? {} : { fromPrice: hidePrices ? null : market === "mg" ? x.fromPriceMga : x.fromPrice, fromPriceMga: null };
+  const textRe = admin ? null : hidePrices ? MONEY : OTHER_MONEY[market!];
   const clean = <T extends Record<string, unknown>>(row: T, keys: (keyof T)[]) =>
-    hidePrices ? { ...row, ...Object.fromEntries(keys.map((k) => [k, dropPrices(String(row[k] ?? ""))])) } : row;
+    textRe ? { ...row, ...Object.fromEntries(keys.map((k) => [k, dropPrices(String(row[k] ?? ""), textRe)])) } : row;
   return cats.filter(ok).map((c) => ({
-    ...clean(c, ["summaryEn", "summaryFr"]),
+    ...clean(c, ["summaryEn", "summaryFr"]), ...from(c),
     subs: subs.filter((x) => x.categoryId === c.id).map((sub) => ({
-      ...clean(sub, ["descriptionEn", "descriptionFr"]), services: svcs.filter((v) => v.subcategoryId === sub.id && ok(v)),
+      ...clean(sub, ["descriptionEn", "descriptionFr"]), ...from(sub), services: svcs.filter((v) => v.subcategoryId === sub.id && ok(v)),
     })),
     loose: svcs.filter((v) => v.categoryId === c.id && v.subcategoryId === null && ok(v)),
   }));

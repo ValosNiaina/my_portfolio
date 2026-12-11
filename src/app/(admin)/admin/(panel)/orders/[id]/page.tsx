@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { requireAdminPage } from "@/lib/auth";
 import { db, schema as s } from "@/db";
-import { getSetting } from "@/lib/data";
 import { formatMoney, waLink } from "@/lib/format";
 import { Card, PageHead } from "@/components/admin/ui";
 import { OrderControls } from "./OrderControls";
@@ -22,8 +21,7 @@ export default async function OrderDetail({ params }: PageProps<"/admin/orders/[
   if (!Number.isInteger(id)) notFound();
   const o = await db().query.orders.findFirst({ where: eq(s.orders.id, id) });
   if (!o) notFound();
-  const site = await getSetting("site");
-  const money = (n: number) => formatMoney(n, site.currency, lang);
+  const money = (n: number) => formatMoney(n, o.currency, lang); // the currency the client saw when ordering
   const wa = o.phone ? waLink(o.phone) : "";
   const history = o.visitorId ? await historyFor(o.visitorId) : null;
   const sum = history ? summarize(history.views, history.events) : null;
@@ -48,9 +46,13 @@ export default async function OrderDetail({ params }: PageProps<"/admin/orders/[
             <dl>
               {row("Category", o.categoryTitle)}
               {o.items.length > 0 && row("Services", (
-                <ul>{o.items.map((i) => <li key={i.id}>{lang === "fr" ? i.nameFr || i.nameEn : i.nameEn} <span className="text-[var(--muted)]">· {i.price != null && i.priceMode !== "quote" ? `${i.priceMode === "from" ? t("from") + " " : ""}${money(i.price)}` : t("on quote")}</span></li>)}</ul>
+                <ul>{o.items.map((i) => <li key={i.id}>{lang === "fr" ? i.nameFr || i.nameEn : i.nameEn} <span className="text-[var(--muted)]">· {i.price != null && i.priceMode !== "quote" ? `${i.priceMode === "from" ? t("from") + " " : ""}${money(i.price)}` : t("on quote")}</span>
+                  {i.promotionId != null && i.originalPrice != null && (
+                    <span className="text-[13px] text-[var(--muted)]"> · <del>{money(i.originalPrice)}</del> −{i.discountPct}% · {i.promotionName}</span>
+                  )}</li>)}</ul>
               ))}
               {o.total != null && row("Estimated total", money(o.total))}
+              {row("Prices shown", o.pricesShown ? `${t(o.market === "mg" ? "Madagascar" : "International")} (${o.currency === "MGA" ? "Ar" : o.currency})` : t("Hidden (quote request)"))}
               {row("Description", o.description)}
               {row("Specifications", o.specifications)}
               {row("Deadline", o.deadline)}

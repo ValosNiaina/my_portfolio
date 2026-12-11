@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { useHref, useSite } from "@/components/providers/SiteProvider";
 import { ease, easeOut } from "@/lib/motion";
 import { Roll, RollLink } from "@/components/ui/RollLink";
-import { LangSwitch, SocialIcons, ThemeToggle } from "./Controls";
+import { CurrencySwitch, LangSwitch, SocialIcons, ThemeToggle } from "./Controls";
 import { MusicToggle } from "./MusicToggle";
 
 export function Header() {
@@ -53,6 +53,8 @@ export function Header() {
             ))}
           </nav>
           <div className="hidden lg:flex items-center gap-3">
+            <CurrencySwitch />
+            <span className="h-4 w-px bg-white/30" aria-hidden />
             <LangSwitch />
             <MusicToggle />
             <ThemeToggle />
@@ -89,7 +91,10 @@ export function Header() {
             </ul>
             <div className="flex flex-wrap items-center justify-between gap-4">
               <SocialIcons className="-ml-2" />
-              <LangSwitch />
+              <div className="flex items-center gap-4">
+                <CurrencySwitch />
+                <LangSwitch />
+              </div>
             </div>
           </motion.div>
         )}

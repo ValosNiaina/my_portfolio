@@ -3,14 +3,15 @@ import { AnimatePresence, motion } from "framer-motion";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { CatalogView, ServiceRow } from "@/lib/data";
+import type { CatalogService, CatalogView } from "@/lib/data";
 import { pick } from "@/i18n/config";
 import { useHref, useSite } from "@/components/providers/SiteProvider";
 import { orderSchema, fieldErrors } from "@/lib/orderSchema";
 import { errText, isDemo, submitJson } from "@/lib/submit";
 import { visitorId } from "@/lib/consent";
 import { trackInterest } from "@/components/layout/Analytics";
-import { formatMoney, priceLabel, waLink } from "@/lib/format";
+import { formatMoney, waLink } from "@/lib/format";
+import { Price, isQuote } from "@/components/ui/Price";
 import { ease, easeOut } from "@/lib/motion";
 
 type Form = {
@@ -37,7 +38,7 @@ export function OrderWizard({ catalog }: { catalog: CatalogView }) {
   const top = useRef<HTMLDivElement>(null);
 
   const services = useMemo(() => {
-    const m = new Map<number, ServiceRow & { categoryId: number }>();
+    const m = new Map<number, CatalogService>();
     catalog.forEach((c) => [...c.subs.flatMap((s) => s.services), ...c.loose].forEach((s) => m.set(s.id, s)));
     return m;
   }, [catalog]);
@@ -56,9 +57,11 @@ export function OrderWizard({ catalog }: { catalog: CatalogView }) {
   }, [params, services, catalog]);
 
   const cat = catalog.find((c) => c.id === f.categoryId) ?? null;
-  const picked = f.serviceIds.map((id) => services.get(id)).filter(Boolean) as ServiceRow[];
-  const priced = picked.filter((s) => s.price != null && s.priceMode !== "quote");
+  const picked = f.serviceIds.map((id) => services.get(id)).filter(Boolean) as CatalogService[];
+  // prices come from the server for this visitor's market; the server computes them again when the order is sent
+  const priced = picked.filter((s) => !isQuote(s));
   const total = priced.reduce((n, s) => n + (s.price ?? 0), 0);
+  const totalBefore = priced.reduce((n, s) => n + (s.originalPrice ?? s.price ?? 0), 0);
   const anyQuote = picked.some((s) => s.price == null || s.priceMode === "quote" || s.priceMode === "from");
 
   const set = <K extends keyof Form>(k: K, v: Form[K]) => {
@@ -194,7 +197,7 @@ export function OrderWizard({ catalog }: { catalog: CatalogView }) {
                                     />
                                     <span className="flex-1">
                                       <span className="block">{pick(locale, s.nameEn, s.nameFr)}</span>
-                                      <span className="label">{priceLabel(s, data.site.currency, locale, t.services)}</span>
+                                      <span className="label block"><Price s={s} size="sm" showEnd={false} className="!items-start [&_*]:!justify-start" /></span>
                                     </span>
                                   </label>
                                 </li>
@@ -318,7 +321,7 @@ export function OrderWizard({ catalog }: { catalog: CatalogView }) {
                 {picked.map((s) => (
                   <li key={s.id} className="flex justify-between gap-4 py-2 rule first:border-0">
                     <span>{pick(locale, s.nameEn, s.nameFr)}</span>
-                    <span className="label whitespace-nowrap pt-0.5">{priceLabel(s, data.site.currency, locale, t.services)}</span>
+                    <span className="label pt-0.5 text-right"><Price s={s} size="sm" className="!items-end" /></span>
                   </li>
                 ))}
               </ul>
@@ -326,7 +329,10 @@ export function OrderWizard({ catalog }: { catalog: CatalogView }) {
             {priced.length > 0 && (
               <div className="rule pt-4 flex justify-between items-baseline">
                 <span className="label">{o.total}</span>
-                <span className="text-[24px] font-semibold tabular-nums">{formatMoney(total, data.site.currency, locale)}</span>
+                <span className="text-right">
+                  {totalBefore > total && <del className="block text-[14px] text-[var(--muted)] tabular-nums" data-total-before>{formatMoney(totalBefore, data.market.currency, locale)}</del>}
+                  <span className="text-[24px] font-semibold tabular-nums" data-total>{formatMoney(total, data.market.currency, locale)}</span>
+                </span>
               </div>
             )}
             {picked.length > 0 && anyQuote && <p className="label mt-4">{o.quoteNote}</p>}

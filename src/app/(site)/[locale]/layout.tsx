@@ -6,6 +6,7 @@ import "../../globals.css";
 import { isLocale, locales, type Locale } from "@/i18n/config";
 import { getDict } from "@/i18n/dictionaries";
 import { getSiteData } from "@/lib/data";
+import { getVisitorPricing } from "@/lib/pricing";
 import { SiteProvider } from "@/components/providers/SiteProvider";
 import { Preloader } from "@/components/layout/Preloader";
 import { Header } from "@/components/layout/Header";
@@ -15,7 +16,6 @@ import { Tuner } from "@/components/work/Tuner";
 import { Analytics } from "@/components/layout/Analytics";
 import { ConsentBanner } from "@/components/layout/ConsentBanner";
 
-export const revalidate = 3600; // also refreshed instantly from the dashboard
 export const generateStaticParams = () => locales.map((locale) => ({ locale }));
 
 export async function generateMetadata({ params }: LayoutProps<"/[locale]">): Promise<Metadata> {
@@ -41,6 +41,8 @@ export default async function SiteLayout({ children, params }: LayoutProps<"/[lo
   if (!isLocale(raw)) notFound();
   const locale = raw as Locale;
   const { profile, socials, availability, site, pricing } = await getSiteData();
+  const v = await getVisitorPricing(site.currency);
+  const market = { market: v.market, currency: v.currency, source: v.source }; // the country itself is not sent to the browser
   const t = getDict(locale);
   return (
     <html lang={locale} data-theme={site.defaultTheme} suppressHydrationWarning>
@@ -48,7 +50,7 @@ export default async function SiteLayout({ children, params }: LayoutProps<"/[lo
         <script dangerouslySetInnerHTML={{ __html: themeScript(site.defaultTheme) }} />
       </head>
       <body className="noise">
-        <SiteProvider value={{ locale, t, data: { profile, socials, availability, site, pricing } }}>
+        <SiteProvider value={{ locale, t, data: { profile, socials, availability, site, pricing, market } }}>
           <SmoothScroll />
           <Tuner />
           <Preloader />

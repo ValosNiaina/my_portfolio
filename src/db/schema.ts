@@ -46,6 +46,9 @@ export const serviceCategories = pgTable("service_categories", {
   summaryEn: text("summary_en").notNull().default(""),
   summaryFr: text("summary_fr").notNull().default(""),
   active: boolean("active").notNull().default(true),
+  /** Optional "starting at" price shown for the whole category (international / Madagascar). null = lowest service price. */
+  fromPrice: integer("from_price"),
+  fromPriceMga: integer("from_price_mga"),
 });
 
 export const serviceSubcategories = pgTable("service_subcategories", {
@@ -56,6 +59,9 @@ export const serviceSubcategories = pgTable("service_subcategories", {
   titleFr: text("title_fr").notNull(),
   descriptionEn: text("description_en").notNull().default(""),
   descriptionFr: text("description_fr").notNull().default(""),
+  /** Optional "starting at" price shown next to the subcategory (international / Madagascar). */
+  fromPrice: integer("from_price"),
+  fromPriceMga: integer("from_price_mga"),
 });
 
 export const services = pgTable("services", {
@@ -69,6 +75,8 @@ export const services = pgTable("services", {
   descriptionFr: text("description_fr").notNull().default(""),
   /** Whole currency units. null = no price set yet → shown as "request a quote". */
   price: integer("price"),
+  /** Madagascar price in Ariary, set independently (never converted). null = on quote in Madagascar. */
+  priceMga: integer("price_mga"),
   priceMode: priceMode("price_mode").notNull().default("quote"),
   deliveryEn: text("delivery_en").notNull().default(""),
   deliveryFr: text("delivery_fr").notNull().default(""),
@@ -163,7 +171,15 @@ export const brands = pgTable("brands", {
 
 export const orderStatus = pgEnum("order_status", ["new", "in_progress", "completed", "cancelled"]);
 
-export type OrderLine = { id: number; nameEn: string; nameFr: string; price: number | null; priceMode: string };
+/**
+ * One ordered service, frozen at submission time. price = what the visitor was
+ * charged (after any promotion), in the order's currency; originalPrice and
+ * the promotion fields record the discount that applied.
+ */
+export type OrderLine = {
+  id: number; nameEn: string; nameFr: string; price: number | null; priceMode: string;
+  currency?: string; originalPrice?: number | null; discountPct?: number | null; promotionId?: number | null; promotionName?: string | null;
+};
 
 export const orders = pgTable("orders", {
   id: serial("id").primaryKey(),
@@ -182,6 +198,10 @@ export const orders = pgTable("orders", {
   deadline: date("deadline"),
   budget: text("budget").notNull().default(""),
   total: integer("total"),
+  /** Currency and market the visitor saw when ordering (EUR/intl or MGA/mg), and whether prices were shown. */
+  currency: text("currency").notNull().default("EUR"),
+  market: text("market").notNull().default("intl"),
+  pricesShown: boolean("prices_shown").notNull().default(true),
   emailSent: boolean("email_sent").notNull().default(false),
   /** Sales pipeline: new | contacted | in_discussion | converted | not_interested */
   leadStatus: text("lead_status").notNull().default("new"),
@@ -270,3 +290,33 @@ export const reactionEvents = pgTable("reaction_events", {
   index("reaction_events_target_ts_idx").on(t.target, t.ts),
   index("reaction_events_ip_ts_idx").on(t.ipHash, t.ts),
 ]);
+
+/* ── Promotions ───────────────────────────────────────── */
+
+/**
+ * A percentage discount over a period. state: draft (not live), on (live
+ * between startsAt and endsAt), off (disabled). Scheduled / active / expired
+ * are worked out from the dates at request time, so nothing has to run when a
+ * promotion starts or ends.
+ */
+export const promotions = pgTable("promotions", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  descriptionEn: text("description_en").notNull().default(""),
+  descriptionFr: text("description_fr").notNull().default(""),
+  discountPct: integer("discount_pct").notNull(),
+  startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+  endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
+  /** all | mg | intl */
+  market: text("market").notNull().default("all"),
+  allServices: boolean("all_services").notNull().default(false),
+  serviceIds: jsonb("service_ids").$type<number[]>().notNull().default([]),
+  subcategoryIds: jsonb("subcategory_ids").$type<number[]>().notNull().default([]),
+  /** draft | on | off */
+  state: text("state").notNull().default("draft"),
+  /** higher wins when two live promotions cover the same service and market */
+  priority: integer("priority").notNull().default(0),
+  showEndDate: boolean("show_end_date").notNull().default(true),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+});

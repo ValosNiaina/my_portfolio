@@ -8,11 +8,14 @@ import { adminAction, userError } from "./action";
 const done = () => { refreshPublicSite(); refreshAdmin(); };
 const req = (n = 160) => z.string().trim().min(1, "Required.").max(n);
 const opt = (n = 2000) => z.string().trim().max(n);
+/** Whole amount in its own currency (EUR or Ariary); empty = not set. The two are never converted into each other. */
+const money = z.number().int().min(0).max(1_000_000_000).nullable();
 
 export const saveCategory = adminAction(z.object({
   id: z.number().int().nullable(),
   slug: z.string().trim().regex(/^[a-z0-9-]{2,40}$/, "Lowercase letters, numbers and dashes."),
   titleEn: req(), titleFr: req(), summaryEn: opt(), summaryFr: opt(), active: z.boolean(),
+  fromPrice: money.optional(), fromPriceMga: money.optional(),
 }), async ({ id, ...v }) => {
   const d = db();
   const clash = await d.query.serviceCategories.findFirst({ where: eq(s.serviceCategories.slug, v.slug) });
@@ -33,6 +36,7 @@ export const deleteCategory = adminAction(z.object({ id: z.number().int() }), as
 export const saveSubcategory = adminAction(z.object({
   id: z.number().int().nullable(), categoryId: z.number().int(),
   titleEn: req(), titleFr: req(), descriptionEn: opt(400), descriptionFr: opt(400),
+  fromPrice: money.optional(), fromPriceMga: money.optional(),
 }), async ({ id, ...v }) => {
   const d = db();
   if (id) await d.update(s.serviceSubcategories).set(v).where(eq(s.serviceSubcategories.id, id));
@@ -55,10 +59,11 @@ export const deleteSubcategory = adminAction(z.object({ id: z.number().int() }),
 const serviceInput = z.object({
   id: z.number().int().nullable(), categoryId: z.number().int(), subcategoryId: z.number().int().nullable(),
   nameEn: req(), nameFr: req(), descriptionEn: opt(600), descriptionFr: opt(600),
-  price: z.number().int().min(0).max(100_000_000).nullable(),
+  price: money,
+  priceMga: money,
   priceMode: z.enum(["fixed", "from", "quote"]),
   deliveryEn: opt(60), deliveryFr: opt(60), active: z.boolean(),
-}).refine((v) => v.priceMode === "quote" || v.price != null, { path: ["price"], message: "Enter a price, or choose “On quote”." });
+}).refine((v) => v.priceMode === "quote" || v.price != null || v.priceMga != null, { path: ["price"], message: "Enter at least one price, or choose “On quote”." });
 
 export const saveService = adminAction(serviceInput, async ({ id, ...v }) => {
   const d = db();
@@ -66,7 +71,8 @@ export const saveService = adminAction(serviceInput, async ({ id, ...v }) => {
     const sub = await d.query.serviceSubcategories.findFirst({ where: eq(s.serviceSubcategories.id, v.subcategoryId) });
     if (!sub || sub.categoryId !== v.categoryId) throw userError("Subcategory doesn't belong to this category.");
   }
-  const values = { ...v, price: v.priceMode === "quote" ? null : v.price };
+  // both prices are kept as entered, also in "On quote" mode (switching back restores them)
+  const values = v;
   if (id) await d.update(s.services).set(values).where(eq(s.services.id, id));
   else {
     const [{ m }] = await d.select({ m: max(s.services.sort) }).from(s.services).where(eq(s.services.categoryId, v.categoryId));

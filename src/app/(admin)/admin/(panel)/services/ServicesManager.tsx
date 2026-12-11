@@ -7,12 +7,58 @@ import {
 import { Badge, Bilingual, Button, Card, Field, Input, Select, Toggle, useAction, useConfirm, useLang, useT } from "@/components/admin/ui";
 import type { T } from "@/lib/admin/i18n";
 import { formatMoney } from "@/lib/format";
+import { quoteService, type Market, type PromotionRow } from "@/lib/pricing-core";
 
 type Cat = CatalogView[number];
 type SvcDraft = Omit<ServiceRow, "id" | "sort"> & { id: number | null };
 
-const priceText = (s: { price: number | null; priceMode: string }, cur: string, t: T, ln: "en" | "fr") =>
-  s.price == null || s.priceMode === "quote" ? t("On quote") : `${s.priceMode === "from" ? t("from") + " " : ""}${formatMoney(s.price, cur, ln)}`;
+const amount = (n: number | null, mode: string, cur: string, t: T, ln: "en" | "fr") =>
+  n == null || mode === "quote" ? null : `${mode === "from" ? t("from") + " " : ""}${formatMoney(n, cur, ln)}`;
+
+/** Both market prices of a service, with the promotion running now (if any) and the resulting price. */
+function PriceCell({ s, cur, promos }: { s: ServiceRow; cur: string; promos: PromotionRow[] }) {
+  const t = useT();
+  const ln = useLang();
+  if (s.priceMode === "quote") return <span className="text-[14px] text-[var(--muted)]">{t("On quote")}</span>;
+  const one = (market: Market, currency: string, label: string) => {
+    const base = market === "mg" ? s.priceMga : s.price;
+    const q = quoteService(s, market, promos);
+    return (
+      <span className="whitespace-nowrap" data-market={market}>
+        <span className="text-[11px] uppercase tracking-wide text-[var(--muted)] mr-1">{label}</span>
+        {base == null ? <span className="text-[var(--muted)]">{t("On quote")}</span> : q.promo ? (
+          <>
+            <del className="text-[var(--muted)]">{amount(base, s.priceMode, currency, t, ln)}</del>{" "}
+            <span className="font-medium">{amount(q.price, s.priceMode, currency, t, ln)}</span>{" "}
+            <Badge tone="ok">−{q.promo.pct}% · {q.promo.name}</Badge>
+          </>
+        ) : <span className="font-medium">{amount(base, s.priceMode, currency, t, ln)}</span>}
+      </span>
+    );
+  };
+  return (
+    <span className="flex flex-col items-end gap-0.5 text-[14px] tabular-nums">
+      {one("intl", cur, "INT")}
+      {one("mg", "MGA", "MG")}
+    </span>
+  );
+}
+
+/** Optional "from" price per market for a category or subcategory (shown instead of the cheapest service). */
+function FromPrices({ v, set, currency }: { v: { fromPrice: number | null; fromPriceMga: number | null }; set: (x: { fromPrice: number | null; fromPriceMga: number | null }) => void; currency: string }) {
+  const t = useT();
+  const num = (x: string) => (x === "" ? null : Math.max(0, Math.round(Number(x))));
+  return (
+    <div className="grid gap-4 sm:grid-cols-2">
+      <Field label={`${t("“From” price, international")} (${currency})`} hint="Optional. Empty = cheapest service is shown.">
+        <Input type="number" min={0} inputMode="numeric" value={v.fromPrice ?? ""} onChange={(e) => set({ ...v, fromPrice: num(e.target.value) })} />
+      </Field>
+      <Field label={`${t("“From” price, Madagascar")} (Ar)`} hint="Optional. Empty = cheapest service is shown.">
+        <Input type="number" min={0} inputMode="numeric" value={v.fromPriceMga ?? ""} onChange={(e) => set({ ...v, fromPriceMga: num(e.target.value) })} />
+      </Field>
+    </div>
+  );
+}
 
 function Arrows({ onUp, onDown, up, down }: { onUp: () => void; onDown: () => void; up: boolean; down: boolean }) {
   const t = useT();
@@ -35,7 +81,7 @@ function ServiceEditor({ draft, subs, onClose, currency }: { draft: SvcDraft; su
         onEn={(x) => setV({ ...v, nameEn: x })} onFr={(x) => setV({ ...v, nameFr: x })} />
       <Bilingual label="Description" multiline rows={2} en={v.descriptionEn} fr={v.descriptionFr}
         onEn={(x) => setV({ ...v, descriptionEn: x })} onFr={(x) => setV({ ...v, descriptionFr: x })} />
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Price display">
           <Select value={v.priceMode} onChange={(e) => setV({ ...v, priceMode: e.target.value as SvcDraft["priceMode"] })}>
             <option value="quote">{t("On quote (no price shown)")}</option>
@@ -43,15 +89,21 @@ function ServiceEditor({ draft, subs, onClose, currency }: { draft: SvcDraft; su
             <option value="from">{t("Starting at (“from …”)")}</option>
           </Select>
         </Field>
-        <Field label={`${t("Price")} (${currency})`} error={fields.price} hint={v.priceMode === "quote" ? "Not used for “On quote”." : "Whole amount, no decimals."}>
-          <Input type="number" min={0} inputMode="numeric" disabled={v.priceMode === "quote"} value={v.price ?? ""}
-            onChange={(e) => setV({ ...v, price: e.target.value === "" ? null : Math.max(0, Math.round(Number(e.target.value))) })} aria-invalid={!!fields.price} />
-        </Field>
         <Field label="Subcategory">
           <Select value={v.subcategoryId ?? ""} onChange={(e) => setV({ ...v, subcategoryId: e.target.value ? Number(e.target.value) : null })}>
             <option value="">— {t("None")} —</option>
             {subs.map((s) => <option key={s.id} value={s.id}>{ln === "fr" ? s.titleFr || s.titleEn : s.titleEn}</option>)}
           </Select>
+        </Field>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label={`${t("International price")} (${currency})`} error={fields.price} hint={v.priceMode === "quote" ? "Kept, but not shown while “On quote” is chosen." : "Visitors outside Madagascar. Whole amount. Empty = on quote."}>
+          <Input type="number" min={0} inputMode="numeric" value={v.price ?? ""} data-field="price"
+            onChange={(e) => setV({ ...v, price: e.target.value === "" ? null : Math.max(0, Math.round(Number(e.target.value))) })} aria-invalid={!!fields.price} />
+        </Field>
+        <Field label={`${t("Madagascar price")} (Ar)`} error={fields.priceMga} hint={v.priceMode === "quote" ? "Kept, but not shown while “On quote” is chosen." : "Visitors in Madagascar. Whole amount in Ariary, not converted. Empty = on quote."}>
+          <Input type="number" min={0} inputMode="numeric" value={v.priceMga ?? ""} data-field="priceMga"
+            onChange={(e) => setV({ ...v, priceMga: e.target.value === "" ? null : Math.max(0, Math.round(Number(e.target.value))) })} aria-invalid={!!fields.priceMga} />
         </Field>
       </div>
       <Bilingual label="Delivery time" en={v.deliveryEn} fr={v.deliveryFr} hint="Optional, e.g. “5 days” / “5 jours”."
@@ -65,14 +117,13 @@ function ServiceEditor({ draft, subs, onClose, currency }: { draft: SvcDraft; su
   );
 }
 
-function ServiceList({ list, cat, sub, currency }: { list: ServiceRow[]; cat: Cat; sub: SubRow | null; currency: string }) {
+function ServiceList({ list, cat, sub, currency, promos }: { list: ServiceRow[]; cat: Cat; sub: SubRow | null; currency: string; promos: PromotionRow[] }) {
   const [editing, setEditing] = useState<number | "new" | null>(null);
   const { run, pending } = useAction();
   const confirm = useConfirm();
   const t = useT();
-  const ln = useLang();
   const blank: SvcDraft = { id: null, categoryId: cat.id, subcategoryId: sub?.id ?? null, nameEn: "", nameFr: "", descriptionEn: "", descriptionFr: "",
-    price: null, priceMode: "quote", deliveryEn: "", deliveryFr: "", active: true };
+    price: null, priceMga: null, priceMode: "quote", deliveryEn: "", deliveryFr: "", active: true };
   const move = (i: number, d: number) => {
     const ids = list.map((s) => s.id);
     [ids[i], ids[i + d]] = [ids[i + d], ids[i]];
@@ -90,7 +141,7 @@ function ServiceList({ list, cat, sub, currency }: { list: ServiceRow[]; cat: Ca
               <span className="flex-1 min-w-[160px]">
                 {s.nameEn}<span className="text-[var(--muted)] text-[13px]"> · {s.nameFr}</span>
               </span>
-              <span className={`text-[14px] tabular-nums ${s.price == null || s.priceMode === "quote" ? "text-[var(--muted)]" : "font-medium"}`}>{priceText(s, currency, t, ln)}</span>
+              <PriceCell s={s} cur={currency} promos={promos} />
               {!s.active && <Badge>Inactive</Badge>}
               <Button variant="ghost" className="!h-8" onClick={() => setEditing(s.id)}>Edit</Button>
               <Button variant="ghost" className="!h-8" disabled={pending} onClick={async () => {
@@ -109,7 +160,7 @@ function ServiceList({ list, cat, sub, currency }: { list: ServiceRow[]; cat: Ca
   );
 }
 
-function SubBlock({ sub, cat, currency, index, total, onMove }: { sub: Cat["subs"][number]; cat: Cat; currency: string; index: number; total: number; onMove: (d: number) => void }) {
+function SubBlock({ sub, cat, currency, promos, index, total, onMove }: { sub: Cat["subs"][number]; cat: Cat; currency: string; promos: PromotionRow[]; index: number; total: number; onMove: (d: number) => void }) {
   const [edit, setEdit] = useState(false);
   const [v, setV] = useState(sub);
   const { run, pending, fields } = useAction();
@@ -134,15 +185,16 @@ function SubBlock({ sub, cat, currency, index, total, onMove }: { sub: Cat["subs
         <div className="grid gap-4 mb-4 rounded-lg bg-[var(--bg)] p-4">
           <Bilingual label="Title" en={v.titleEn} fr={v.titleFr} errorEn={fields.titleEn} errorFr={fields.titleFr} onEn={(x) => setV({ ...v, titleEn: x })} onFr={(x) => setV({ ...v, titleFr: x })} />
           <Bilingual label="Description" multiline rows={2} en={v.descriptionEn} fr={v.descriptionFr} onEn={(x) => setV({ ...v, descriptionEn: x })} onFr={(x) => setV({ ...v, descriptionFr: x })} />
-          <div><Button disabled={pending} onClick={() => run(() => saveSubcategory({ id: v.id, categoryId: cat.id, titleEn: v.titleEn, titleFr: v.titleFr, descriptionEn: v.descriptionEn, descriptionFr: v.descriptionFr }), "Subcategory saved.", () => setEdit(false))}>Save subcategory</Button></div>
+          <FromPrices v={v} set={(x) => setV({ ...v, ...x })} currency={currency} />
+          <div><Button disabled={pending} onClick={() => run(() => saveSubcategory({ id: v.id, categoryId: cat.id, titleEn: v.titleEn, titleFr: v.titleFr, descriptionEn: v.descriptionEn, descriptionFr: v.descriptionFr, fromPrice: v.fromPrice, fromPriceMga: v.fromPriceMga }), "Subcategory saved.", () => setEdit(false))}>Save subcategory</Button></div>
         </div>
       )}
-      <ServiceList list={sub.services} cat={cat} sub={sub} currency={currency} />
+      <ServiceList list={sub.services} cat={cat} sub={sub} currency={currency} promos={promos} />
     </div>
   );
 }
 
-function CategoryCard({ cat, currency, index, total, onMove }: { cat: Cat; currency: string; index: number; total: number; onMove: (d: number) => void }) {
+function CategoryCard({ cat, currency, promos, index, total, onMove }: { cat: Cat; currency: string; promos: PromotionRow[]; index: number; total: number; onMove: (d: number) => void }) {
   const [open, setOpen] = useState(index === 0);
   const [edit, setEdit] = useState(false);
   const [v, setV] = useState(cat);
@@ -185,8 +237,9 @@ function CategoryCard({ cat, currency, index, total, onMove }: { cat: Cat; curre
                 <Field label="Slug (used in links)" error={fields.slug}><Input value={v.slug} onChange={(e) => setV({ ...v, slug: e.target.value })} /></Field>
                 <Toggle checked={v.active} onChange={(x) => setV({ ...v, active: x })} label="Visible on the website" />
               </div>
+              <FromPrices v={v} set={(x) => setV({ ...v, ...x })} currency={currency} />
               <div className="flex flex-wrap gap-2">
-                <Button disabled={pending} onClick={() => run(() => saveCategory({ id: v.id, slug: v.slug, titleEn: v.titleEn, titleFr: v.titleFr, summaryEn: v.summaryEn, summaryFr: v.summaryFr, active: v.active }), "Category saved.", () => setEdit(false))}>Save category</Button>
+                <Button disabled={pending} onClick={() => run(() => saveCategory({ id: v.id, slug: v.slug, titleEn: v.titleEn, titleFr: v.titleFr, summaryEn: v.summaryEn, summaryFr: v.summaryFr, active: v.active, fromPrice: v.fromPrice, fromPriceMga: v.fromPriceMga }), "Category saved.", () => setEdit(false))}>Save category</Button>
                 <Button variant="danger" disabled={pending} onClick={async () => {
                   if (await confirm(t("Delete the category “{name}” with all its subcategories and {n} services? Projects in this category will become uncategorised.", { name: cat.titleEn, n: count }))) run(() => deleteCategory({ id: cat.id }), "Category deleted.");
                 }}>Delete category</Button>
@@ -194,11 +247,11 @@ function CategoryCard({ cat, currency, index, total, onMove }: { cat: Cat; curre
             </div>
           )}
           {cat.subs.map((s, i) => (
-            <SubBlock key={s.id} sub={s} cat={cat} currency={currency} index={i} total={cat.subs.length} onMove={(d) => moveSub(i, d)} />
+            <SubBlock key={s.id} sub={s} cat={cat} currency={currency} promos={promos} index={i} total={cat.subs.length} onMove={(d) => moveSub(i, d)} />
           ))}
           <div className="rounded-lg border border-dashed border-[var(--line)] p-4">
             <p className="text-[13px] text-[var(--muted)] mb-2">{cat.subs.length ? t("Services without a subcategory") : t("Services")}</p>
-            <ServiceList list={cat.loose} cat={cat} sub={null} currency={currency} />
+            <ServiceList list={cat.loose} cat={cat} sub={null} currency={currency} promos={promos} />
           </div>
           {newSub ? (
             <div className="grid gap-4 rounded-lg bg-[var(--bg)] p-4">
@@ -220,7 +273,7 @@ function CategoryCard({ cat, currency, index, total, onMove }: { cat: Cat; curre
   );
 }
 
-export function ServicesManager({ catalog, currency }: { catalog: CatalogView; currency: string }) {
+export function ServicesManager({ catalog, currency, promos }: { catalog: CatalogView; currency: string; promos: PromotionRow[] }) {
   const { run, pending, fields } = useAction();
   const [newCat, setNewCat] = useState<{ slug: string; titleEn: string; titleFr: string } | null>(null);
   const moveCat = (i: number, d: number) => {
@@ -230,7 +283,7 @@ export function ServicesManager({ catalog, currency }: { catalog: CatalogView; c
   };
   return (
     <div className="grid gap-5">
-      {catalog.map((c, i) => <CategoryCard key={c.id} cat={c} currency={currency} index={i} total={catalog.length} onMove={(d) => moveCat(i, d)} />)}
+      {catalog.map((c, i) => <CategoryCard key={c.id} cat={c} currency={currency} promos={promos} index={i} total={catalog.length} onMove={(d) => moveCat(i, d)} />)}
       {newCat ? (
         <Card title="New category">
           <div className="grid gap-4">

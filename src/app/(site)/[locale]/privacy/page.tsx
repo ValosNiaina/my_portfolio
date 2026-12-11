@@ -20,6 +20,10 @@ const T = {
         "When you react to my profile or a project (❤️ 👍 🔥 👏 💡), a separate random identifier is created in your browser (local storage) so that you can change or remove your reaction and so that each person counts once. It is not linked to the statistics above.",
         "On the server this identifier is stored only as a coded value, together with a coded version of your network address used to stop spam (the address itself is not stored, and the code is erased after 90 days). Nobody else can see who reacted: only the totals are public.",
       ]],
+      ["Prices and currency", [
+        "Prices are shown in Ariary to visitors in Madagascar and in euros elsewhere. The country comes from the approximate location the hosting service derives from your connection; it is used only to choose the currency, and neither your IP address nor your country is stored for this. No precise location is ever requested.",
+        "If you choose a currency with the € / Ar switch, your choice is kept for one year in a small cookie (vn-cur) that contains only “EUR” or “MGA”.",
+      ]],
       ["Requests you send", [
         "When you use the order or contact form, the information you choose to give (name, email, optional WhatsApp number and company, the service, your description, budget and deadline) is used only to reply to you and prepare a quote. It is never sold or shared.",
       ]],
@@ -48,6 +52,10 @@ const T = {
       ["Réactions (seulement quand vous en cliquez une)", [
         "Quand vous réagissez à mon profil ou à un projet (❤️ 👍 🔥 👏 💡), un identifiant aléatoire distinct est créé dans votre navigateur (stockage local) pour que vous puissiez modifier ou retirer votre réaction et que chaque personne ne compte qu'une fois. Il n'est pas relié aux statistiques ci-dessus.",
         "Sur le serveur, cet identifiant est enregistré uniquement sous forme codée, avec une version codée de votre adresse réseau qui sert à bloquer le spam (l'adresse elle-même n'est pas conservée, et le code est effacé après 90 jours). Personne ne peut voir qui a réagi : seuls les totaux sont publics.",
+      ]],
+      ["Prix et devise", [
+        "Les prix sont affichés en ariary aux visiteurs à Madagascar et en euros ailleurs. Le pays provient de la localisation approximative que l'hébergeur déduit de votre connexion ; il sert uniquement à choisir la devise, et ni votre adresse IP ni votre pays ne sont enregistrés pour cela. Aucune localisation précise n'est jamais demandée.",
+        "Si vous choisissez une devise avec le sélecteur € / Ar, votre choix est conservé un an dans un petit cookie (vn-cur) qui contient seulement « EUR » ou « MGA ».",
       ]],
       ["Les demandes que vous envoyez", [
         "Quand vous utilisez le formulaire de commande ou de contact, les informations que vous choisissez de donner (nom, e-mail, numéro WhatsApp et entreprise facultatifs, service, description, budget et délai) servent uniquement à vous répondre et à préparer un devis. Elles ne sont jamais vendues ni partagées.",

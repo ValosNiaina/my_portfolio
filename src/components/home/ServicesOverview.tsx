@@ -7,12 +7,13 @@ import { pick } from "@/i18n/config";
 import { useHref, useSite } from "@/components/providers/SiteProvider";
 import { RevealText } from "@/components/ui/RevealText";
 import { SectionHead } from "@/components/ui/Section";
-import { formatMoney } from "@/lib/format";
+import { Price, cheapest, useQuoteText } from "@/components/ui/Price";
 import { ease } from "@/lib/motion";
 
 export function ServicesOverview({ catalog }: { catalog: CatalogView }) {
-  const { t, locale, data } = useSite();
+  const { t, locale } = useSite();
   const href = useHref();
+  const q = useQuoteText();
   const [open, setOpen] = useState<number | null>(catalog[0]?.id ?? null);
   return (
     <section
@@ -27,7 +28,8 @@ export function ServicesOverview({ catalog }: { catalog: CatalogView }) {
         {catalog.map((c, ci) => {
           const isOpen = open === c.id;
           const all = [...c.subs.flatMap((s) => s.services), ...c.loose];
-          const fixed = all.filter((s) => s.price != null && s.priceMode !== "quote").map((s) => s.price!);
+          // a "from" price set on the category wins; otherwise the cheapest service (after any promotion)
+          const min = c.fromPrice != null ? { price: c.fromPrice, priceMode: "from" } : cheapest(all);
           return (
             <li key={c.id} className="rule last:border-b border-[var(--line)]">
               <button
@@ -38,7 +40,7 @@ export function ServicesOverview({ catalog }: { catalog: CatalogView }) {
                 <span className="label col-span-2 md:col-span-1">0{ci + 1}</span>
                 <span className="h3 col-span-8 md:col-span-7">{pick(locale, c.titleEn, c.titleFr)}</span>
                 <span className="hidden md:block col-span-3 label">
-                  {fixed.length ? `${t.services.from} ${formatMoney(Math.min(...fixed), data.site.currency, locale)}` : t.services.quote}
+                  {min ? <Price s={{ ...min, priceMode: "from" }} size="sm" showEnd={false} className="!text-[13px] !items-start [&_*]:!justify-start" /> : q.quote}
                 </span>
                 <motion.span className="col-span-2 md:col-span-1 justify-self-end text-3xl leading-none" animate={{ rotate: isOpen ? 45 : 0 }} transition={{ duration: 0.5, ease }}>
                   +

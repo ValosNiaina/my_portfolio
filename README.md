@@ -186,6 +186,22 @@ Every image field of the dashboard (project gallery, profile photo, testimonials
 *Dashboard → Services & pricing* has a **Show prices on the website** switch (saved in `settings.pricing`, applied at once to every public page, no redeploy).
 - Hidden: the public catalogue is built without any price (`getCatalog()` in `src/lib/data.ts`), so no amount reaches the page, its source or any public response. Prices show as "On quote / Request a quote", the home pricing cards become "Tailored quotes" with *Request a quote* buttons, and description sentences that state an amount (e.g. "Pack of 10 from €250.") are left out. Order requests still work; the dashboard and the order email to you keep the real prices.
 - Your prices in the database are never changed by the switch.
+- When hidden, the text shown instead can be **Request a quote** or **Contact for pricing** (selector next to the switch). Hidden prices also hide promotions and the € / Ar switch, for every visitor.
+
+## 5h. Madagascar / International prices and promotions
+
+**Two markets.** Visitors in Madagascar see prices in Ariary (Ar), everyone else in the site currency (EUR). Each service has two separate prices in *Services & pricing*: **International price (EUR)** and **Madagascar price (Ar)**. They are never converted into each other; an empty price shows "On quote" in that market. Categories and subcategories can also have an optional "from" price per market.
+- **Country**: read on the server from the `x-vercel-ip-country` header that Vercel adds to every request (IP geolocation done by Vercel; the IP itself is not read or stored, no GPS, no external API). Vercel overwrites this header, so a browser cannot fake it ([Vercel docs](https://vercel.com/docs/headers/request-headers)). Unknown country → international. Outside Vercel the header is only trusted in development (local tests).
+- **Manual choice**: the € / Ar switch in the header (and mobile menu) stores `vn-cur=EUR|MGA` for one year; the server only accepts those two values.
+- Public pages are rendered per request (they depend on the visitor's market). Each visitor's page and its data contain only their market's prices; sentences in descriptions that state an amount in the other market's currency are left out.
+
+**Promotions** (*Dashboard → Promotions*): name, optional description (EN/FR), discount %, start and end (your local time, stored as UTC), market (all / Madagascar / international), all services or chosen services and subcategories, priority, "show end date", status.
+- Status is computed: Draft and Disabled never apply; Enabled promotions are *Scheduled* before their start, *Active* between start and end, *Expired* after, with no manual step.
+- Price = original × (1 − % / 100), rounded to a whole unit, never below 0. Only one promotion applies to a service (highest priority, then biggest discount); discounts never add up.
+- Two enabled promotions that cover the same service, market and period with the **same** priority are refused; give one a higher priority or change dates/services/market.
+- The website shows the original price struck through, the new price, a "-X%" badge, and the end date (a countdown in the last 48 hours) if chosen. Pages show the normal price again after the end, also without reload.
+- **Orders**: prices, currency and discount are recalculated on the server from the database. Each order stores the currency, the market, whether prices were shown, and per service the original price, discount %, promotion id and name, so later price or promotion changes don't alter past orders. When prices are hidden the order is a quote request without prices.
+- Migration `drizzle/0005_market_pricing.sql` adds the columns and the `promotions` table; existing prices become the international prices, unchanged. Madagascar prices start empty.
 
 ## 6. Security
 

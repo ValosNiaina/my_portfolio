@@ -3,6 +3,7 @@ import { eq, inArray } from "drizzle-orm";
 import { db, hasDb, schema as s } from "@/db";
 import { orderSchema, fieldErrors } from "@/lib/orderSchema";
 import { getSiteData } from "@/lib/data";
+import { getPromotions, getVisitorPricing, quoteService } from "@/lib/pricing";
 import { clientIp, rateLimit } from "@/lib/ratelimit";
 import { ownerEmail, sendMail } from "@/lib/mail";
 import { formatMoney, waLink } from "@/lib/format";
@@ -24,7 +25,21 @@ export async function POST(req: Request) {
   if (!items.length) return NextResponse.json({ ok: false, error: "generic", fields: { serviceIds: "service" } }, { status: 400 });
   const cat = await d.query.serviceCategories.findFirst({ where: (c, { eq }) => eq(c.id, o.categoryId) });
 
-  const lines = items.map((r) => ({ id: r.id, nameEn: r.nameEn, nameFr: r.nameFr, price: r.price, priceMode: r.priceMode }));
+  // Market (cookie choice or the host's country header), visibility and promotions are
+  // all decided here; nothing the browser sends about prices or discounts is used.
+  const { site, profile, pricing } = await getSiteData();
+  const visitor = await getVisitorPricing(site.currency);
+  const promos = pricing.visible ? await getPromotions() : [];
+  const now = new Date();
+  const lines = items.map((r) => {
+    if (!pricing.visible) // prices hidden: a quote request, no price recorded
+      return { id: r.id, nameEn: r.nameEn, nameFr: r.nameFr, price: null, priceMode: "quote", currency: visitor.currency, originalPrice: null, discountPct: null, promotionId: null, promotionName: null };
+    const q = quoteService(r, visitor.market, promos, now);
+    return {
+      id: r.id, nameEn: r.nameEn, nameFr: r.nameFr, price: q.price, priceMode: q.priceMode, currency: visitor.currency,
+      originalPrice: q.originalPrice, discountPct: q.promo?.pct ?? null, promotionId: q.promo?.id ?? null, promotionName: q.promo?.name ?? null,
+    };
+  });
   const fixed = lines.filter((l) => l.price != null && l.priceMode !== "quote");
   const total = fixed.length ? fixed.reduce((n, l) => n + (l.price ?? 0), 0) : null;
   const ref = `VN-${new Date().toISOString().slice(2, 10).replace(/-/g, "")}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
@@ -33,11 +48,11 @@ export async function POST(req: Request) {
     ref, locale: o.locale, name: o.name, email: o.email, phone: o.phone, company: o.company,
     categoryId: o.categoryId, categoryTitle: cat?.titleEn ?? "", items: lines,
     description: o.description, specifications: o.specifications, deadline: o.deadline || null, budget: o.budget, total,
+    currency: visitor.currency, market: visitor.market, pricesShown: pricing.visible,
     visitorId: o.visitorId ?? null,
   }).returning();
 
-  const { site, profile } = await getSiteData();
-  const money = (n: number) => formatMoney(n, site.currency, "en");
+  const money = (n: number) => formatMoney(n, visitor.currency, "en");
   const text = [
     `New request ${ref}`,
     ``,
@@ -45,10 +60,11 @@ export async function POST(req: Request) {
     o.phone && `Phone/WhatsApp: ${o.phone}${waLink(o.phone) ? `  (${waLink(o.phone)})` : ""}`,
     o.company && `Company: ${o.company}`,
     `Language: ${o.locale.toUpperCase()}`,
+    `Prices: ${pricing.visible ? `${visitor.market === "mg" ? "Madagascar" : "International"} (${visitor.currency})` : "hidden on the website (quote request)"}`,
     ``,
     `Category: ${cat?.titleEn ?? "-"}`,
     `Services:`,
-    ...lines.map((l) => `  • ${l.nameEn}: ${l.price != null && l.priceMode !== "quote" ? (l.priceMode === "from" ? "from " : "") + money(l.price) : "on quote"}`),
+    ...lines.map((l) => `  • ${l.nameEn}: ${l.price != null && l.priceMode !== "quote" ? (l.priceMode === "from" ? "from " : "") + money(l.price) + (l.promotionId ? ` (was ${money(l.originalPrice!)}, -${l.discountPct}% "${l.promotionName}")` : "") : "on quote"}`),
     total != null ? `Estimated total: ${money(total)}` : "",
     ``,
     `Deadline: ${o.deadline || "-"}`,
