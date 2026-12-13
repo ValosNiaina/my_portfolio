@@ -14,7 +14,7 @@ type Group = { id: string; label: string; icon: IconName; items: Item[] };
 /**
  * Dashboard menu, by category. Only pages that exist are listed (each once);
  * a new module goes into its category here. Categories of the planned
- * structure that have no page yet (Client relations, System & maintenance)
+ * structure that have no page yet (Client relations)
  * appear when their first page is built.
  */
 export const NAV: Group[] = [
@@ -46,6 +46,9 @@ export const NAV: Group[] = [
   ] },
   { id: "settings", label: "Settings", icon: "settings", items: [
     { href: "/admin/settings", label: "General settings", icon: "settings" },
+  ] },
+  { id: "system", label: "System & maintenance", icon: "shield", items: [
+    { href: "/admin/audit", label: "Activity log", icon: "history" },
   ] },
 ];
 

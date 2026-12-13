@@ -5,6 +5,7 @@ import { db, schema as s } from "@/db";
 import { deleteImage } from "@/lib/storage";
 import { refreshAdmin, refreshPublicSite } from "@/lib/revalidate";
 import { adminAction, userError } from "./action";
+import { auditNote, changesBetween } from "@/lib/audit";
 import { DISCIPLINES, LAYOUTS } from "@/content/samples";
 
 const url = z.string().trim().url("Enter a full URL starting with https://").refine((u) => /^https?:\/\//.test(u), "Use an http(s) link.");
@@ -42,10 +43,13 @@ export const saveProject = adminAction(projectInput, async (p) => {
     client: p.client, projectDate: p.projectDate || null, tools: p.tools, links: p.links, updatedAt: new Date(),
   };
   let id = p.id;
+  const before = id ? await d.query.projects.findFirst({ where: eq(s.projects.id, id) }) : null;
   const removed: string[] = [];
+  let imagesBefore = 0;
   await d.transaction(async (tx) => {
     if (id) {
       const old = await tx.select().from(s.projectImages).where(eq(s.projectImages.projectId, id));
+      imagesBefore = old.length;
       removed.push(...old.filter((o) => !p.images.some((i) => i.key === o.key)).map((o) => o.key));
       await tx.update(s.projects).set(values).where(eq(s.projects.id, id));
       await tx.delete(s.projectImages).where(eq(s.projectImages.projectId, id));
@@ -57,40 +61,50 @@ export const saveProject = adminAction(projectInput, async (p) => {
       await tx.insert(s.projectImages).values(p.images.map((img, i) => ({ ...img, projectId: id!, sort: i })));
   });
   await Promise.all(removed.map(deleteImage));
+  auditNote({
+    entityId: id, target: p.titleEn,
+    changes: before ? [
+      ...changesBetween(before, values, ["titleEn", "titleFr", "slug", "status", "client", "projectDate", "layout", "discipline", "summaryEn", "summaryFr", "roleEn", "roleFr", "bodyEn", "bodyFr", "tools", "links"]),
+      ...(imagesBefore !== p.images.length || removed.length ? [{ field: "images", from: imagesBefore, to: p.images.length }] : []),
+    ] : null,
+  });
   refreshPublicSite();
   refreshAdmin();
   return { id };
-});
+}, { module: "projects", action: (p) => (p.id ? "update" : "create") });
 
 export const setProjectStatus = adminAction(z.object({ id: z.number().int(), status: z.enum(["draft", "published"]) }), async ({ id, status }) => {
   if (status === "published") {
     const img = await db().query.projectImages.findFirst({ where: eq(s.projectImages.projectId, id) });
     if (!img) throw userError("Add at least one image before publishing.");
   }
-  await db().update(s.projects).set({ status, updatedAt: new Date() }).where(eq(s.projects.id, id));
+  const [row] = await db().update(s.projects).set({ status, updatedAt: new Date() }).where(eq(s.projects.id, id)).returning({ title: s.projects.titleEn });
+  auditNote({ target: row?.title });
   refreshPublicSite();
   refreshAdmin();
-});
+}, { module: "projects", action: (i) => (i.status === "published" ? "publish" : "unpublish") });
 
 export const deleteProject = adminAction(z.object({ id: z.number().int() }), async ({ id }) => {
   const imgs = await db().select().from(s.projectImages).where(eq(s.projectImages.projectId, id));
-  await db().delete(s.projects).where(eq(s.projects.id, id));
+  const [row] = await db().delete(s.projects).where(eq(s.projects.id, id)).returning({ title: s.projects.titleEn });
+  auditNote({ target: row?.title });
   await Promise.all(imgs.map((i) => deleteImage(i.key)));
   refreshPublicSite();
   refreshAdmin();
-});
+}, { module: "projects", action: "delete" });
 
 export const moveProject = adminAction(z.object({ ids: z.array(z.number().int()).max(500) }), async ({ ids }) => {
   await db().transaction(async (tx) => {
     for (const [i, id] of ids.entries()) await tx.update(s.projects).set({ sort: i }).where(eq(s.projects.id, id));
   });
   refreshPublicSite();
-});
+}, { module: "projects", action: "reorder" });
 
 /** Removes every example project shipped with the site (their images stay in public/samples). */
 export const deleteSampleProjects = adminAction(z.object({}), async () => {
-  await db().delete(s.projects).where(eq(s.projects.isSample, true));
+  const gone = await db().delete(s.projects).where(eq(s.projects.isSample, true)).returning({ id: s.projects.id });
+  auditNote({ target: `${gone.length} example projects` });
   await db().insert(s.settings).values({ key: "samples", value: { seeded: true } }).onConflictDoNothing();
   refreshPublicSite();
   refreshAdmin();
-});
+}, { module: "projects", action: "delete_examples" });

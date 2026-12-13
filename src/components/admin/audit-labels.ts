@@ -1,0 +1,67 @@
+/** Human labels of the activity log (English keys, translated with t()). */
+export const MODULES: Record<string, string> = {
+  auth: "Sign-in & account",
+  projects: "Projects",
+  services: "Services",
+  service_categories: "Service categories",
+  service_subcategories: "Service subcategories",
+  promotions: "Promotions",
+  brands: "Trusted brands",
+  testimonials: "Testimonials",
+  orders: "Orders",
+  leads: "Leads",
+  settings: "Settings",
+  analytics: "Statistics",
+  reactions: "Reactions",
+};
+
+export const ACTIONS: Record<string, string> = {
+  create: "Created",
+  update: "Edited",
+  delete: "Deleted",
+  publish: "Published",
+  unpublish: "Unpublished",
+  reorder: "Reordered",
+  reorder_category: "Reordered",
+  reorder_subcategory: "Reordered",
+  reorder_service: "Reordered",
+  delete_examples: "Deleted the examples",
+  activate: "Activated",
+  deactivate: "Deactivated",
+  draft: "Back to draft",
+  status: "Status changed",
+  delete_visitor: "Deleted a visitor's data",
+  delete_all: "Deleted all statistics",
+  delete_network: "Deleted a network's reactions",
+  sign_in: "Signed in",
+  sign_out: "Signed out",
+  sign_in_failed: "Failed sign-in",
+  sign_in_blocked: "Sign-in blocked (too many attempts)",
+  password_change: "Password changed",
+  email_change: "Sign-in email changed",
+  account_created: "Account created",
+  account_reset: "Account reset with the setup code",
+  setup_failed: "Wrong setup code",
+};
+
+/** Actions shown in red: worth a look if they weren't you. */
+export const ALERT_ACTIONS = new Set(["sign_in_failed", "sign_in_blocked", "setup_failed", "account_reset", "delete_all"]);
+
+export const FIELDS: Record<string, string> = {
+  titleEn: "Title (EN)", titleFr: "Title (FR)", nameEn: "Name (EN)", nameFr: "Name (FR)", name: "Name",
+  slug: "URL slug", status: "Status", client: "Client", projectDate: "Date", layout: "Layout", discipline: "Discipline",
+  summaryEn: "Summary (EN)", summaryFr: "Summary (FR)", roleEn: "Role (EN)", roleFr: "Role (FR)", bodyEn: "Text (EN)", bodyFr: "Text (FR)",
+  tools: "Tools", links: "Links", images: "Images",
+  price: "International price (EUR)", priceMga: "Madagascar price (Ar)", priceMode: "Price display", fromPrice: "From price (EUR)", fromPriceMga: "From price (Ar)",
+  descriptionEn: "Description (EN)", descriptionFr: "Description (FR)", deliveryEn: "Delivery (EN)", deliveryFr: "Delivery (FR)", active: "Active",
+  categoryId: "Category", subcategoryId: "Subcategory", discountPct: "Discount %", startsAt: "Start", endsAt: "End", market: "Market",
+  allServices: "All services", serviceIds: "Services", subcategoryIds: "Subcategories", state: "State", priority: "Priority", showEndDate: "Show end date",
+  published: "Published", permission: "Permission confirmed", website: "Website", logoUrl: "Logo", invertDark: "Invert on dark",
+  leadStatus: "Lead status", email: "Email", visible: "Prices visible", hiddenLabel: "Label when hidden",
+  order: "Email for orders", message: "Email for messages", currency: "Currency", siteUrl: "Site URL", defaultTheme: "Default theme",
+  orderNotifyEmail: "Order notification email", upwork: "Upwork", linkedin: "LinkedIn", whatsapp: "WhatsApp",
+  artistName: "Artist name", fullName: "Full name", role: "Role", bio: "Biography", location: "Location", photoUrl: "Photo",
+  month: "Month", year: "Year", messageEn: "Message (EN)", messageFr: "Message (FR)", value: "Value",
+  direction: "Direction", speed: "Speed", pauseOnHover: "Pause on hover", marqueeOnMobile: "Scroll on mobile",
+  textEn: "Text (EN)", textFr: "Text (FR)", company: "Company", rating: "Rating",
+};

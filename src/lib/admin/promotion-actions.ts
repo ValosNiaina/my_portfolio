@@ -5,6 +5,7 @@ import { db, schema as s } from "@/db";
 import { refreshAdmin, refreshPublicSite } from "@/lib/revalidate";
 import { promoStatus } from "@/lib/pricing-core";
 import { adminAction, userError } from "./action";
+import { auditNote, changesBetween } from "@/lib/audit";
 import { adminT } from "./i18n-server";
 
 const done = () => { refreshPublicSite(); refreshAdmin(); };
@@ -68,11 +69,17 @@ export const savePromotion = adminAction(promotionInput, async ({ id, ...v }) =>
   };
   const d = db();
   if (id) {
+    const before = await d.query.promotions.findFirst({ where: eq(s.promotions.id, id) });
     const r = await d.update(s.promotions).set(values).where(eq(s.promotions.id, id)).returning({ id: s.promotions.id });
     if (!r.length) throw userError("This promotion no longer exists.");
-  } else await d.insert(s.promotions).values(values);
+    const { updatedAt: _u, ...compared } = values; void _u;
+    auditNote({ target: v.name, changes: changesBetween(before, compared) });
+  } else {
+    const [row] = await d.insert(s.promotions).values(values).returning({ id: s.promotions.id });
+    auditNote({ entityId: row.id, target: v.name });
+  }
   done();
-});
+}, { module: "promotions", action: (i) => (i.id ? "update" : "create") });
 
 /** Activate (state "on": runs between its dates), deactivate ("off") or put back to draft. */
 export const setPromotionState = adminAction(z.object({ id: z.number().int(), state: z.enum(["draft", "on", "off"]) }), async ({ id, state }) => {
@@ -85,10 +92,12 @@ export const setPromotionState = adminAction(z.object({ id: z.number().int(), st
     allServices: p.allServices, serviceIds: p.serviceIds, subcategoryIds: p.subcategoryIds, state, priority: p.priority, showEndDate: p.showEndDate,
   });
   await d.update(s.promotions).set({ state, updatedAt: new Date() }).where(eq(s.promotions.id, id));
+  auditNote({ target: p.name, changes: [{ field: "state", from: p.state, to: state }] });
   done();
-});
+}, { module: "promotions", action: (i) => (i.state === "on" ? "activate" : i.state === "off" ? "deactivate" : "draft") });
 
 export const deletePromotion = adminAction(z.object({ id: z.number().int() }), async ({ id }) => {
-  await db().delete(s.promotions).where(eq(s.promotions.id, id));
+  const [row] = await db().delete(s.promotions).where(eq(s.promotions.id, id)).returning({ n: s.promotions.name });
+  auditNote({ target: row?.n });
   done();
-});
+}, { module: "promotions", action: "delete" });

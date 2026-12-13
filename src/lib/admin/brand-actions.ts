@@ -5,6 +5,7 @@ import { db, schema as s } from "@/db";
 import { deleteImage } from "@/lib/storage";
 import { refreshAdmin, refreshPublicSite } from "@/lib/revalidate";
 import { adminAction, userError } from "./action";
+import { auditNote, changesBetween } from "@/lib/audit";
 
 const done = () => { refreshPublicSite(); refreshAdmin(); };
 
@@ -37,14 +38,16 @@ export const saveBrand = adminAction(input, async ({ id, ...v }) => {
     if (!old) throw userError("This brand no longer exists.");
     if (old.logoKey && old.logoKey !== v.logoKey) await deleteImage(old.logoKey);
     await d.update(s.brands).set(v).where(eq(s.brands.id, id));
+    auditNote({ target: v.name, changes: changesBetween(old, v, ["name", "website", "logoUrl", "invertDark", "permission", "published", "descriptionEn", "descriptionFr", "since"]) });
     done();
     return id;
   }
   const [{ m }] = await d.select({ m: max(s.brands.sort) }).from(s.brands);
   const [row] = await d.insert(s.brands).values({ ...v, sort: (m ?? -1) + 1 }).returning({ id: s.brands.id });
+  auditNote({ entityId: row.id, target: v.name });
   done();
   return row.id;
-});
+}, { module: "brands", action: (i) => (i.id ? "update" : "create") });
 
 export const setBrandPublished = adminAction(z.object({ id: z.number().int(), published: z.boolean() }), async ({ id, published }) => {
   const d = db();
@@ -53,14 +56,16 @@ export const setBrandPublished = adminAction(z.object({ id: z.number().int(), pu
   if (published && !b.logoUrl) throw userError("Add a logo before publishing.");
   if (published && !b.permission) throw userError("Open the brand and confirm that you worked with this company or have permission to show its logo.");
   await d.update(s.brands).set({ published }).where(eq(s.brands.id, id));
+  auditNote({ target: b.name });
   done();
-});
+}, { module: "brands", action: (i) => (i.published ? "publish" : "unpublish") });
 
 export const deleteBrand = adminAction(z.object({ id: z.number().int() }), async ({ id }) => {
   const [row] = await db().delete(s.brands).where(eq(s.brands.id, id)).returning();
   await deleteImage(row?.logoKey);
+  auditNote({ target: row?.name });
   done();
-});
+}, { module: "brands", action: "delete" });
 
 export const reorderBrands = adminAction(z.object({ ids: z.array(z.number().int()).max(500) }), async ({ ids }) => {
   const d = db();
@@ -69,7 +74,7 @@ export const reorderBrands = adminAction(z.object({ ids: z.array(z.number().int(
     for (const [i, id] of ids.entries()) if (existing.has(id)) await tx.update(s.brands).set({ sort: i }).where(eq(s.brands.id, id));
   });
   done();
-});
+}, { module: "brands", action: "reorder" });
 
 export const saveBrandsDisplay = adminAction(z.object({
   direction: z.enum(["left", "right"]),
@@ -77,7 +82,9 @@ export const saveBrandsDisplay = adminAction(z.object({
   pauseOnHover: z.boolean(),
   marqueeOnMobile: z.boolean(),
 }), async (v) => {
+  const old = await db().query.settings.findFirst({ where: eq(s.settings.key, "brands") });
   await db().insert(s.settings).values({ key: "brands", value: v, updatedAt: new Date() })
     .onConflictDoUpdate({ target: s.settings.key, set: { value: v, updatedAt: new Date() } });
+  auditNote({ target: "Trusted brands display", changes: changesBetween((old?.value ?? {}) as Record<string, unknown>, v) });
   done();
-});
+}, { module: "settings", action: "update" });

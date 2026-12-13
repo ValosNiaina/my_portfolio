@@ -5,6 +5,7 @@ import { and, eq, gt, lt, sql } from "drizzle-orm";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { db, hasDb, schema as s } from "@/db";
+import { logActivity } from "@/lib/audit";
 
 export const SESSION_COOKIE = "vn_session";
 const SESSION_DAYS = 7;
@@ -37,11 +38,12 @@ export async function login(emailRaw: string, password: string): Promise<LoginRe
   const email = emailRaw.trim().toLowerCase();
   const ip = await clientIp();
   const [a, b] = await Promise.all([allowAttempt(`ip:${ip}`), allowAttempt(`email:${email}`)]);
-  if (!a || !b) return { ok: false, error: "rate" };
+  // the typed email and password are never logged
+  if (!a || !b) { await logActivity({ module: "auth", action: "sign_in_blocked" }); return { ok: false, error: "rate" }; }
 
   const admin = await db().query.admins.findFirst({ where: eq(s.admins.email, email) });
   const valid = await bcrypt.compare(password, admin?.passwordHash ?? DUMMY_HASH);
-  if (!admin || !valid) return { ok: false, error: "invalid" };
+  if (!admin || !valid) { await logActivity({ module: "auth", action: "sign_in_failed" }); return { ok: false, error: "invalid" }; }
 
   await db().delete(s.loginAttempts).where(eq(s.loginAttempts.key, `email:${email}`));
   const token = randomBytes(32).toString("base64url");
@@ -57,6 +59,7 @@ export async function login(emailRaw: string, password: string): Promise<LoginRe
     path: "/",
     expires: expiresAt,
   });
+  await logActivity({ actor: admin.email, module: "auth", action: "sign_in" });
   return { ok: true };
 }
 
@@ -88,7 +91,7 @@ export async function setupAdmin(code: string, emailRaw: string, password: strin
   const ip = await clientIp();
   if (!(await allowAttempt(`setup:${ip}`))) return { ok: false, error: "rate" };
   const a = Buffer.from(sha256(code.trim())), b = Buffer.from(sha256(expected));
-  if (!timingSafeEqual(a, b)) return { ok: false, error: "code" };
+  if (!timingSafeEqual(a, b)) { await logActivity({ module: "auth", action: "setup_failed" }); return { ok: false, error: "code" }; }
   await db().delete(s.loginAttempts).where(eq(s.loginAttempts.key, `setup:${ip}`));
 
   const email = emailRaw.trim().toLowerCase();
@@ -104,6 +107,7 @@ export async function setupAdmin(code: string, emailRaw: string, password: strin
     [{ id }] = await db().insert(s.admins).values({ email, passwordHash }).returning({ id: s.admins.id });
   }
   await startSession(id);
+  await logActivity({ actor: email, module: "auth", action: existing.length ? "account_reset" : "account_created" });
   return { ok: true };
 }
 
@@ -119,10 +123,13 @@ export async function changeEmail(adminId: number, current: string, emailRaw: st
   const taken = await db().query.admins.findFirst({ where: eq(s.admins.email, email) });
   if (taken && taken.id !== adminId) return "taken" as const;
   await db().update(s.admins).set({ email }).where(eq(s.admins.id, adminId));
+  await logActivity({ actor: email, module: "auth", action: "email_change", changes: [{ field: "email", from: admin.email, to: email }] });
   return "ok" as const;
 }
 
 export async function logout() {
+  const who = await getAdmin().catch(() => null);
+  if (who) await logActivity({ actor: who.email, module: "auth", action: "sign_out" });
   const jar = await cookies();
   const token = jar.get(SESSION_COOKIE)?.value;
   if (token) await db().delete(s.sessions).where(eq(s.sessions.id, sha256(token)));
@@ -166,5 +173,6 @@ export async function changePassword(adminId: number, current: string, next: str
   // sign out every other session
   const token = (await cookies()).get(SESSION_COOKIE)?.value ?? "";
   await db().delete(s.sessions).where(and(eq(s.sessions.adminId, adminId), sql`${s.sessions.id} <> ${sha256(token)}`));
+  await logActivity({ actor: admin.email, module: "auth", action: "password_change" });
   return true;
 }

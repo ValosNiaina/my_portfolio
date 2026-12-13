@@ -5,6 +5,7 @@ import { db, schema as s } from "@/db";
 import { deleteImage } from "@/lib/storage";
 import { refreshAdmin, refreshPublicSite } from "@/lib/revalidate";
 import { adminAction, userError } from "./action";
+import { auditNote, changesBetween } from "@/lib/audit";
 
 const input = z.object({
   id: z.number().int().nullable(),
@@ -24,22 +25,26 @@ export const saveTestimonial = adminAction(input, async ({ id, ...v }) => {
     if (!old) throw userError("This testimonial no longer exists.");
     if (old.photoKey && old.photoKey !== v.photoKey) await deleteImage(old.photoKey);
     await d.update(s.testimonials).set(v).where(eq(s.testimonials.id, id));
+    auditNote({ target: v.name, changes: changesBetween(old, v) });
   } else {
-    await d.insert(s.testimonials).values(v);
+    const [row] = await d.insert(s.testimonials).values(v).returning({ id: s.testimonials.id });
+    auditNote({ entityId: row.id, target: v.name });
   }
   refreshPublicSite();
   refreshAdmin();
-});
+}, { module: "testimonials", action: (i) => (i.id ? "update" : "create") });
 
 export const setTestimonialPublished = adminAction(z.object({ id: z.number().int(), published: z.boolean() }), async ({ id, published }) => {
-  await db().update(s.testimonials).set({ published }).where(eq(s.testimonials.id, id));
+  const [row] = await db().update(s.testimonials).set({ published }).where(eq(s.testimonials.id, id)).returning({ n: s.testimonials.name });
+  auditNote({ target: row?.n });
   refreshPublicSite();
   refreshAdmin();
-});
+}, { module: "testimonials", action: (i) => (i.published ? "publish" : "unpublish") });
 
 export const deleteTestimonial = adminAction(z.object({ id: z.number().int() }), async ({ id }) => {
   const [row] = await db().delete(s.testimonials).where(eq(s.testimonials.id, id)).returning();
   await deleteImage(row?.photoKey);
+  auditNote({ target: row?.name });
   refreshPublicSite();
   refreshAdmin();
-});
+}, { module: "testimonials", action: "delete" });

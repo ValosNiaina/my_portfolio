@@ -1,12 +1,20 @@
 "use server";
 import { z } from "zod";
 import { db, schema as s } from "@/db";
-import { getSetting } from "@/lib/data";
+import { getSetting, SETTING_DEFAULTS, type SettingKey } from "@/lib/data";
 import { deleteImage } from "@/lib/storage";
 import { refreshAdmin, refreshPublicSite } from "@/lib/revalidate";
 import { adminAction } from "./action";
+import { auditNote, changesBetween } from "@/lib/audit";
+import { eq } from "drizzle-orm";
+
+const LABEL: Record<string, string> = { profile: "Personal information", socials: "Social links", availability: "Availability", stats: "Numbers", toolkit: "Toolkit", site: "Website settings", pricing: "Price visibility" };
+const AUDIT = { module: "settings", action: "update" } as const;
 
 async function put(key: string, value: unknown) {
+  const old = await db().query.settings.findFirst({ where: eq(s.settings.key, key) });
+  const asObj = (v: unknown) => (v && typeof v === "object" && !Array.isArray(v) ? v as Record<string, unknown> : { value: v });
+  auditNote({ entityId: key, target: LABEL[key] ?? key, changes: changesBetween(asObj(old ? old.value : SETTING_DEFAULTS[key as SettingKey]), asObj(value)) });
   await db().insert(s.settings).values({ key, value, updatedAt: new Date() })
     .onConflictDoUpdate({ target: s.settings.key, set: { value, updatedAt: new Date() } });
   refreshPublicSite();
@@ -28,13 +36,13 @@ export const saveProfile = adminAction(z.object({
   const old = await getSetting("profile");
   if (old.photoKey && old.photoKey !== v.photoKey) await deleteImage(old.photoKey);
   await put("profile", { ...v, bio: { en: v.bio.en.filter(Boolean), fr: v.bio.fr.filter(Boolean) } });
-});
+}, AUDIT);
 
 export const saveSocials = adminAction(z.object({
   upwork: optUrl,
   linkedin: optUrl,
   whatsapp: z.string().trim().max(30).refine((v) => v === "" || /^\+?[\d\s()-]{7,}$/.test(v), "Use international format, e.g. +261 34 00 000 00."),
-}), (v) => put("socials", v));
+}), (v) => put("socials", v), AUDIT);
 
 export const saveAvailability = adminAction(z.object({
   status: z.enum(["available", "busy", "unavailable"]),
@@ -42,26 +50,26 @@ export const saveAvailability = adminAction(z.object({
   year: z.number().int().min(2024).max(2100).nullable(),
   messageEn: z.string().trim().max(200),
   messageFr: z.string().trim().max(200),
-}), (v) => put("availability", v));
+}), (v) => put("availability", v), AUDIT);
 
 export const saveStats = adminAction(z.array(z.object({
   value: z.number().int().min(0).max(1_000_000),
   prefix: z.string().max(3), suffix: z.string().max(3),
   labelEn: z.string().trim().min(1, "Required.").max(60), labelFr: z.string().trim().min(1, "Required.").max(60),
-})).max(8), (v) => put("stats", v));
+})).max(8), (v) => put("stats", v), AUDIT);
 
 export const saveToolkit = adminAction(z.array(z.object({
   groupEn: z.string().trim().min(1, "Required.").max(40), groupFr: z.string().trim().min(1, "Required.").max(40),
   items: z.array(z.object({ name: z.string().trim().min(1, "Required.").max(40), icon: z.string().trim().max(400) })).max(24),
-})).max(8), (v) => put("toolkit", v));
+})).max(8), (v) => put("toolkit", v), AUDIT);
 
 export const saveSite = adminAction(z.object({
   currency: z.string().trim().regex(/^[A-Z]{3}$/, "Use a 3-letter currency code, e.g. EUR, USD, MGA."),
   siteUrl: z.string().trim().url("Enter the full site URL."),
   defaultTheme: z.enum(["dark", "light"]),
   orderNotifyEmail: z.string().trim().email("Enter a valid email.").or(z.literal("")),
-}), (v) => put("site", v));
+}), (v) => put("site", v), AUDIT);
 
 /** Show or hide every service price on the public website. The prices themselves are never changed. */
 export const savePricingVisibility = adminAction(z.object({ visible: z.boolean(), hiddenLabel: z.enum(["quote", "contact"]) }),
-  (v) => put("pricing", { visible: v.visible, hiddenLabel: v.hiddenLabel }));
+  (v) => put("pricing", { visible: v.visible, hiddenLabel: v.hiddenLabel }), AUDIT);

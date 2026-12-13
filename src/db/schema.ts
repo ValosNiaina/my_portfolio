@@ -344,3 +344,30 @@ export const notifications = pgTable("notifications", {
   index("notifications_unread_idx").on(t.readAt),
   index("notifications_order_idx").on(t.orderId),
 ]);
+
+/* ── Activity log (who changed what in the dashboard) ─── */
+
+/**
+ * Append-only: the dashboard can read it but never edit or delete it.
+ * No passwords, tokens or full IP addresses are stored (IP = keyed hash).
+ * Rows older than 12 months are removed automatically.
+ */
+export const auditLog = pgTable("audit_log", {
+  id: serial("id").primaryKey(),
+  ts: timestamp("ts", { withTimezone: true }).defaultNow().notNull(),
+  /** email of the signed-in admin; empty for a failed sign-in (the typed email is not stored) */
+  actor: text("actor").notNull().default(""),
+  /** e.g. projects, services, settings, auth */
+  module: text("module").notNull(),
+  /** e.g. create, update, delete, publish, sign_in, sign_in_failed */
+  action: text("action").notNull(),
+  entityId: text("entity_id"),
+  /** human label of the item (project title, service name…) */
+  target: text("target").notNull().default(""),
+  /** before/after of the fields that changed, for important edits */
+  changes: jsonb("changes").$type<{ field: string; from: unknown; to: unknown }[]>(),
+  ipHash: text("ip_hash"),
+}, (t) => [
+  index("audit_log_ts_idx").on(t.ts),
+  index("audit_log_module_ts_idx").on(t.module, t.ts),
+]);
