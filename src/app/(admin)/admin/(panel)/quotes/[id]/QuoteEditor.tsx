@@ -165,7 +165,7 @@ export function QuoteEditor({ quote, lines: initialLines, mail }: { quote: Q; li
                 </Select>
               </Field>
             )}
-            <EmailEditor key={`${tplId}-${lang}`} lang={lang} vars={{ ...mail.vars, name: q.clientName }} previewNote="as the client will receive it" subject={subject} body={body} onSubject={setSubject} onBody={setBody} />
+            <EmailEditor key={`${tplId}-${lang}`} bookingVars={false} lang={lang} vars={{ ...mail.vars, name: q.clientName }} previewNote="as the client will receive it" subject={subject} body={body} onSubject={setSubject} onBody={setBody} />
             <div className="flex flex-wrap items-center gap-3">
               <Button data-testid="send-quote" disabled={pending || dirty || !mail.configured || !q.clientEmail || !subject.trim() || !body.trim()} onClick={async () => {
                 if (!(await confirm(t("Send quote {n} to {email}?", { n: q.number, email: q.clientEmail }), "Send"))) return;

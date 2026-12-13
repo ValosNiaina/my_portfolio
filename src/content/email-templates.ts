@@ -19,6 +19,27 @@ export const STARTER_TEMPLATES = [
     bodyFr: "Bonjour {nom},\n\nVoici mon devis {numéro_devis} pour votre demande {référence} : {total_devis}.\n\nVous pouvez le consulter et le télécharger ici :\n{lien_devis}\n\nCe devis est valable jusqu'au {valable_jusqu_au}.\n\nBien cordialement,\n{mon_nom}",
   },
   {
+    key: "booking_received", name: "Call booked (automatic)", sort: 4,
+    subjectEn: "Call request received · {my_name}",
+    subjectFr: "Demande d'appel reçue · {mon_nom}",
+    bodyEn: "Hi {name},\n\nThanks for booking a call. Requested time: {appointment}.\n\nI'll confirm it by email shortly.\n\nTo see or cancel this call:\n{manage_link}\n\n{my_name}",
+    bodyFr: "Bonjour {nom},\n\nMerci d'avoir réservé un appel. Horaire demandé : {rendez_vous}.\n\nJe vous le confirme très vite par e-mail.\n\nPour voir ou annuler cet appel :\n{lien_rendez_vous}\n\n{mon_nom}",
+  },
+  {
+    key: "booking_confirmed", name: "Call confirmed", sort: 5,
+    subjectEn: "Call confirmed · {appointment}",
+    subjectFr: "Appel confirmé · {rendez_vous}",
+    bodyEn: "Hi {name},\n\nOur call is confirmed: {appointment}.\n\n{meeting_info}\n\nThe calendar file is attached. To cancel:\n{manage_link}\n\nTalk soon,\n{my_name}",
+    bodyFr: "Bonjour {nom},\n\nNotre appel est confirmé : {rendez_vous}.\n\n{infos_appel}\n\nLe fichier calendrier est joint. Pour annuler :\n{lien_rendez_vous}\n\nÀ très vite,\n{mon_nom}",
+  },
+  {
+    key: "booking_cancelled", name: "Call cancelled", sort: 6,
+    subjectEn: "Call cancelled · {appointment}",
+    subjectFr: "Appel annulé · {rendez_vous}",
+    bodyEn: "Hi {name},\n\nThe call planned for {appointment} is cancelled. You can book another time on my website: {website}\n\n{my_name}",
+    bodyFr: "Bonjour {nom},\n\nL'appel prévu le {rendez_vous} est annulé. Vous pouvez choisir un autre horaire sur mon site : {site}\n\n{mon_nom}",
+  },
+  {
     key: null, name: "Ask for details", sort: 2,
     subjectEn: "About your request {reference}",
     subjectFr: "À propos de votre demande {référence}",

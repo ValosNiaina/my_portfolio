@@ -24,7 +24,7 @@ const loadFonts = () => (fonts ??= Promise.all([
   font("instrument-serif-latin-ext-400-italic.woff").then((data) => ({ name: "Instrument Serif", data, weight: 400 as const, style: "italic" as const })),
 ]));
 
-const PAGES = ["home", "work", "services", "contact", "order", "privacy"] as const;
+const PAGES = ["home", "work", "services", "contact", "order", "privacy", "book"] as const;
 type Page = (typeof PAGES)[number];
 const plain = (s: string) => s.replace(/\*/g, "");
 /** "*word*" parts of a dictionary title are shown in the serif italic accent, like on the site. */
@@ -56,6 +56,7 @@ export async function GET(req: Request) {
       contact: { label: t.contact.label, lines: t.contact.title },
       order: { label: t.nav.services, lines: [t.order.title] },
       privacy: { label: t.footer.privacy, lines: [t.footer.privacy] },
+      book: { label: t.booking.label, lines: t.booking.title },
     };
     label = titles[s].label;
     title = parts(titles[s].lines);

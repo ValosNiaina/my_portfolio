@@ -7,9 +7,9 @@ import { Field, Input, Textarea, useT } from "@/components/admin/ui";
  * Subject + text of one email in one language, with clickable {variables}
  * and a live preview filled with `vars` (the real request, or example values).
  */
-export function EmailEditor({ lang, subject, body, onSubject, onBody, vars, errors = {}, previewNote, quoteVars = true }: {
+export function EmailEditor({ lang, subject, body, onSubject, onBody, vars, errors = {}, previewNote, quoteVars = true, bookingVars = true }: {
   lang: "en" | "fr"; subject: string; body: string; onSubject: (v: string) => void; onBody: (v: string) => void;
-  vars: Vars; errors?: { subject?: string; body?: string }; previewNote?: string; quoteVars?: boolean;
+  vars: Vars; errors?: { subject?: string; body?: string }; previewNote?: string; quoteVars?: boolean; bookingVars?: boolean;
 }) {
   const t = useT();
   const area = useRef<HTMLTextAreaElement>(null);
@@ -33,7 +33,7 @@ export function EmailEditor({ lang, subject, body, onSubject, onBody, vars, erro
         <div>
           <p className="text-[12px] text-[var(--muted)] mb-2">{t("Insert a variable:")}</p>
           <div className="flex flex-wrap gap-1.5" data-testid="variables">
-            {VARIABLES.filter((v) => quoteVars || !("quote" in v)).map((v) => (
+            {VARIABLES.filter((v) => (quoteVars || !("quote" in v)) && (bookingVars || !("booking" in v))).map((v) => (
               <button key={v.key} type="button" title={t(v.label)} onClick={() => insert(v.key)}
                 className="h-7 px-2.5 rounded-full border border-[var(--line)] text-[12px] font-mono hover:border-[var(--accent)]">
                 {`{${lang === "fr" ? v.fr : v.key}}`}

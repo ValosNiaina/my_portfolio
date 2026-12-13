@@ -38,3 +38,14 @@ export function fieldErrors(err: z.ZodError) {
   }
   return out;
 }
+
+/** Call booking (public form). The slot is re-checked on the server; the visitor's time zone is only used for display. */
+export const bookingSchema = z.object({
+  slot: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{3})?Z$/, { message: "slot" }),
+  name: z.string().trim().min(2, { message: "required" }).max(120),
+  email: z.string().trim().email({ message: "email" }).max(200),
+  topic: z.string().trim().max(1000).default(""),
+  locale: z.enum(["en", "fr"]).default("en"),
+  tz: z.string().max(64).default(""),
+  website: z.string().max(500).default(""), // honeypot: filled by robots only
+});

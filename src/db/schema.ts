@@ -1,6 +1,7 @@
 import {
   customType, pgTable, serial, text, integer, boolean, timestamp, jsonb, date, pgEnum, index, uniqueIndex,
 } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 
 /* ── Auth ─────────────────────────────────────────────── */
 
@@ -338,6 +339,32 @@ export const payments = pgTable("payments", {
   note: text("note").notNull().default(""),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 }, (t) => [index("payments_quote_idx").on(t.quoteId), index("payments_paid_on_idx").on(t.paidOn)]);
+
+/**
+ * Discovery calls booked on the public site. Times are stored in UTC; the slot
+ * grid is computed in Madagascar time. The partial unique index makes a double
+ * booking of the same start impossible; overlaps are also checked in a locked transaction.
+ */
+export const appointments = pgTable("appointments", {
+  id: serial("id").primaryKey(),
+  startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+  endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
+  status: text("status").notNull().default("pending"), // pending | confirmed | cancelled | done
+  name: text("name").notNull(),
+  email: text("email").notNull(),
+  topic: text("topic").notNull().default(""),
+  locale: text("locale").notNull().default("fr"),
+  visitorTz: text("visitor_tz").notNull().default(""),
+  orderId: integer("order_id").references(() => orders.id, { onDelete: "set null" }),
+  note: text("note").notNull().default(""),            // private
+  linkVersion: integer("link_version").notNull().default(1),
+  cancelledBy: text("cancelled_by"),                    // client | owner
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+}, (t) => [
+  uniqueIndex("appointments_active_start_uq").on(t.startsAt).where(sql`${t.status} in ('pending', 'confirmed')`),
+  index("appointments_starts_idx").on(t.startsAt),
+]);
 
 /* ── Analytics (first-party, cookieless) ───────────────── */
 

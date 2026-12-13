@@ -14,6 +14,7 @@ export type NotificationSummary = { unread: number; items: NotificationItem[] };
 export function useDescribe() {
   const t = useT();
   const lang = useLang();
+  const loc = useDateLocale();
   return (n: NotificationItem): { title: string; body: string; icon: IconName; tone: "accent" | "info" | "danger" } => {
     const d = n.data;
     const who = String(d.name ?? "");
@@ -22,6 +23,8 @@ export function useDescribe() {
       return { title: t("New order {ref}", { ref: String(d.ref ?? "") }), body: [who, total].filter(Boolean).join(" · "), icon: "inbox", tone: "accent" };
     }
     if (n.type === "message") return { title: t("New message from {name}", { name: who }), body: String(d.excerpt ?? ""), icon: "mail", tone: "info" };
+    if (n.type === "booking") return { title: t("New call booked by {name}", { name: who }), body: d.at ? new Date(String(d.at)).toLocaleString(loc, { timeZone: "Indian/Antananarivo", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "", icon: "calendar", tone: "accent" };
+    if (n.type === "booking_cancelled") return { title: t("Call cancelled by {name}", { name: who }), body: d.at ? new Date(String(d.at)).toLocaleString(loc, { timeZone: "Indian/Antananarivo", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "", icon: "calendar", tone: "danger" };
     if (n.type === "backup_failed") return { title: t("Automatic backup failed"), body: String(d.error ?? ""), icon: "alert", tone: "danger" };
     return { title: t("Email not sent for {ref}", { ref: String(d.ref ?? "") }), body: t("Saved in the dashboard. Check the email settings (Resend)."), icon: "alert", tone: "danger" };
   };

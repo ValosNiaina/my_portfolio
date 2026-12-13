@@ -32,6 +32,7 @@ export const NAV: Group[] = [
   { id: "business", label: "Business management", icon: "trending", items: [
     { href: "/admin/leads", label: "Leads & prospects", icon: "users" },
     { href: "/admin/orders", label: "Orders", icon: "inbox", badge: "orders" },
+    { href: "/admin/booking", label: "Call booking", icon: "calendar" },
     { href: "/admin/quotes", label: "Quotes", icon: "file" },
     { href: "/admin/revenue", label: "Revenue", icon: "euro" },
     { href: "/admin/promotions", label: "Promotions", icon: "percent" },

@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
-import { getPublishedProjects } from "@/lib/data";
+import { getPublishedProjects, getSetting } from "@/lib/data";
+import { bookingOpen } from "@/lib/booking";
 import { indexingAllowed, siteBase } from "@/lib/seo";
 
 // read on each request so new projects appear without a redeploy
@@ -17,7 +18,7 @@ const PAGES: { path: string; priority: number; changeFrequency: "weekly" | "mont
 /** Every public page in both languages, each entry listing its en/fr/x-default alternates. Sample projects are left out. */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   if (!(await indexingAllowed())) return [];
-  const [base, projects] = await Promise.all([siteBase(), getPublishedProjects()]);
+  const [base, projects, booking] = await Promise.all([siteBase(), getPublishedProjects(), getSetting("booking")]);
   const entry = (path: string, extra: Omit<MetadataRoute.Sitemap[number], "url">) =>
     (["en", "fr"] as const).map((l) => ({
       url: `${base}/${l}${path}`,
@@ -26,6 +27,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }));
   return [
     ...PAGES.flatMap((p) => entry(p.path, { changeFrequency: p.changeFrequency, priority: p.priority })),
+    ...(bookingOpen(booking) ? entry("/book", { changeFrequency: "weekly", priority: 0.5 }) : []),
     ...projects.filter((p) => !p.isSample).flatMap((p) => entry(`/work/${p.slug}`, { lastModified: p.updatedAt, changeFrequency: "monthly", priority: 0.7 })),
   ];
 }

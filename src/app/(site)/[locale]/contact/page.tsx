@@ -9,6 +9,7 @@ import { RevealText } from "@/components/ui/RevealText";
 import { Reveal } from "@/components/ui/Reveal";
 import { RollLink } from "@/components/ui/RollLink";
 import { ContactForm } from "@/components/ContactForm";
+import { bookingOpen } from "@/lib/booking";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/contact">): Promise<Metadata> {
   const locale = (await params).locale as Locale;
@@ -18,7 +19,7 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/contact"
 export default async function ContactPage({ params }: PageProps<"/[locale]/contact">) {
   const locale = (await params).locale as Locale;
   const t = getDict(locale);
-  const [profile, socials] = await Promise.all([getSetting("profile"), getSetting("socials")]);
+  const [profile, socials, booking] = await Promise.all([getSetting("profile"), getSetting("socials"), getSetting("booking")]);
   const links = [
     socials.upwork && { label: "Upwork", href: socials.upwork },
     socials.whatsapp && { label: "WhatsApp", href: waLink(socials.whatsapp) },
@@ -38,6 +39,18 @@ export default async function ContactPage({ params }: PageProps<"/[locale]/conta
           <Link href={`/${locale}/order`} className="btn btn-solid">{t.nav.order} →</Link>
         </div>
       </Reveal>
+
+      {bookingOpen(booking) && (
+        <Reveal className="mt-6 border border-[var(--line)] p-8 md:p-12 grid gap-6 md:grid-cols-12 items-center">
+          <div className="md:col-span-8" data-testid="contact-booking">
+            <p className="h3 mb-2">{t.booking.cta.title}</p>
+            <p className="text-[var(--muted)]">{t.booking.cta.text.replace("{n}", String(booking.duration))}</p>
+          </div>
+          <div className="md:col-span-4 md:justify-self-end">
+            <Link href={`/${locale}/book`} className="btn">{t.booking.cta.button} →</Link>
+          </div>
+        </Reveal>
+      )}
 
       <div className="grid gap-16 md:grid-cols-12 mt-20 md:mt-28">
         <Reveal className="md:col-span-4 space-y-10">

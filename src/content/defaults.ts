@@ -89,8 +89,8 @@ export type PricingDisplay = { visible: boolean; hiddenLabel: "quote" | "contact
 export const defaultPricing: PricingDisplay = { visible: true, hiddenLabel: "quote" };
 
 /** Dashboard notifications: which events also send you an email. */
-export type NotificationSettings = { email: { order: boolean; message: boolean } };
-export const defaultNotifications: NotificationSettings = { email: { order: true, message: true } };
+export type NotificationSettings = { email: { order: boolean; message: boolean; booking?: boolean } };
+export const defaultNotifications: NotificationSettings = { email: { order: true, message: true, booking: true } };
 
 /** Search engines & social sharing. Empty texts fall back to the profile (name, role, hero intro). */
 export type SeoSettings = {
@@ -112,6 +112,27 @@ export type QuoteSettings = {
   paymentDetails: string;  // e.g. Mobile Money / bank details, as the owner writes them
 };
 export const defaultQuoteSettings: QuoteSettings = { validityDays: 30, conditionsEn: "", conditionsFr: "", issuerDetails: "", paymentDetails: "" };
+
+/** One opening window, Madagascar time ("09:00" to "12:00"). */
+export type BookingWindow = { start: string; end: string };
+/**
+ * Call booking. Off and without hours until the owner sets them: the public
+ * page only exists once it is enabled and has at least one opening window.
+ * hours: ISO weekday ("1" = Monday … "7" = Sunday) → windows, Madagascar time.
+ */
+export type BookingSettings = {
+  enabled: boolean;
+  duration: number;      // minutes
+  buffer: number;        // minutes between two calls
+  noticeHours: number;   // earliest booking from now
+  daysAhead: number;     // latest booking
+  hours: Record<string, BookingWindow[]>;
+  blocked: string[];     // YYYY-MM-DD (Madagascar dates)
+  meetingEn: string; meetingFr: string; // how the call happens, sent in the emails
+};
+export const defaultBooking: BookingSettings = {
+  enabled: false, duration: 30, buffer: 15, noticeHours: 24, daysAhead: 21, hours: {}, blocked: [], meetingEn: "", meetingFr: "",
+};
 
 export const defaultSite: SiteSettings = {
   currency: "EUR",

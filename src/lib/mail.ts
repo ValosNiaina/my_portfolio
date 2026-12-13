@@ -7,7 +7,9 @@ export type MailResult = { status: "sent" | "failed" | "not_configured"; id?: st
  * Email via Resend. Env: RESEND_API_KEY, MAIL_FROM (a sender on a domain verified in Resend,
  * or "onboarding@resend.dev" for testing, which can only deliver to your own Resend account email).
  */
-export async function deliver(opts: { to: string; subject: string; text: string; html?: string; replyTo?: string }): Promise<MailResult> {
+export type MailAttachment = { filename: string; content: string; contentType?: string }; // content: base64
+
+export async function deliver(opts: { to: string; subject: string; text: string; html?: string; replyTo?: string; attachments?: MailAttachment[] }): Promise<MailResult> {
   const key = process.env.RESEND_API_KEY;
   if (!key) {
     console.log(`[mail] RESEND_API_KEY not set. Would send to ${opts.to}: ${opts.subject}\n${opts.text}`);
@@ -21,6 +23,7 @@ export async function deliver(opts: { to: string; subject: string; text: string;
       text: opts.text,
       ...(opts.html ? { html: opts.html } : {}),
       replyTo: opts.replyTo,
+      ...(opts.attachments?.length ? { attachments: opts.attachments.map((a) => ({ filename: a.filename, content: a.content, contentType: a.contentType })) } : {}),
     });
     if (error) {
       console.error("[mail] failed", error);

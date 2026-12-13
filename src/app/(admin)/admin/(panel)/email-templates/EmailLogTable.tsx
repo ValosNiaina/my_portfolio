@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Badge, Card, Empty, useDateLocale, useT } from "@/components/admin/ui";
 
 export type LogRow = { id: number; at: string; to: string; subject: string; template: string; kind: string; status: string; error: string | null; orderId: number | null };
-const KIND: Record<string, string> = { reply: "Reply", test: "Test", auto: "Automatic", quote: "Quote" };
+const KIND: Record<string, string> = { reply: "Reply", test: "Test", auto: "Automatic", quote: "Quote", booking: "Call booking" };
 const STATUS: Record<string, [string, "ok" | "danger" | "warn"]> = { sent: ["Sent", "ok"], failed: ["Failed", "danger"], not_configured: ["Not configured", "warn"] };
 
 export function EmailLogTable({ rows, title = "Emails sent" }: { rows: LogRow[]; title?: string }) {

@@ -9,6 +9,14 @@ type Tpl = { id: number | null; key: string | null; name: string; subjectEn: str
 const blank: Tpl = { id: null, key: null, name: "", subjectEn: "", subjectFr: "", bodyEn: "", bodyFr: "", active: true };
 const langs = (x: Tpl) => [x.subjectFr && x.bodyFr && "FR", x.subjectEn && x.bodyEn && "EN"].filter(Boolean).join(" · ");
 
+const KEY_HINT: Record<string, string> = {
+  order_received: "Used automatically after each request (when the confirmation is on).",
+  quote_sent: "Suggested when you send a quote by email.",
+  booking_received: "Sent automatically when someone books a call (if email is configured).",
+  booking_confirmed: "Sent when you confirm a call, with the calendar file.",
+  booking_cancelled: "Sent when you cancel a call from the dashboard.",
+};
+
 export function TemplatesManager({ items, examples, status }: {
   items: (Tpl & { id: number })[]; examples: { en: Vars; fr: Vars };
   status: { configured: boolean; customSender: boolean; autoConfirm: boolean; testTo: string };
@@ -65,7 +73,7 @@ export function TemplatesManager({ items, examples, status }: {
         }>
           <div className="grid gap-5" data-testid="tpl-editor">
             <div className="grid gap-4 sm:grid-cols-[1fr_auto] items-end">
-              <Field label="Template name" error={fields.name} hint={edit.key ? "Used automatically after each request (when the confirmation is on)." : undefined}>
+              <Field label="Template name" error={fields.name} hint={edit.key ? KEY_HINT[edit.key] : undefined}>
                 <Input value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} />
               </Field>
               <Toggle checked={edit.active} onChange={(v) => setEdit({ ...edit, active: v })} label="Active" />

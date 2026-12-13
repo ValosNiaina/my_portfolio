@@ -17,7 +17,7 @@ export const markNotifications = adminAction(z.object({
 });
 
 export const saveNotificationSettings = adminAction(z.object({
-  email: z.object({ order: z.boolean(), message: z.boolean() }),
+  email: z.object({ order: z.boolean(), message: z.boolean(), booking: z.boolean().optional() }),
 }), async (value) => {
   const old = await db().query.settings.findFirst({ where: eq(s.settings.key, "notifications") });
   await db().insert(s.settings).values({ key: "notifications", value, updatedAt: new Date() })

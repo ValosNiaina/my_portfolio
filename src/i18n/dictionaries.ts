@@ -124,6 +124,16 @@ const en = {
     sent: "Thanks!", sentText: "I'll get back to you soon.",
   },
   months: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+  booking: {
+    label: "Book a call", title: ["Let's talk", "about your *project*"],
+    intro: "Pick a free time for a {n}-minute call. I'll confirm it by email.",
+    tz: "Times are shown in your time zone ({tz}).", mg: "{time} in Madagascar",
+    day: "Choose a day", time: "Choose a time", none: "No free time right now. Write to me instead.", contact: "Contact me",
+    topic: "What would you like to talk about? (optional)", send: "Book this call", sending: "Booking…", change: "Change",
+    selected: "Your call", done: "Request sent", doneText: "Thanks! I'll confirm the call by email. You can also cancel it from the link in the email.",
+    taken: "Someone just booked this time. Please choose another one.", closed: "Booking is not available right now.", loading: "Loading free times…",
+    cta: { title: "Prefer to talk?", text: "Book a {n}-minute call at a time that suits you.", button: "Book a call" },
+  },
   notFound: { title: "Page not found", back: "Back home" },
 };
 
@@ -253,6 +263,16 @@ const fr: Dict = {
     sent: "Merci !", sentText: "Je vous réponds très vite.",
   },
   months: ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"],
+  booking: {
+    label: "Réserver un appel", title: ["Parlons", "de votre *projet*"],
+    intro: "Choisissez un horaire libre pour un appel de {n} minutes. Je vous le confirme par e-mail.",
+    tz: "Les horaires sont affichés dans votre fuseau horaire ({tz}).", mg: "{time} à Madagascar",
+    day: "Choisissez un jour", time: "Choisissez une heure", none: "Aucun horaire libre pour le moment. Écrivez-moi plutôt.", contact: "Me contacter",
+    topic: "De quoi souhaitez-vous parler ? (facultatif)", send: "Réserver cet appel", sending: "Réservation…", change: "Modifier",
+    selected: "Votre appel", done: "Demande envoyée", doneText: "Merci ! Je vous confirme l'appel par e-mail. Vous pourrez aussi l'annuler depuis le lien de l'e-mail.",
+    taken: "Quelqu'un vient de réserver cet horaire. Choisissez-en un autre.", closed: "La réservation n'est pas disponible pour le moment.", loading: "Chargement des horaires libres…",
+    cta: { title: "Vous préférez en parler ?", text: "Réservez un appel de {n} minutes au moment qui vous convient.", button: "Réserver un appel" },
+  },
   notFound: { title: "Page introuvable", back: "Retour à l'accueil" },
 };
 

@@ -17,7 +17,7 @@ import { purgeEmailLog } from "@/lib/email-templates";
  */
 export const BACKUP_TABLES = [
   "settings", "service_categories", "service_subcategories", "services", "projects", "project_images",
-  "testimonials", "brands", "faqs", "promotions", "orders", "notifications", "reactions", "email_templates", "email_log", "quotes", "quote_lines", "payments",
+  "testimonials", "brands", "faqs", "promotions", "orders", "notifications", "reactions", "email_templates", "email_log", "quotes", "quote_lines", "payments", "appointments",
 ] as const;
 export type BackupTable = (typeof BACKUP_TABLES)[number];
 
@@ -105,7 +105,7 @@ export async function restorePreview(f: BackupFile) {
   const now = await exportContent();
   const name: Partial<Record<BackupTable, (r: Record<string, unknown>) => string>> = {
     projects: (r) => String(r.title_en ?? ""), services: (r) => String(r.name_en ?? ""), service_categories: (r) => String(r.title_en ?? ""),
-    testimonials: (r) => String(r.name ?? ""), brands: (r) => String(r.name ?? ""), faqs: (r) => String(r.question_en || r.question_fr || ""), email_templates: (r) => String(r.name ?? ""), quotes: (r) => `${r.number} · ${r.client_name}`, payments: (r) => `${r.paid_on} · ${r.label || r.client}`, promotions: (r) => String(r.name ?? ""),
+    testimonials: (r) => String(r.name ?? ""), brands: (r) => String(r.name ?? ""), faqs: (r) => String(r.question_en || r.question_fr || ""), email_templates: (r) => String(r.name ?? ""), quotes: (r) => `${r.number} · ${r.client_name}`, payments: (r) => `${r.paid_on} · ${r.label || r.client}`, appointments: (r) => `${String(r.starts_at).slice(0, 16)} · ${r.name}`, promotions: (r) => String(r.name ?? ""),
     orders: (r) => `${r.ref} · ${r.name}`,
   };
   return BACKUP_TABLES.map((t) => {

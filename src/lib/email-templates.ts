@@ -3,7 +3,7 @@ import { and, eq, gte, inArray, lt, sql } from "drizzle-orm";
 import { db, schema as s } from "@/db";
 import { getSetting } from "@/lib/data";
 import { siteBase } from "@/lib/seo";
-import { deliver } from "@/lib/mail";
+import { deliver, type MailAttachment } from "@/lib/mail";
 import { renderTemplate, textToHtml, type Vars } from "@/lib/email-templates-core";
 import { formatMinor } from "@/lib/quote-core";
 
@@ -19,6 +19,7 @@ export async function varsForOrder(o: Pick<Order, "name" | "ref" | "items" | "ca
     request_date: o.createdAt.toLocaleDateString(fr ? "fr-FR" : "en-GB", { timeZone: "Indian/Antananarivo", day: "numeric", month: "long", year: "numeric" }),
     my_name: profile.artistName, my_email: profile.email, website: `${base}/${fr ? "fr" : "en"}`,
     quote_number: "", quote_total: "", quote_link: "", valid_until: "",
+    appointment: "", meeting_info: "", manage_link: "",
   };
 }
 
@@ -41,7 +42,9 @@ export async function exampleVars(locale: string): Promise<Vars> {
     name: locale === "fr" ? "Prénom Nom (exemple)" : "First Last (example)", ref: "VN-EXAMPLE",
     items: [{ nameEn: "Example service", nameFr: "Service d'exemple" }] as Order["items"], categoryTitle: "", createdAt: new Date(),
   }, locale);
-  return { ...v, quote_number: "D-0000-0000", quote_total: formatMinor(45000, "EUR", fr ? "fr" : "en"), quote_link: `${v.website.replace(/\/(en|fr)$/, "")}/api/quote?t=…`, valid_until: fr ? "31 décembre (exemple)" : "31 December (example)" };
+  return { ...v, quote_number: "D-0000-0000", quote_total: formatMinor(45000, "EUR", fr ? "fr" : "en"), quote_link: `${v.website.replace(/\/(en|fr)$/, "")}/api/quote?t=…`, valid_until: fr ? "31 décembre (exemple)" : "31 December (example)",
+    appointment: fr ? "mardi 6 janvier, 10:00 (heure de Paris) · 12:00 à Madagascar (exemple)" : "Tuesday 6 January, 10:00 (Paris time) · 12:00 in Madagascar (example)",
+    meeting_info: fr ? "(vos informations d'appel)" : "(your call details)", manage_link: `${v.website.replace(/\/(en|fr)$/, "")}/api/booking/manage?t=…` };
 }
 
 export function pickLang(t: { subjectEn: string; subjectFr: string; bodyEn: string; bodyFr: string }, locale: string) {
@@ -61,11 +64,11 @@ export async function sentLastHour() {
 
 /** Send one email (plain text + escaped HTML) and record it in email_log. */
 export async function sendLogged(m: {
-  to: string; subject: string; body: string; locale: string; kind: "reply" | "test" | "auto" | "quote";
-  orderId?: number | null; templateId?: number | null; templateName?: string; replyTo?: string;
+  to: string; subject: string; body: string; locale: string; kind: "reply" | "test" | "auto" | "quote" | "booking";
+  orderId?: number | null; templateId?: number | null; templateName?: string; replyTo?: string; attachments?: MailAttachment[];
 }) {
   const profile = await getSetting("profile");
-  const r = await deliver({ to: m.to, subject: m.subject, text: m.body, html: textToHtml(m.body, profile.artistName), replyTo: m.replyTo ?? profile.email });
+  const r = await deliver({ to: m.to, subject: m.subject, text: m.body, html: textToHtml(m.body, profile.artistName), replyTo: m.replyTo ?? profile.email, attachments: m.attachments });
   const [row] = await db().insert(s.emailLog).values({
     toEmail: m.to, orderId: m.orderId ?? null, templateId: m.templateId ?? null, templateName: m.templateName ?? "", kind: m.kind,
     locale: m.locale, subject: m.subject, body: m.body, status: r.status, providerId: r.id ?? null, error: r.error ?? null,

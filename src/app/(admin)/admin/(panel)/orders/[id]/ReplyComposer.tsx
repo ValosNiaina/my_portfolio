@@ -31,7 +31,7 @@ export function ReplyComposer({ orderId, to, clientLang, templates, vars, config
         <Field label="Template">
           <Select value={tplId ?? ""} data-testid="reply-template" onChange={(e) => { const id = e.target.value ? Number(e.target.value) : null; setTplId(id); load(id, lang); }}>
             <option value="">{t("Blank email")}</option>
-            {templates.filter((x) => !/\{(quote_|lien_devis|numéro_devis|total_devis)/.test(x.bodyEn + x.bodyFr)).map((x) => <option key={x.id} value={x.id}>{t(x.name)}</option>)}
+            {templates.filter((x) => !/\{(quote_|lien_devis|numéro_devis|total_devis|appointment|rendez_vous|meeting_info|infos_appel|manage_link|lien_rendez_vous)/.test(x.bodyEn + x.bodyFr)).map((x) => <option key={x.id} value={x.id}>{t(x.name)}</option>)}
           </Select>
         </Field>
         <Field label="Language" hint={t("The client wrote in {lang}.", { lang: clientLang.toUpperCase() })}>
@@ -41,7 +41,7 @@ export function ReplyComposer({ orderId, to, clientLang, templates, vars, config
         </Field>
       </div>
       {missing && <p className="text-[13px] text-[var(--danger-text)]">{t("This template has no text in this language yet.")}</p>}
-      <EmailEditor key={`${tplId}-${lang}`} quoteVars={false} lang={lang} vars={vars[lang]} previewNote="as the client will receive it"
+      <EmailEditor key={`${tplId}-${lang}`} quoteVars={false} bookingVars={false} lang={lang} vars={vars[lang]} previewNote="as the client will receive it"
         subject={subject} body={body} onSubject={setSubject} onBody={setBody} errors={{ subject: fields.subject, body: fields.body }} />
       <div className="flex flex-wrap items-center gap-3">
         <Button disabled={pending || !configured || !subject.trim() || !body.trim()} data-testid="reply-send" onClick={async () => {

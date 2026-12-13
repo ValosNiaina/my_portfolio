@@ -19,6 +19,9 @@ export const VARIABLES = [
   { key: "quote_total", fr: "total_devis", label: "Quote total (quote emails only)", quote: true },
   { key: "quote_link", fr: "lien_devis", label: "Private link to the quote PDF (quote emails only)", quote: true },
   { key: "valid_until", fr: "valable_jusqu_au", label: "Quote validity date (quote emails only)", quote: true },
+  { key: "appointment", fr: "rendez_vous", label: "Date and time of the call, in the client's time zone (booking emails only)", booking: true },
+  { key: "meeting_info", fr: "infos_appel", label: "How the call happens, from the booking settings (booking emails only)", booking: true },
+  { key: "manage_link", fr: "lien_rendez_vous", label: "Private link to see or cancel the call (booking emails only)", booking: true },
 ] as const;
 export type VarKey = (typeof VARIABLES)[number]["key"];
 export type Vars = Record<VarKey, string>;
