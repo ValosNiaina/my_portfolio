@@ -238,6 +238,43 @@ export const orders = pgTable("orders", {
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 }, (t) => [index("orders_status_idx").on(t.status)]);
 
+/* ── Email templates ──────────────────────────────────── */
+
+/**
+ * Reusable emails in FR/EN with {variables}. `key` marks a template used
+ * automatically by the site (e.g. "order_received"); those cannot be deleted.
+ */
+export const emailTemplates = pgTable("email_templates", {
+  id: serial("id").primaryKey(),
+  key: text("key").unique(),
+  name: text("name").notNull(),
+  subjectEn: text("subject_en").notNull().default(""),
+  subjectFr: text("subject_fr").notNull().default(""),
+  bodyEn: text("body_en").notNull().default(""),
+  bodyFr: text("body_fr").notNull().default(""),
+  active: boolean("active").notNull().default(true),
+  sort: integer("sort").notNull().default(0),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+/** Every email sent to a client or as a test: to whom, when, which template, and what Resend answered. */
+export const emailLog = pgTable("email_log", {
+  id: serial("id").primaryKey(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  toEmail: text("to_email").notNull(),
+  orderId: integer("order_id").references(() => orders.id, { onDelete: "set null" }),
+  templateId: integer("template_id").references(() => emailTemplates.id, { onDelete: "set null" }),
+  templateName: text("template_name").notNull().default(""),
+  kind: text("kind").notNull().default("reply"), // reply | test | auto
+  locale: text("locale").notNull().default("en"),
+  subject: text("subject").notNull(),
+  body: text("body").notNull().default(""),
+  status: text("status").notNull(), // sent | failed | not_configured
+  providerId: text("provider_id"),
+  error: text("error"),
+}, (t) => [index("email_log_order_idx").on(t.orderId), index("email_log_created_idx").on(t.createdAt)]);
+
 /* ── Analytics (first-party, cookieless) ───────────────── */
 
 /**

@@ -4,6 +4,7 @@ import { and, desc, eq, lt, notInArray, sql } from "drizzle-orm";
 import { db, schema as s } from "@/db";
 import { purgeImage } from "@/lib/storage";
 import { notify } from "@/lib/notifications";
+import { purgeEmailLog } from "@/lib/email-templates";
 
 /**
  * Backups of the site content, kept in the database.
@@ -16,7 +17,7 @@ import { notify } from "@/lib/notifications";
  */
 export const BACKUP_TABLES = [
   "settings", "service_categories", "service_subcategories", "services", "projects", "project_images",
-  "testimonials", "brands", "faqs", "promotions", "orders", "notifications", "reactions",
+  "testimonials", "brands", "faqs", "promotions", "orders", "notifications", "reactions", "email_templates", "email_log",
 ] as const;
 export type BackupTable = (typeof BACKUP_TABLES)[number];
 
@@ -104,7 +105,7 @@ export async function restorePreview(f: BackupFile) {
   const now = await exportContent();
   const name: Partial<Record<BackupTable, (r: Record<string, unknown>) => string>> = {
     projects: (r) => String(r.title_en ?? ""), services: (r) => String(r.name_en ?? ""), service_categories: (r) => String(r.title_en ?? ""),
-    testimonials: (r) => String(r.name ?? ""), brands: (r) => String(r.name ?? ""), faqs: (r) => String(r.question_en || r.question_fr || ""), promotions: (r) => String(r.name ?? ""),
+    testimonials: (r) => String(r.name ?? ""), brands: (r) => String(r.name ?? ""), faqs: (r) => String(r.question_en || r.question_fr || ""), email_templates: (r) => String(r.name ?? ""), promotions: (r) => String(r.name ?? ""),
     orders: (r) => `${r.ref} · ${r.name}`,
   };
   return BACKUP_TABLES.map((t) => {
@@ -189,5 +190,6 @@ async function runDaily(by: string) {
     if (!result.ok) await notify({ type: "backup_failed", href: "/admin/backups", data: { error: result.error.slice(0, 140) } });
   }
   const purged = await purgeTrash().catch((e) => { console.error("[backup] trash purge failed", e); return 0; });
+  await purgeEmailLog().catch((e) => console.error("[backup] email log purge failed", e));
   return { backup: result, purged };
 }

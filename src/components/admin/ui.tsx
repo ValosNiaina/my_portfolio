@@ -118,7 +118,7 @@ export function Field({ label, hint, error, children, className = "" }: { label:
 export function Input(props: React.InputHTMLAttributes<HTMLInputElement>) {
   return <input {...props} className={`${base} ${props.className ?? ""}`} />;
 }
-export function Textarea(props: React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
+export function Textarea(props: React.ComponentProps<"textarea">) {
   return <textarea rows={4} {...props} className={`${base} resize-y ${props.className ?? ""}`} />;
 }
 export function Select(props: React.SelectHTMLAttributes<HTMLSelectElement>) {

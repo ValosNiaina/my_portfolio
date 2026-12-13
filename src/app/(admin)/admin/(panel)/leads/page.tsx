@@ -49,7 +49,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
                     <p className="mt-3 text-[14px]"><span className="text-[var(--muted)]">{t("Interested in:")}</span> {o.categoryTitle}{o.items.length ? ` · ${o.items.map((i) => (ln === "fr" ? i.nameFr || i.nameEn : i.nameEn)).join(", ")}` : ""}</p>
                     <p className="mt-1 text-[14px] text-[var(--muted)] line-clamp-2">{o.description}</p>
                     <p className="mt-3 text-[12px] text-[var(--muted)]">
-                      {t("Submitted")} {when(o.createdAt, ln)} · {o.visitorId ? t("activity history available") : t("no activity history")} · <Link className="underline" href={`/admin/orders/${o.id}`}>{t("View details")}</Link>
+                      {t("Submitted")} {when(o.createdAt, ln)} · {o.visitorId ? t("activity history available") : t("no activity history")} · <Link className="underline" href={`/admin/orders/${o.id}`}>{t("View details")}</Link> · <Link className="underline" href={`/admin/orders/${o.id}#reply`}>{t("Reply with a template")}</Link>
                     </p>
                   </div>
                   <LeadStatusSelect id={o.id} status={o.leadStatus} compact />

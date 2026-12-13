@@ -8,6 +8,7 @@ import {
   catalog, suggestedFields, defaultAvailability, defaultProfile, defaultSite, defaultSocials, defaultStats, defaultToolkit,
 } from "../src/content/defaults";
 import { SAMPLE_PROJECTS, sampleCategorySlug } from "../src/content/samples";
+import { STARTER_TEMPLATES } from "../src/content/email-templates";
 
 const url = process.env.DATABASE_URL_UNPOOLED || process.env.POSTGRES_URL_NON_POOLING || process.env.DATABASE_URL || process.env.POSTGRES_URL;
 if (!url) { console.log("[seed] DATABASE_URL not set, skipping."); process.exit(0); }
@@ -149,6 +150,15 @@ if (!photoFlag) {
   }
   await db.insert(s.settings).values({ key: "photo", value: { seeded: true } }).onConflictDoNothing();
 }
+
+// Email templates: the starting set is added once (settings.email_templates); the automatic
+// "order_received" template is always present (it can be switched off, not deleted).
+const [eflag] = await db.select().from(s.settings).where(eq(s.settings.key, "email_templates"));
+if (!eflag) {
+  await db.insert(s.emailTemplates).values(STARTER_TEMPLATES).onConflictDoNothing();
+  await db.insert(s.settings).values({ key: "email_templates", value: { seeded: true } }).onConflictDoNothing();
+  console.log("[seed] starting email templates added");
+} else await db.insert(s.emailTemplates).values(STARTER_TEMPLATES[0]).onConflictDoNothing();
 
 await client.end();
 console.log("[seed] done");

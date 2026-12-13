@@ -9,6 +9,7 @@ import { ownerEmail, sendMail } from "@/lib/mail";
 import { formatMoney, waLink } from "@/lib/format";
 import { refreshAdmin } from "@/lib/revalidate";
 import { notify } from "@/lib/notifications";
+import { sendOrderReceived } from "@/lib/email-templates";
 
 export async function POST(req: Request) {
   if (!hasDb()) return NextResponse.json({ ok: false, error: "generic" }, { status: 503 });
@@ -89,18 +90,9 @@ export async function POST(req: Request) {
     else if (process.env.RESEND_API_KEY) await notify({ type: "mail_failed", orderId: order.id, href: `/admin/orders/${order.id}`, data: { ref, name: o.name } });
   }
 
-  // Client confirmation only when a verified sender domain is configured.
-  if (process.env.MAIL_CONFIRM_CLIENT === "1") {
-    const fr = o.locale === "fr";
-    await sendMail({
-      to: o.email,
-      replyTo: profile.email,
-      subject: fr ? `Votre demande ${ref} · ${profile.artistName}` : `Your request ${ref} · ${profile.artistName}`,
-      text: fr
-        ? `Bonjour ${o.name},\n\nMerci pour votre demande (${ref}). Je vous réponds sous 48 heures.\n\n${lines.map((l) => `• ${l.nameFr}`).join("\n")}\n\n${profile.artistName}`
-        : `Hi ${o.name},\n\nThanks for your request (${ref}). I'll reply within 48 hours.\n\n${lines.map((l) => `• ${l.nameEn}`).join("\n")}\n\n${profile.artistName}`,
-    });
-  }
+  // Client confirmation only when a verified sender domain is configured (MAIL_CONFIRM_CLIENT=1).
+  // Text: the "Request received" email template, editable in the dashboard (Email templates).
+  if (process.env.MAIL_CONFIRM_CLIENT === "1") await sendOrderReceived(order);
 
   refreshAdmin();
   return NextResponse.json({ ok: true, ref });

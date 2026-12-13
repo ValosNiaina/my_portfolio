@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { eq } from "drizzle-orm";
+import { asc, desc, eq } from "drizzle-orm";
 import { requireAdminPage } from "@/lib/auth";
 import { db, schema as s } from "@/db";
 import { formatMoney, waLink } from "@/lib/format";
@@ -12,6 +12,10 @@ import { duration, pagePath, place, sourceText, when } from "@/components/admin/
 import { getAdminLang } from "@/lib/admin/i18n-server";
 import { dateLocale, makeT } from "@/lib/admin/i18n";
 import { markOrderNotificationsRead } from "@/lib/notifications";
+import { varsForOrder } from "@/lib/email-templates";
+import { mailConfigured } from "@/lib/mail";
+import { ReplyComposer } from "./ReplyComposer";
+import { EmailLogTable } from "../../email-templates/EmailLogTable";
 
 export default async function OrderDetail({ params }: PageProps<"/admin/orders/[id]">) {
   await requireAdminPage();
@@ -33,6 +37,11 @@ export default async function OrderDetail({ params }: PageProps<"/admin/orders/[
     { ts: o.createdAt.toISOString(), text: t("Submitted this request"), sub: "" },
   ].sort((a, b) => +new Date(a.ts) - +new Date(b.ts)) : [];
   const firstVisit = history?.views[0];
+  const [templates, varsEn, varsFr, emails] = await Promise.all([
+    db().select().from(s.emailTemplates).where(eq(s.emailTemplates.active, true)).orderBy(asc(s.emailTemplates.sort), asc(s.emailTemplates.id)),
+    varsForOrder(o, "en"), varsForOrder(o, "fr"),
+    db().select().from(s.emailLog).where(eq(s.emailLog.orderId, o.id)).orderBy(desc(s.emailLog.createdAt)).limit(20),
+  ]);
   const row = (k: string, v: React.ReactNode) => (
     <div className="grid sm:grid-cols-[180px_1fr] gap-1 py-3 border-b border-[var(--line)] last:border-0">
       <dt className="text-[13px] text-[var(--muted)]">{t(k)}</dt><dd className="break-words whitespace-pre-wrap">{v || "—"}</dd>
@@ -60,6 +69,11 @@ export default async function OrderDetail({ params }: PageProps<"/admin/orders/[
               {row("Deadline", o.deadline)}
               {row("Budget", o.budget)}
             </dl>
+          </Card>
+          <Card title="Reply by email">
+            <ReplyComposer orderId={o.id} to={o.email} clientLang={o.locale === "fr" ? "fr" : "en"} configured={mailConfigured()} vars={{ en: varsEn, fr: varsFr }}
+              templates={templates.map((x) => ({ id: x.id, name: x.name, subjectEn: x.subjectEn, subjectFr: x.subjectFr, bodyEn: x.bodyEn, bodyFr: x.bodyFr }))} />
+            {emails.length > 0 && <EmailLogTable title="Emails sent for this request" rows={emails.map((l) => ({ id: l.id, at: l.createdAt.toISOString(), to: l.toEmail, subject: l.subject, template: l.templateName, kind: l.kind, status: l.status, error: l.error, orderId: null }))} />}
           </Card>
           <Card title="Activity before this request">
             {!history || (history.views.length === 0 && history.events.length === 0) ? (
