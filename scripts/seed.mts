@@ -158,7 +158,7 @@ if (!eflag) {
   await db.insert(s.emailTemplates).values(STARTER_TEMPLATES).onConflictDoNothing();
   await db.insert(s.settings).values({ key: "email_templates", value: { seeded: true } }).onConflictDoNothing();
   console.log("[seed] starting email templates added");
-} else await db.insert(s.emailTemplates).values(STARTER_TEMPLATES[0]).onConflictDoNothing();
+} else await db.insert(s.emailTemplates).values(STARTER_TEMPLATES.filter((t) => t.key)).onConflictDoNothing();
 
 await client.end();
 console.log("[seed] done");

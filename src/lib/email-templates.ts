@@ -5,6 +5,7 @@ import { getSetting } from "@/lib/data";
 import { siteBase } from "@/lib/seo";
 import { deliver } from "@/lib/mail";
 import { renderTemplate, textToHtml, type Vars } from "@/lib/email-templates-core";
+import { formatMinor } from "@/lib/quote-core";
 
 type Order = typeof s.orders.$inferSelect;
 
@@ -17,15 +18,30 @@ export async function varsForOrder(o: Pick<Order, "name" | "ref" | "items" | "ca
     name: o.name, reference: o.ref, services,
     request_date: o.createdAt.toLocaleDateString(fr ? "fr-FR" : "en-GB", { timeZone: "Indian/Antananarivo", day: "numeric", month: "long", year: "numeric" }),
     my_name: profile.artistName, my_email: profile.email, website: `${base}/${fr ? "fr" : "en"}`,
+    quote_number: "", quote_total: "", quote_link: "", valid_until: "",
+  };
+}
+
+/** Values for a quote email: the order's values (or the quote's client) plus the quote's number, total, link and date. */
+export async function varsForQuote(q: typeof s.quotes.$inferSelect, link: string, locale: string): Promise<Vars> {
+  const fr = locale === "fr";
+  const [o] = q.orderId ? await db().select().from(s.orders).where(eq(s.orders.id, q.orderId)) : [];
+  const base = await varsForOrder(o ?? { name: q.clientName, ref: q.number, items: [], categoryTitle: q.title, createdAt: q.createdAt }, locale);
+  return {
+    ...base, name: q.clientName,
+    quote_number: q.number, quote_total: formatMinor(q.total, q.currency, fr ? "fr" : "en"), quote_link: link,
+    valid_until: new Date(`${q.validUntil}T12:00:00+03:00`).toLocaleDateString(fr ? "fr-FR" : "en-GB", { timeZone: "Indian/Antananarivo", day: "numeric", month: "long", year: "numeric" }),
   };
 }
 
 /** Example values for the preview and the test email (clearly fake). */
 export async function exampleVars(locale: string): Promise<Vars> {
-  return varsForOrder({
+  const fr = locale === "fr";
+  const v = await varsForOrder({
     name: locale === "fr" ? "Prénom Nom (exemple)" : "First Last (example)", ref: "VN-EXAMPLE",
     items: [{ nameEn: "Example service", nameFr: "Service d'exemple" }] as Order["items"], categoryTitle: "", createdAt: new Date(),
   }, locale);
+  return { ...v, quote_number: "D-0000-0000", quote_total: formatMinor(45000, "EUR", fr ? "fr" : "en"), quote_link: `${v.website.replace(/\/(en|fr)$/, "")}/api/quote?t=…`, valid_until: fr ? "31 décembre (exemple)" : "31 December (example)" };
 }
 
 export function pickLang(t: { subjectEn: string; subjectFr: string; bodyEn: string; bodyFr: string }, locale: string) {
@@ -39,13 +55,13 @@ export function pickLang(t: { subjectEn: string; subjectFr: string; bodyEn: stri
 export const HOURLY_LIMIT = 30;
 export async function sentLastHour() {
   const [r] = await db().select({ n: sql<number>`count(*)::int` }).from(s.emailLog)
-    .where(and(gte(s.emailLog.createdAt, new Date(Date.now() - 3600_000)), inArray(s.emailLog.kind, ["reply", "test"])));
+    .where(and(gte(s.emailLog.createdAt, new Date(Date.now() - 3600_000)), inArray(s.emailLog.kind, ["reply", "test", "quote"])));
   return r.n;
 }
 
 /** Send one email (plain text + escaped HTML) and record it in email_log. */
 export async function sendLogged(m: {
-  to: string; subject: string; body: string; locale: string; kind: "reply" | "test" | "auto";
+  to: string; subject: string; body: string; locale: string; kind: "reply" | "test" | "auto" | "quote";
   orderId?: number | null; templateId?: number | null; templateName?: string; replyTo?: string;
 }) {
   const profile = await getSetting("profile");

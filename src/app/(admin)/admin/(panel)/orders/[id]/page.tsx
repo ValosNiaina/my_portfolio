@@ -4,7 +4,7 @@ import { asc, desc, eq } from "drizzle-orm";
 import { requireAdminPage } from "@/lib/auth";
 import { db, schema as s } from "@/db";
 import { formatMoney, waLink } from "@/lib/format";
-import { Card, PageHead } from "@/components/admin/ui";
+import { Badge, Card, PageHead } from "@/components/admin/ui";
 import { OrderControls } from "./OrderControls";
 import { LeadStatusSelect } from "../../leads/LeadStatusSelect";
 import { historyFor, summarize } from "@/lib/analytics/activity";
@@ -16,6 +16,9 @@ import { varsForOrder } from "@/lib/email-templates";
 import { mailConfigured } from "@/lib/mail";
 import { ReplyComposer } from "./ReplyComposer";
 import { EmailLogTable } from "../../email-templates/EmailLogTable";
+import { NewQuoteButton } from "../../quotes/QuoteClient";
+import { QUOTE_STATUS } from "../../quotes/status";
+import { formatMinor } from "@/lib/quote-core";
 
 export default async function OrderDetail({ params }: PageProps<"/admin/orders/[id]">) {
   await requireAdminPage();
@@ -37,6 +40,7 @@ export default async function OrderDetail({ params }: PageProps<"/admin/orders/[
     { ts: o.createdAt.toISOString(), text: t("Submitted this request"), sub: "" },
   ].sort((a, b) => +new Date(a.ts) - +new Date(b.ts)) : [];
   const firstVisit = history?.views[0];
+  const quotes = await db().select().from(s.quotes).where(eq(s.quotes.orderId, o.id)).orderBy(asc(s.quotes.id));
   const [templates, varsEn, varsFr, emails] = await Promise.all([
     db().select().from(s.emailTemplates).where(eq(s.emailTemplates.active, true)).orderBy(asc(s.emailTemplates.sort), asc(s.emailTemplates.id)),
     varsForOrder(o, "en"), varsForOrder(o, "fr"),
@@ -109,6 +113,22 @@ export default async function OrderDetail({ params }: PageProps<"/admin/orders/[
               {row("Email notification", o.emailSent ? t("Sent") : t("Not sent (check email settings)"))}
               {row("Submitted", o.createdAt.toLocaleString(loc, { timeZone: "Indian/Antananarivo" }))}
             </dl>
+          </Card>
+          <Card title="Quotes">
+            <div className="grid gap-3" data-testid="order-quotes">
+              {quotes.length === 0 ? <p className="text-[14px] text-[var(--muted)]">{t("No quote for this request yet.")}</p> : (
+                <ul className="grid gap-2">
+                  {quotes.map((q) => (
+                    <li key={q.id} className="flex flex-wrap items-center gap-2 text-[14px]">
+                      <Link className="font-medium underline underline-offset-4" href={`/admin/quotes/${q.id}`}>{q.number}</Link>
+                      <Badge tone={QUOTE_STATUS[q.status]?.tone ?? "muted"}>{QUOTE_STATUS[q.status]?.label ?? q.status}</Badge>
+                      <span className="ml-auto tabular-nums">{formatMinor(q.total, q.currency, lang)}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <div><NewQuoteButton orderId={o.id} label={t("Create a quote")} /></div>
+            </div>
           </Card>
           <Card title="Lead status"><LeadStatusSelect id={o.id} status={o.leadStatus} /></Card>
           <Card title="Order status"><OrderControls id={o.id} status={o.status} /></Card>

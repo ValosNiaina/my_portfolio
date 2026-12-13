@@ -21,7 +21,7 @@ const nextConfig: NextConfig = {
       }
     : {
         // share-card fonts are read from disk at runtime
-        outputFileTracingIncludes: { "/api/og": ["./assets/fonts/*.woff"] },
+        outputFileTracingIncludes: { "/api/og": ["./assets/fonts/*.woff"], "/api/quote": ["./assets/fonts/*.ttf"], "/api/admin/quotes/**": ["./assets/fonts/*.ttf"] },
         // Security headers (served by Vercel; static exports can't set headers)
         async headers() {
           return [

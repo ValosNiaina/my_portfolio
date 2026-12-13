@@ -275,6 +275,52 @@ export const emailLog = pgTable("email_log", {
   error: text("error"),
 }, (t) => [index("email_log_order_idx").on(t.orderId), index("email_log_created_idx").on(t.createdAt)]);
 
+/* ── Quotes ────────────────────────────────────────────── */
+
+/**
+ * Quotes (devis). Amounts are integers in minor units: cents for EUR (and other
+ * 2-decimal currencies), whole Ariary for MGA. Totals are always computed on
+ * the server from the lines. A sent quote is frozen; `linkVersion` changes
+ * when it goes back to draft, which cancels links already sent.
+ */
+export const quotes = pgTable("quotes", {
+  id: serial("id").primaryKey(),
+  number: text("number").notNull().unique(),
+  orderId: integer("order_id").references(() => orders.id, { onDelete: "set null" }),
+  status: text("status").notNull().default("draft"), // draft | sent | accepted | refused
+  locale: text("locale").notNull().default("fr"),
+  currency: text("currency").notNull().default("EUR"),
+  clientName: text("client_name").notNull(),
+  clientEmail: text("client_email").notNull().default(""),
+  clientCompany: text("client_company").notNull().default(""),
+  title: text("title").notNull().default(""),
+  intro: text("intro").notNull().default(""),
+  conditions: text("conditions").notNull().default(""),
+  validUntil: date("valid_until").notNull(),
+  discountPct: integer("discount_pct").notNull().default(0),
+  subtotal: integer("subtotal").notNull().default(0),
+  discount: integer("discount").notNull().default(0),
+  total: integer("total").notNull().default(0),
+  linkVersion: integer("link_version").notNull().default(1),
+  sentAt: timestamp("sent_at", { withTimezone: true }),
+  decidedAt: timestamp("decided_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+}, (t) => [index("quotes_order_idx").on(t.orderId), index("quotes_status_idx").on(t.status)]);
+
+export const quoteLines = pgTable("quote_lines", {
+  id: serial("id").primaryKey(),
+  quoteId: integer("quote_id").notNull().references(() => quotes.id, { onDelete: "cascade" }),
+  sort: integer("sort").notNull().default(0),
+  label: text("label").notNull(),
+  details: text("details").notNull().default(""),
+  quantity: integer("quantity").notNull().default(1),
+  unitPrice: integer("unit_price").notNull().default(0),
+  discountPct: integer("discount_pct").notNull().default(0),
+  total: integer("total").notNull().default(0),
+  serviceId: integer("service_id").references(() => services.id, { onDelete: "set null" }),
+}, (t) => [index("quote_lines_quote_idx").on(t.quoteId)]);
+
 /* ── Analytics (first-party, cookieless) ───────────────── */
 
 /**

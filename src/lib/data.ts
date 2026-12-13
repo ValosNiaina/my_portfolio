@@ -4,8 +4,8 @@ import { and, asc, eq } from "drizzle-orm";
 import { db, hasDb, schema as s } from "@/db";
 import { getPromotions, getVisitorPricing, quoteService, type Market, type PriceQuote } from "@/lib/pricing";
 import {
-  catalog, suggestedFields, defaultAvailability, defaultBrandsDisplay, defaultNotifications, defaultPricing, defaultProfile, defaultSite, defaultSeo, defaultSocials, defaultStats, defaultToolkit,
-  type Availability, type BrandsDisplay, type NotificationSettings, type PricingDisplay, type Profile, type SeoSettings, type SiteSettings, type Socials, type Stat, type ToolGroup,
+  catalog, suggestedFields, defaultAvailability, defaultBrandsDisplay, defaultNotifications, defaultPricing, defaultProfile, defaultSite, defaultQuoteSettings, defaultSeo, defaultSocials, defaultStats, defaultToolkit,
+  type Availability, type BrandsDisplay, type NotificationSettings, type PricingDisplay, type Profile, type QuoteSettings, type SeoSettings, type SiteSettings, type Socials, type Stat, type ToolGroup,
 } from "@/content/defaults";
 
 export const SETTING_DEFAULTS = {
@@ -19,9 +19,10 @@ export const SETTING_DEFAULTS = {
   pricing: defaultPricing,
   notifications: defaultNotifications,
   seo: defaultSeo,
+  quotes: defaultQuoteSettings,
 } as const;
 export type SettingKey = keyof typeof SETTING_DEFAULTS;
-type SettingType = { profile: Profile; socials: Socials; availability: Availability; stats: Stat[]; toolkit: ToolGroup[]; site: SiteSettings; brands: BrandsDisplay; pricing: PricingDisplay; notifications: NotificationSettings; seo: SeoSettings };
+type SettingType = { profile: Profile; socials: Socials; availability: Availability; stats: Stat[]; toolkit: ToolGroup[]; site: SiteSettings; brands: BrandsDisplay; pricing: PricingDisplay; notifications: NotificationSettings; seo: SeoSettings; quotes: QuoteSettings };
 
 /** Read one settings row; falls back to defaults if there is no database or no row yet. */
 export async function getSetting<K extends SettingKey>(key: K): Promise<SettingType[K]> {

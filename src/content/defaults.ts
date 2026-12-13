@@ -104,6 +104,15 @@ export const defaultSeo: SeoSettings = {
   indexing: true, googleVerification: "",
 };
 
+/** Quote (devis) defaults. Empty texts are simply not printed: nothing legal or bank-related is pre-filled. */
+export type QuoteSettings = {
+  validityDays: number;
+  conditionsEn: string; conditionsFr: string;
+  issuerDetails: string;   // e.g. address, NIF / STAT numbers, as the owner writes them
+  paymentDetails: string;  // e.g. Mobile Money / bank details, as the owner writes them
+};
+export const defaultQuoteSettings: QuoteSettings = { validityDays: 30, conditionsEn: "", conditionsFr: "", issuerDetails: "", paymentDetails: "" };
+
 export const defaultSite: SiteSettings = {
   currency: "EUR",
   siteUrl: "https://valosniaina.github.io/my_portfolio",

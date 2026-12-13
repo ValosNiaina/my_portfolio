@@ -15,6 +15,10 @@ export const VARIABLES = [
   { key: "my_name", fr: "mon_nom", label: "Your public name" },
   { key: "my_email", fr: "mon_email", label: "Your email" },
   { key: "website", fr: "site", label: "Your website address" },
+  { key: "quote_number", fr: "numéro_devis", label: "Quote number (quote emails only)", quote: true },
+  { key: "quote_total", fr: "total_devis", label: "Quote total (quote emails only)", quote: true },
+  { key: "quote_link", fr: "lien_devis", label: "Private link to the quote PDF (quote emails only)", quote: true },
+  { key: "valid_until", fr: "valable_jusqu_au", label: "Quote validity date (quote emails only)", quote: true },
 ] as const;
 export type VarKey = (typeof VARIABLES)[number]["key"];
 export type Vars = Record<VarKey, string>;
