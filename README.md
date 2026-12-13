@@ -27,6 +27,7 @@ The dashboard is available in **English and French**: use the EN / FR switch at 
 | Projects | Create, edit, delete, publish/unpublish, reorder; multiple images (upload, drag to reorder, alt text EN/FR), category, date, role, client, tools, external links, case-study text EN/FR; "Case study" layout adds structured sections (objectives, challenges, process, solution) and measured results with an optional source, filter projects vs case studies |
 | Services & pricing | Categories, subcategories and services (EN/FR), price display (fixed / “from” / on quote), price, delivery time, active/inactive, order |
 | Testimonials | Create, edit, delete, publish/unpublish, optional photo. The section is hidden until one is published |
+| FAQ | Questions and answers EN/FR, optional category, order, publish/unpublish, "also on home page". Shown as a keyboard-accessible accordion on Services (all published, with FAQPage structured data) and on the home page (chosen ones). Hidden until one is published; nothing is pre-filled |
 | Availability | Status (available / busy / unavailable), booking month and year, message EN/FR |
 | Numbers & toolkit | “By the numbers” figures and the toolkit (Simple Icons slug, two-letter app tile, or uploaded logo) |
 | Profile | Artist name, full name, role EN/FR, biography EN/FR, location, email, photo (upload / replace / remove) |

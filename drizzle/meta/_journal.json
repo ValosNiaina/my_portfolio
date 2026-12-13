@@ -71,6 +71,13 @@
       "when": 1797194306283,
       "tag": "0009_case_studies",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797195418924,
+      "tag": "0010_faqs",
+      "breakpoints": true
     }
   ]
 }

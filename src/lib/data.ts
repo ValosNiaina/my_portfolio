@@ -194,6 +194,15 @@ export async function getPublishedTestimonials() {
     .orderBy(asc(s.testimonials.sort), asc(s.testimonials.id));
 }
 
+/* ── FAQ ── */
+
+export async function getPublishedFaqs(opts: { homeOnly?: boolean } = {}) {
+  if (!hasDb()) return [];
+  return db().select().from(s.faqs)
+    .where(opts.homeOnly ? and(eq(s.faqs.published, true), eq(s.faqs.onHome, true)) : eq(s.faqs.published, true))
+    .orderBy(asc(s.faqs.sort), asc(s.faqs.id));
+}
+
 /* ── Trusted brands ── */
 
 /** Published brands that have a logo, in the chosen order. Empty without a database. */

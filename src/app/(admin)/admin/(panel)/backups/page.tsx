@@ -24,7 +24,7 @@ export default async function BackupsPage() {
   const fmt = (d: Date) => d.toLocaleString(loc, { timeZone: "Indian/Antananarivo", dateStyle: "medium", timeStyle: "short" });
   return (
     <>
-      <PageHead title="Backups" sub="Copies of all your content: projects, services and prices, promotions, brands, testimonials, profile and settings, orders and messages. The 30 most recent are kept." />
+      <PageHead title="Backups" sub="Copies of all your content: projects, services and prices, promotions, brands, testimonials, FAQ, profile and settings, orders and messages. The 30 most recent are kept." />
       <div className="mb-6 grid gap-6 lg:grid-cols-[1.4fr_1fr]">
         <Card title="Back up now">
           <BackupControls />

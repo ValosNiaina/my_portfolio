@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
-import { getCatalog } from "@/lib/data";
+import { getCatalog, getPublishedFaqs } from "@/lib/data";
+import { Faq } from "@/components/home/Faq";
+import { faqJsonLd, localizeFaqs } from "@/lib/faq";
 import { getDict } from "@/i18n/dictionaries";
 import type { Locale } from "@/i18n/config";
 import { ServicesList } from "@/components/services/ServicesList";
@@ -13,8 +15,10 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/services
 }
 
 export default async function ServicesPage({ params }: PageProps<"/[locale]/services">) {
-  const t = getDict((await params).locale as Locale);
-  const catalog = await getCatalog();
+  const locale = (await params).locale as Locale;
+  const t = getDict(locale);
+  const [catalog, faqRows] = await Promise.all([getCatalog(), getPublishedFaqs()]);
+  const faqs = localizeFaqs(faqRows, locale);
   return (
     <>
       <section className="wrap pt-40 md:pt-52 pb-10">
@@ -23,6 +27,8 @@ export default async function ServicesPage({ params }: PageProps<"/[locale]/serv
         <p className="lead text-[var(--muted)] mt-10 max-w-[44ch]">{t.services.pageIntro}</p>
       </section>
       <ServicesList catalog={catalog} />
+      <Faq items={faqs} />
+      {faqs.length > 0 && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: faqJsonLd(faqs) }} />}
       <FinalCta />
     </>
   );

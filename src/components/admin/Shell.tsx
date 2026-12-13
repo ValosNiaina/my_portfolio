@@ -27,6 +27,7 @@ export const NAV: Group[] = [
     { href: "/admin/services", label: "Services & pricing", icon: "tag" },
     { href: "/admin/brands", label: "Trusted by", icon: "award" },
     { href: "/admin/testimonials", label: "Testimonials", icon: "quote" },
+    { href: "/admin/faq", label: "FAQ", icon: "help" },
   ] },
   { id: "business", label: "Business management", icon: "trending", items: [
     { href: "/admin/leads", label: "Leads & prospects", icon: "users" },

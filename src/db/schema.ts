@@ -149,6 +149,24 @@ export const testimonials = pgTable("testimonials", {
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 });
 
+/* ── FAQ ─────────────────────────────────────────────── */
+
+/** Questions & answers written by the owner. Never seeded: the section stays hidden until one is published. */
+export const faqs = pgTable("faqs", {
+  id: serial("id").primaryKey(),
+  questionEn: text("question_en").notNull().default(""),
+  questionFr: text("question_fr").notNull().default(""),
+  answerEn: text("answer_en").notNull().default(""),
+  answerFr: text("answer_fr").notNull().default(""),
+  categoryEn: text("category_en").notNull().default(""),
+  categoryFr: text("category_fr").notNull().default(""),
+  onHome: boolean("on_home").notNull().default(false),
+  published: boolean("published").notNull().default(false),
+  sort: integer("sort").notNull().default(0),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+}, (t) => [index("faqs_sort_idx").on(t.sort)]);
+
 /* ── Trusted brands ───────────────────────────────────── */
 
 /** Companies the owner has really worked with (or has permission to show). Never seeded. */

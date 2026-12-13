@@ -16,7 +16,7 @@ import { notify } from "@/lib/notifications";
  */
 export const BACKUP_TABLES = [
   "settings", "service_categories", "service_subcategories", "services", "projects", "project_images",
-  "testimonials", "brands", "promotions", "orders", "notifications", "reactions",
+  "testimonials", "brands", "faqs", "promotions", "orders", "notifications", "reactions",
 ] as const;
 export type BackupTable = (typeof BACKUP_TABLES)[number];
 
@@ -104,7 +104,7 @@ export async function restorePreview(f: BackupFile) {
   const now = await exportContent();
   const name: Partial<Record<BackupTable, (r: Record<string, unknown>) => string>> = {
     projects: (r) => String(r.title_en ?? ""), services: (r) => String(r.name_en ?? ""), service_categories: (r) => String(r.title_en ?? ""),
-    testimonials: (r) => String(r.name ?? ""), brands: (r) => String(r.name ?? ""), promotions: (r) => String(r.name ?? ""),
+    testimonials: (r) => String(r.name ?? ""), brands: (r) => String(r.name ?? ""), faqs: (r) => String(r.question_en || r.question_fr || ""), promotions: (r) => String(r.name ?? ""),
     orders: (r) => `${r.ref} · ${r.name}`,
   };
   return BACKUP_TABLES.map((t) => {

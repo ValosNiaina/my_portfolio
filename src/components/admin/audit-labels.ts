@@ -8,6 +8,7 @@ export const MODULES: Record<string, string> = {
   promotions: "Promotions",
   brands: "Trusted brands",
   testimonials: "Testimonials",
+  faq: "FAQ",
   orders: "Orders",
   leads: "Leads",
   settings: "Settings",
@@ -70,4 +71,5 @@ export const FIELDS: Record<string, string> = {
   month: "Month", year: "Year", messageEn: "Message (EN)", messageFr: "Message (FR)", value: "Value",
   direction: "Direction", speed: "Speed", pauseOnHover: "Pause on hover", marqueeOnMobile: "Scroll on mobile",
   textEn: "Text (EN)", textFr: "Text (FR)", company: "Company", rating: "Rating", caseStudy: "Case study sections",
+  questionEn: "Question (EN)", questionFr: "Question (FR)", answerEn: "Answer (EN)", answerFr: "Answer (FR)", categoryEn: "Category (EN)", categoryFr: "Category (FR)", onHome: "On the home page",
 };
