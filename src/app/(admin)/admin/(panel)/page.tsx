@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { and, count, countDistinct, desc, eq, inArray, isNotNull, sql, sum } from "drizzle-orm";
+import { count, countDistinct, desc, eq, inArray, sql } from "drizzle-orm";
 import { requireAdminPage } from "@/lib/auth";
 import { db, schema as s } from "@/db";
 import { getSetting } from "@/lib/data";
@@ -9,6 +9,8 @@ import { getAdminLang } from "@/lib/admin/i18n-server";
 import { dateLocale, makeT } from "@/lib/admin/i18n";
 import { report } from "@/lib/analytics/report";
 import { formatMoney } from "@/lib/format";
+import { formatMinor } from "@/lib/quote-core";
+import { receivedByCurrency, yearMg } from "@/lib/revenue";
 import { Icon, type IconName } from "@/components/admin/icons";
 import { OverviewChart } from "./OverviewChart";
 
@@ -30,20 +32,19 @@ export default async function Overview() {
     c(d.select({ n: countDistinct(sql`lower(${s.orders.email})`) }).from(s.orders).where(eq(s.orders.leadStatus, "converted"))),
     c(d.select({ n: count() }).from(s.orders).where(eq(s.orders.leadStatus, "new"))),
     c(d.select({ n: count() }).from(s.orders).where(inArray(s.orders.status, ["new", "in_progress"]))),
-    // estimated totals of completed orders, per currency (payments are not tracked yet)
-    d.select({ currency: s.orders.currency, sum: sum(s.orders.total), n: count() }).from(s.orders)
-      .where(and(eq(s.orders.status, "completed"), isNotNull(s.orders.total))).groupBy(s.orders.currency),
+    // payments recorded in Revenue this year (Madagascar time), per currency, never converted
+    receivedByCurrency(yearMg()),
     d.select().from(s.orders).orderBy(desc(s.orders.createdAt)).limit(6),
     getSetting("availability"),
     report(from, to, TZ, "day").catch(() => null),
   ]);
-  const money = revenue.filter((r) => Number(r.sum) > 0).map((r) => formatMoney(Number(r.sum), r.currency, lang));
+  const money = revenue.filter((r) => r.total > 0).map((r) => formatMinor(r.total, r.currency, lang));
   const stats: { label: string; value: string | number; sub: string; href: string; icon: IconName; hot?: boolean }[] = [
     { label: "Total projects", value: published + drafts, sub: t("{p} published · {d} drafts", { p: published, d: drafts }), href: "/admin/projects", icon: "folder" },
     { label: "Clients", value: clients, sub: t("Requests marked “converted”"), href: "/admin/leads", icon: "users" },
     { label: "New leads", value: newLeads, sub: t("Not contacted yet"), href: "/admin/leads", icon: "trending", hot: newLeads > 0 },
     { label: "Pending orders", value: pending, sub: t("New or in progress"), href: "/admin/orders", icon: "inbox", hot: pending > 0 },
-    { label: "Revenue", value: money.length ? money.join(" + ") : "—", sub: money.length ? t("Estimated prices of completed orders") : t("No completed order with a price yet"), href: "/admin/orders?status=completed", icon: "euro" },
+    { label: "Revenue", value: money.length ? money.join(" · ") : "—", sub: money.length ? t("Payments received in {year}", { year: yearMg() }) : t("No payment recorded yet"), href: "/admin/revenue", icon: "euro" },
     { label: "Website visitors", value: traffic ? traffic.totals.visitors : "—", sub: t("Last 30 days"), href: "/admin/analytics", icon: "eye" },
   ];
   const hasTraffic = !!traffic && traffic.totals.views > 0;

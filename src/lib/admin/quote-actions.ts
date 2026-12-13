@@ -8,6 +8,7 @@ import { HOURLY_LIMIT, sendLogged, sentLastHour, varsForQuote } from "@/lib/emai
 import { renderTemplate } from "@/lib/email-templates-core";
 import { factor, lineTotal, parseAmount, totals } from "@/lib/quote-core";
 import { nextNumber, signQuoteToken } from "@/lib/quotes";
+import { paidOnQuote } from "@/lib/revenue";
 import { siteBase } from "@/lib/seo";
 import { refreshAdmin } from "@/lib/revalidate";
 import { adminAction, userError } from "./action";
@@ -165,6 +166,7 @@ export const setQuoteDecision = adminAction(z.object({ id: z.number().int(), sta
 export const reopenQuote = adminAction(z.object({ id: z.number().int() }), async ({ id }) => {
   const q = await load(id);
   if (q.status === "draft") return;
+  if ((await paidOnQuote(id)).n > 0) throw userError("Payments are recorded on this quote. Delete them in Revenue first.");
   await db().update(s.quotes).set({ status: "draft", sentAt: null, decidedAt: null, linkVersion: q.linkVersion + 1, updatedAt: new Date() }).where(eq(s.quotes.id, id));
   auditNote({ target: q.number, changes: [{ field: "status", from: q.status, to: "draft" }] });
   refreshAdmin();
@@ -173,6 +175,7 @@ export const reopenQuote = adminAction(z.object({ id: z.number().int() }), async
 export const deleteQuote = adminAction(z.object({ id: z.number().int() }), async ({ id }) => {
   const q = await load(id);
   if (q.status === "accepted") throw userError("An accepted quote is kept for your records.");
+  if ((await paidOnQuote(id)).n > 0) throw userError("Payments are recorded on this quote. Delete them in Revenue first.");
   await db().delete(s.quotes).where(eq(s.quotes.id, id));
   auditNote({ target: q.number });
   refreshAdmin();

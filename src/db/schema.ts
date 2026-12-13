@@ -321,6 +321,24 @@ export const quoteLines = pgTable("quote_lines", {
   serviceId: integer("service_id").references(() => services.id, { onDelete: "set null" }),
 }, (t) => [index("quote_lines_quote_idx").on(t.quoteId)]);
 
+/**
+ * Payments you received, recorded by hand (nothing is collected online).
+ * Amounts in minor units of their own currency (cents, or whole Ariary); never converted.
+ */
+export const payments = pgTable("payments", {
+  id: serial("id").primaryKey(),
+  quoteId: integer("quote_id").references(() => quotes.id, { onDelete: "restrict" }),
+  orderId: integer("order_id").references(() => orders.id, { onDelete: "set null" }),
+  client: text("client").notNull().default(""),    // name as recorded (kept if the request is deleted)
+  label: text("label").notNull().default(""),      // quote number / request ref / free text
+  amount: integer("amount").notNull(),
+  currency: text("currency").notNull(),
+  paidOn: date("paid_on").notNull(),
+  method: text("method").notNull(),                // bank_transfer | mobile_money | cash | paypal | card | other
+  note: text("note").notNull().default(""),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (t) => [index("payments_quote_idx").on(t.quoteId), index("payments_paid_on_idx").on(t.paidOn)]);
+
 /* ── Analytics (first-party, cookieless) ───────────────── */
 
 /**
