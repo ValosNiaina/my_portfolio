@@ -65,6 +65,11 @@ const en = {
       unavailable: "Not taking new projects at the moment.",
     },
   },
+  seo: {
+    work: "Selected projects in graphic design, branding, UI/UX design, web development and animation.",
+    contact: "Get in touch to discuss your project, by email or with the guided order form.",
+    privacy: "How this website handles your data: visit statistics, consent and your rights.",
+  },
   faq: { label: "FAQ", title: ["Questions", "*often* asked"], all: "All questions", general: "General", ask: "Another question? Write to me" },
   testimonials: { label: "Testimonials", title: ["Kind words", "from *clients*"], prev: "Previous", next: "Next",
     emptyCta: "Start a project", soon: "Coming soon", soonText: "A client testimonial will appear here once the project is delivered.",
@@ -188,6 +193,11 @@ const fr: Dict = {
       busy: "Occupé, mais j'accepte les réservations pour les prochains projets.",
       unavailable: "Je ne prends pas de nouveaux projets pour le moment.",
     },
+  },
+  seo: {
+    work: "Une sélection de projets en design graphique, identité visuelle, design UI/UX, développement web et animation.",
+    contact: "Contactez-moi pour parler de votre projet, par e-mail ou avec le formulaire de commande guidé.",
+    privacy: "Comment ce site traite vos données : statistiques de visite, consentement et vos droits.",
   },
   faq: { label: "FAQ", title: ["Questions", "*fréquentes*"], all: "Toutes les questions", general: "Général", ask: "Une autre question ? Écrivez-moi" },
   testimonials: { label: "Témoignages", title: ["Ce que disent", "mes *clients*"], prev: "Précédent", next: "Suivant",

@@ -92,6 +92,18 @@ export const defaultPricing: PricingDisplay = { visible: true, hiddenLabel: "quo
 export type NotificationSettings = { email: { order: boolean; message: boolean } };
 export const defaultNotifications: NotificationSettings = { email: { order: true, message: true } };
 
+/** Search engines & social sharing. Empty texts fall back to the profile (name, role, hero intro). */
+export type SeoSettings = {
+  titleEn: string; titleFr: string; descriptionEn: string; descriptionFr: string;
+  imageUrl: string | null; imageKey: string | null; imageAltEn: string; imageAltFr: string;
+  indexing: boolean; googleVerification: string;
+};
+export const defaultSeo: SeoSettings = {
+  titleEn: "", titleFr: "", descriptionEn: "", descriptionFr: "",
+  imageUrl: null, imageKey: null, imageAltEn: "", imageAltFr: "",
+  indexing: true, googleVerification: "",
+};
+
 export const defaultSite: SiteSettings = {
   currency: "EUR",
   siteUrl: "https://valosniaina.github.io/my_portfolio",

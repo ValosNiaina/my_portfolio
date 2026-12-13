@@ -24,7 +24,7 @@ The dashboard is available in **English and French**: use the EN / FR switch at 
 | Potential clients | Everyone who sent the order form, with lead status (New, Contacted, In discussion, Converted, Not interested) and the activity that came before the request |
 | Reactions | Visitors' reactions (❤️ 👍 🔥 👏 💡) on your profile and projects: totals, by reaction, most popular projects, daily/weekly/monthly trend, full history, spam signals; filter by item, reaction and date; remove a reaction or everything from one network |
 | Orders | List and filter requests and contact messages, open details, change status (new / in progress / completed / cancelled), delete |
-| Projects | Create, edit, delete, publish/unpublish, reorder; multiple images (upload, drag to reorder, alt text EN/FR), category, date, role, client, tools, external links, case-study text EN/FR; "Case study" layout adds structured sections (objectives, challenges, process, solution) and measured results with an optional source, filter projects vs case studies |
+| Projects | Create, edit, delete, publish/unpublish, reorder; multiple images (upload, drag to reorder, alt text EN/FR), category, date, role, client, tools, external links, case-study text EN/FR, optional search title/description; "Case study" layout adds structured sections (objectives, challenges, process, solution) and measured results with an optional source, filter projects vs case studies |
 | Services & pricing | Categories, subcategories and services (EN/FR), price display (fixed / “from” / on quote), price, delivery time, active/inactive, order |
 | Testimonials | Create, edit, delete, publish/unpublish, optional photo. The section is hidden until one is published |
 | FAQ | Questions and answers EN/FR, optional category, order, publish/unpublish, "also on home page". Shown as a keyboard-accessible accordion on Services (all published, with FAQPage structured data) and on the home page (chosen ones). Hidden until one is published; nothing is pre-filled |
@@ -32,6 +32,7 @@ The dashboard is available in **English and French**: use the EN / FR switch at 
 | Numbers & toolkit | “By the numbers” figures and the toolkit (Simple Icons slug, two-letter app tile, or uploaded logo) |
 | Profile | Artist name, full name, role EN/FR, biography EN/FR, location, email, photo (upload / replace / remove) |
 | Settings | Upwork, LinkedIn, WhatsApp, notification email, which events also send an email (orders / messages), currency, default theme, site URL, change password |
+| SEO settings | Home title and description EN/FR (with Google and social previews), share image (or a generated card per page), indexing on/off, Google Search Console code. Each project has optional search title/description. The site serves /sitemap.xml (both languages, hreflang + x-default, sample projects left out), /robots.txt (dashboard and API blocked; preview deployments never indexed), structured data (Person, ProfessionalService, CreativeWork, FAQPage) and generated share images (/api/og) |
 
 Every change is saved to the database and refreshes the public pages immediately. No code change or redeploy is needed.
 

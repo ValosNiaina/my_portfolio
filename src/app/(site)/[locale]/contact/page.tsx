@@ -1,3 +1,4 @@
+import { pageMeta } from "@/lib/seo";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getSetting } from "@/lib/data";
@@ -11,7 +12,7 @@ import { ContactForm } from "@/components/ContactForm";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/contact">): Promise<Metadata> {
   const locale = (await params).locale as Locale;
-  return { title: getDict(locale).nav.contact, alternates: { canonical: `/${locale}/contact`, languages: { en: "/en/contact", fr: "/fr/contact" } } };
+  return pageMeta(locale, "/contact", { title: getDict(locale).nav.contact, description: getDict(locale).seo.contact, page: "contact" });
 }
 
 export default async function ContactPage({ params }: PageProps<"/[locale]/contact">) {

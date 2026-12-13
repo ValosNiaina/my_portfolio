@@ -37,6 +37,12 @@ const projectInput = z.object({
       source: z.string().trim().max(300).refine((v) => !/^[a-z]+:/i.test(v) || /^https?:\/\//i.test(v), "Use an http(s) link or plain text."),
     }).refine((r) => r.labelEn || r.labelFr, { path: ["labelEn"], message: "Say what this number measures." })).max(8),
   }).default({ en: {}, fr: {}, results: [] }),
+  seo: z.object({
+    titleEn: z.string().trim().max(70, "Keep the title under 70 characters.").optional(),
+    titleFr: z.string().trim().max(70, "Keep the title under 70 characters.").optional(),
+    descriptionEn: z.string().trim().max(200, "Keep the description under 200 characters.").optional(),
+    descriptionFr: z.string().trim().max(200, "Keep the description under 200 characters.").optional(),
+  }).default({}),
   images: z.array(z.object({
     url: z.string().min(1), key: z.string().min(1), width: z.number().int().nullable(), height: z.number().int().nullable(),
     altEn: z.string().trim().max(200), altFr: z.string().trim().max(200),
@@ -51,7 +57,7 @@ export const saveProject = adminAction(projectInput, async (p) => {
   const values = {
     slug: p.slug, status: p.status, categoryId: p.categoryId, layout: p.layout, discipline: p.discipline, titleEn: p.titleEn, titleFr: p.titleFr,
     summaryEn: p.summaryEn, summaryFr: p.summaryFr, bodyEn: p.bodyEn, bodyFr: p.bodyFr, roleEn: p.roleEn, roleFr: p.roleFr,
-    client: p.client, projectDate: p.projectDate || null, tools: p.tools, links: p.links, caseStudy: p.caseStudy, updatedAt: new Date(),
+    client: p.client, projectDate: p.projectDate || null, tools: p.tools, links: p.links, caseStudy: p.caseStudy, seo: Object.fromEntries(Object.entries(p.seo).filter(([, v]) => v)), updatedAt: new Date(),
   };
   let id = p.id;
   const before = id ? await d.query.projects.findFirst({ where: eq(s.projects.id, id) }) : null;
@@ -75,7 +81,7 @@ export const saveProject = adminAction(projectInput, async (p) => {
   auditNote({
     entityId: id, target: p.titleEn,
     changes: before ? [
-      ...changesBetween(before, values, ["titleEn", "titleFr", "slug", "status", "client", "projectDate", "layout", "discipline", "summaryEn", "summaryFr", "roleEn", "roleFr", "bodyEn", "bodyFr", "tools", "links", "caseStudy"]),
+      ...changesBetween(before, values, ["titleEn", "titleFr", "slug", "status", "client", "projectDate", "layout", "discipline", "summaryEn", "summaryFr", "seo", "roleEn", "roleFr", "bodyEn", "bodyFr", "tools", "links", "caseStudy"]),
       ...(imagesBefore !== p.images.length || removed.length ? [{ field: "images", from: imagesBefore, to: p.images.length }] : []),
     ] : null,
   });

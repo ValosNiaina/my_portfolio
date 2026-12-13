@@ -88,6 +88,8 @@ export const services = pgTable("services", {
 export type CaseSections = { objectives?: string; challenges?: string; process?: string; solution?: string };
 /** value as typed ("+38 %", "2x", "1 200"), label per language, optional source (where the number comes from) */
 export type CaseResult = { value: string; labelEn: string; labelFr: string; source: string };
+/** Optional search/social texts for one project; empty = title and summary are used. */
+export type ProjectSeo = { titleEn?: string; titleFr?: string; descriptionEn?: string; descriptionFr?: string };
 export type CaseStudy = { en: CaseSections; fr: CaseSections; results: CaseResult[] };
 
 export const projectStatus = pgEnum("project_status", ["draft", "published"]);
@@ -118,6 +120,7 @@ export const projects = pgTable("projects", {
   isSample: boolean("is_sample").notNull().default(false),
   /** Structured case study (shown with layout "case"): text sections per language + measured results */
   caseStudy: jsonb("case_study").$type<CaseStudy>().notNull().default({ en: {}, fr: {}, results: [] }),
+  seo: jsonb("seo").$type<ProjectSeo>().notNull().default({}),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 }, (t) => [uniqueIndex("projects_slug_idx").on(t.slug)]);

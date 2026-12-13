@@ -1,3 +1,5 @@
+import { pageMeta } from "@/lib/seo";
+import { getDict } from "@/i18n/dictionaries";
 import type { Metadata } from "next";
 import { getSetting } from "@/lib/data";
 import type { Locale } from "@/i18n/config";
@@ -73,7 +75,7 @@ const T = {
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/privacy">): Promise<Metadata> {
   const locale = (await params).locale as Locale;
-  return { title: T[locale === "fr" ? "fr" : "en"].title, alternates: { canonical: `/${locale}/privacy`, languages: { en: "/en/privacy", fr: "/fr/privacy" } } };
+  return pageMeta(locale, "/privacy", { title: T[locale === "fr" ? "fr" : "en"].title, description: getDict(locale).seo.privacy, page: "privacy" });
 }
 
 export default async function PrivacyPage({ params }: PageProps<"/[locale]/privacy">) {

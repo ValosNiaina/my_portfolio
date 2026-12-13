@@ -8,6 +8,8 @@ const aside = [
   ["src/app/(admin)", ".pages-stash/admin"],
   ["src/app/api", ".pages-stash/api"],
   ["src/proxy.ts", ".pages-stash/proxy.ts"],
+  ["src/app/sitemap.ts", ".pages-stash/sitemap.ts"],
+  ["src/app/robots.ts", ".pages-stash/robots.ts"],
 ];
 mkdirSync(".pages-stash", { recursive: true });
 for (const [a, b] of aside) renameSync(a, b);

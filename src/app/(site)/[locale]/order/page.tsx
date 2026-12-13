@@ -1,3 +1,4 @@
+import { pageMeta } from "@/lib/seo";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { getCatalog } from "@/lib/data";
@@ -8,7 +9,7 @@ import { RevealText } from "@/components/ui/RevealText";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/order">): Promise<Metadata> {
   const locale = (await params).locale as Locale;
-  return { title: getDict(locale).order.title, alternates: { canonical: `/${locale}/order`, languages: { en: "/en/order", fr: "/fr/order" } } };
+  return pageMeta(locale, "/order", { title: getDict(locale).order.title, description: getDict(locale).contact.orderText, page: "order" });
 }
 
 export default async function OrderPage({ params }: PageProps<"/[locale]/order">) {

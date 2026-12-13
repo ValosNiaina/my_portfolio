@@ -1,3 +1,4 @@
+import { pageMeta } from "@/lib/seo";
 import type { Metadata } from "next";
 import { getPublishedProjects } from "@/lib/data";
 import { getDict } from "@/i18n/dictionaries";
@@ -9,7 +10,7 @@ import { FinalCta } from "@/components/home/FinalCta";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/work">): Promise<Metadata> {
   const locale = (await params).locale as Locale;
-  return { title: getDict(locale).nav.work, alternates: { canonical: `/${locale}/work`, languages: { en: "/en/work", fr: "/fr/work" } } };
+  return pageMeta(locale, "/work", { title: getDict(locale).nav.work, description: getDict(locale).seo.work, page: "work" });
 }
 
 export default async function WorkPage({ params }: PageProps<"/[locale]/work">) {

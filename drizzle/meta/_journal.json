@@ -78,6 +78,13 @@
       "when": 1797195418924,
       "tag": "0010_faqs",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797196813928,
+      "tag": "0011_project_seo",
+      "breakpoints": true
     }
   ]
 }

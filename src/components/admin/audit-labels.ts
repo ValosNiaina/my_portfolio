@@ -71,5 +71,6 @@ export const FIELDS: Record<string, string> = {
   month: "Month", year: "Year", messageEn: "Message (EN)", messageFr: "Message (FR)", value: "Value",
   direction: "Direction", speed: "Speed", pauseOnHover: "Pause on hover", marqueeOnMobile: "Scroll on mobile",
   textEn: "Text (EN)", textFr: "Text (FR)", company: "Company", rating: "Rating", caseStudy: "Case study sections",
+  seo: "Search & sharing", indexing: "Search engine indexing", googleVerification: "Google verification code", imageUrl: "Image", imageAltEn: "Image description (EN)", imageAltFr: "Image description (FR)",
   questionEn: "Question (EN)", questionFr: "Question (FR)", answerEn: "Answer (EN)", answerFr: "Answer (FR)", categoryEn: "Category (EN)", categoryFr: "Category (FR)", onHome: "On the home page",
 };

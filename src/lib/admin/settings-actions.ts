@@ -8,7 +8,7 @@ import { adminAction } from "./action";
 import { auditNote, changesBetween } from "@/lib/audit";
 import { eq } from "drizzle-orm";
 
-const LABEL: Record<string, string> = { profile: "Personal information", socials: "Social links", availability: "Availability", stats: "Numbers", toolkit: "Toolkit", site: "Website settings", pricing: "Price visibility" };
+const LABEL: Record<string, string> = { profile: "Personal information", socials: "Social links", availability: "Availability", stats: "Numbers", toolkit: "Toolkit", site: "Website settings", pricing: "Price visibility", seo: "SEO settings" };
 const AUDIT = { module: "settings", action: "update" } as const;
 
 async function put(key: string, value: unknown) {
@@ -73,3 +73,21 @@ export const saveSite = adminAction(z.object({
 /** Show or hide every service price on the public website. The prices themselves are never changed. */
 export const savePricingVisibility = adminAction(z.object({ visible: z.boolean(), hiddenLabel: z.enum(["quote", "contact"]) }),
   (v) => put("pricing", { visible: v.visible, hiddenLabel: v.hiddenLabel }), AUDIT);
+
+/** Search engines & sharing. Texts are plain text; the share image comes from the upload pipeline. */
+export const saveSeo = adminAction(z.object({
+  titleEn: z.string().trim().max(70, "Keep the title under 70 characters."),
+  titleFr: z.string().trim().max(70, "Keep the title under 70 characters."),
+  descriptionEn: z.string().trim().max(200, "Keep the description under 200 characters."),
+  descriptionFr: z.string().trim().max(200, "Keep the description under 200 characters."),
+  imageUrl: z.string().max(600).nullable(),
+  imageKey: z.string().max(300).refine((k) => k.startsWith("seo/") && !k.includes(".."), "Upload the image again.").nullable(),
+  imageAltEn: z.string().trim().max(160),
+  imageAltFr: z.string().trim().max(160),
+  indexing: z.boolean(),
+  googleVerification: z.string().trim().max(100).regex(/^[A-Za-z0-9_-]*$/, "Paste only the code from the content=\"…\" part of the Google tag."),
+}), async (v) => {
+  const old = await getSetting("seo");
+  if (old.imageKey && old.imageKey !== v.imageKey) await deleteImage(old.imageKey);
+  await put("seo", v);
+}, AUDIT);

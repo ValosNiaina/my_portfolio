@@ -228,7 +228,7 @@ export function Bilingual({ label, en, fr, onEn, onFr, multiline, rows, errorEn,
 
 export type Uploaded = { url: string; key: string; width: number; height: number };
 type UploadResult = Uploaded & { format: ImageFormat; stored: "webp" | "svg"; animated: boolean; converted: boolean; keptOriginal: boolean; bytes: number };
-export type UploadFolder = "projects" | "profile" | "testimonials" | "tools" | "brands";
+export type UploadFolder = "projects" | "profile" | "testimonials" | "tools" | "brands" | "seo";
 
 class UploadFail extends Error {}
 

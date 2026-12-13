@@ -5,7 +5,8 @@ import "@fontsource/instrument-serif/400-italic.css";
 import "../../globals.css";
 import { isLocale, locales, type Locale } from "@/i18n/config";
 import { getDict } from "@/i18n/dictionaries";
-import { getSiteData } from "@/lib/data";
+import { getSetting, getSiteData } from "@/lib/data";
+import { alternates, indexingAllowed, ogImage, siteBase } from "@/lib/seo";
 import { getVisitorPricing } from "@/lib/pricing";
 import { SiteProvider } from "@/components/providers/SiteProvider";
 import { Preloader } from "@/components/layout/Preloader";
@@ -21,15 +22,28 @@ export const generateStaticParams = () => locales.map((locale) => ({ locale }));
 export async function generateMetadata({ params }: LayoutProps<"/[locale]">): Promise<Metadata> {
   const { locale } = await params;
   if (!isLocale(locale)) return {};
-  const { profile, site } = await getSiteData();
+  const [{ profile }, seo, base, index] = await Promise.all([getSiteData(), getSetting("seo"), siteBase(), indexingAllowed()]);
   const t = getDict(locale);
-  const title = `${profile.artistName} · ${locale === "fr" ? profile.role.fr : profile.role.en}`;
+  const fr = locale === "fr";
+  const title = (fr ? seo.titleFr : seo.titleEn) || `${profile.artistName} · ${fr ? profile.role.fr : profile.role.en}`;
+  const description = (fr ? seo.descriptionFr : seo.descriptionEn) || t.hero.intro;
+  const gen = ogImage(locale, { page: "home" });
+  const image = seo.imageUrl && !process.env.PAGES_EXPORT
+    ? { url: `/api/og/share?v=${encodeURIComponent((seo.imageKey ?? seo.imageUrl).slice(-24))}`, width: 1200, height: 630, alt: (fr ? seo.imageAltFr || seo.imageAltEn : seo.imageAltEn || seo.imageAltFr) || title }
+    : gen ? { url: gen, width: 1200, height: 630, alt: title } : null;
+  const images = image ? [image] : undefined;
   return {
-    metadataBase: new URL(site.siteUrl.endsWith("/") ? site.siteUrl : site.siteUrl + "/"),
+    metadataBase: new URL(base + "/"),
     title: { default: title, template: `%s · ${profile.artistName}` },
-    description: t.hero.intro,
-    alternates: { canonical: `/${locale}`, languages: { en: "/en", fr: "/fr" } },
-    openGraph: { title, description: t.hero.intro, type: "website", locale: locale === "fr" ? "fr_FR" : "en_US", siteName: profile.artistName },
+    description,
+    alternates: alternates(locale, ""),
+    openGraph: {
+      title, description, type: "website", locale: fr ? "fr_FR" : "en_US", alternateLocale: fr ? "en_US" : "fr_FR",
+      siteName: profile.artistName, images,
+    },
+    twitter: { card: "summary_large_image", title, description, images },
+    robots: index ? { index: true, follow: true } : { index: false, follow: false },
+    ...(seo.googleVerification ? { verification: { google: seo.googleVerification } } : {}),
   };
 }
 

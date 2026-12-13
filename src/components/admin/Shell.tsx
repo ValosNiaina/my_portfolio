@@ -47,6 +47,7 @@ export const NAV: Group[] = [
   ] },
   { id: "settings", label: "Settings", icon: "settings", items: [
     { href: "/admin/settings", label: "General settings", icon: "settings" },
+    { href: "/admin/seo", label: "SEO settings", icon: "search" },
   ] },
   { id: "system", label: "System & maintenance", icon: "shield", items: [
     { href: "/admin/backups", label: "Backups", icon: "database" },

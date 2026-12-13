@@ -3,7 +3,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { saveProject } from "@/lib/admin/project-actions";
 import { DISCIPLINES, type Discipline, type Layout } from "@/content/samples";
-import type { CaseSections, CaseStudy } from "@/db/schema";
+import type { CaseSections, CaseStudy, ProjectSeo } from "@/db/schema";
 import { DISCIPLINE_LABELS } from "@/i18n/disciplines";
 import { Bilingual, Button, Card, Field, Input, Select, UploadButton, useAction, useLang, useT, type Uploaded } from "@/components/admin/ui";
 
@@ -13,6 +13,7 @@ export type ProjectDraft = {
   titleEn: string; titleFr: string; summaryEn: string; summaryFr: string; bodyEn: string; bodyFr: string;
   roleEn: string; roleFr: string; client: string; projectDate: string; tools: string[]; links: { label: string; url: string }[]; images: Img[];
   caseStudy: CaseStudy;
+  seo: ProjectSeo;
 };
 
 const CASE_KEYS = [
@@ -196,6 +197,16 @@ export function ProjectForm({ initial, categories }: { initial: ProjectDraft; ca
             ))}
           </div>
         )}
+      </Card>
+
+      <Card title="Search & sharing (optional)">
+        <div className="grid gap-4" data-testid="project-seo">
+          <p className="text-[13px] text-[var(--muted)]">{t("Leave empty to use the project title and summary. Shown in Google results and when the project link is shared.")}</p>
+          <Bilingual label="Search title" en={p.seo.titleEn ?? ""} fr={p.seo.titleFr ?? ""} errorEn={f("seo.titleEn")} errorFr={f("seo.titleFr")}
+            hint="About 60 characters." onEn={(v) => set("seo", { ...p.seo, titleEn: v })} onFr={(v) => set("seo", { ...p.seo, titleFr: v })} />
+          <Bilingual label="Search description" multiline rows={3} en={p.seo.descriptionEn ?? ""} fr={p.seo.descriptionFr ?? ""} errorEn={f("seo.descriptionEn")} errorFr={f("seo.descriptionFr")}
+            hint="About 160 characters." onEn={(v) => set("seo", { ...p.seo, descriptionEn: v })} onFr={(v) => set("seo", { ...p.seo, descriptionFr: v })} />
+        </div>
       </Card>
 
       <div className="sticky bottom-0 z-10 -mx-4 md:-mx-8 lg:-mx-10 px-4 md:px-8 lg:px-10 py-4 bg-[var(--bg)]/95 backdrop-blur border-t border-[var(--line)] flex flex-wrap items-center gap-3">

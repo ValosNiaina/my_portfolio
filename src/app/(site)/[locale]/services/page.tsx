@@ -1,3 +1,4 @@
+import { pageMeta } from "@/lib/seo";
 import type { Metadata } from "next";
 import { getCatalog, getPublishedFaqs } from "@/lib/data";
 import { Faq } from "@/components/home/Faq";
@@ -11,7 +12,7 @@ import { FinalCta } from "@/components/home/FinalCta";
 export async function generateMetadata({ params }: PageProps<"/[locale]/services">): Promise<Metadata> {
   const locale = (await params).locale as Locale;
   const t = getDict(locale);
-  return { title: t.nav.services, description: t.services.pageIntro, alternates: { canonical: `/${locale}/services`, languages: { en: "/en/services", fr: "/fr/services" } } };
+  return pageMeta(locale, "/services", { title: t.nav.services, description: t.services.pageIntro, page: "services" });
 }
 
 export default async function ServicesPage({ params }: PageProps<"/[locale]/services">) {

@@ -7,6 +7,7 @@ import type { Discipline } from "@/content/samples";
 import { DISCIPLINE_LABELS } from "@/i18n/disciplines";
 import { parseBody, placedImages } from "@/lib/body";
 import { ProjectDetail, type DetailImage } from "@/components/work/ProjectDetail";
+import { jsonLd, pageMeta, siteBase } from "@/lib/seo";
 
 export const dynamicParams = true; // build-pages switches this to false for the static export
 // Pages read the visitor's currency (cookie + country) through the layout, so on the server they
@@ -26,12 +27,17 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/work/[sl
   const r = await getPublishedProject(slug);
   if (!r) return {};
   const l = locale as Locale;
-  return {
-    title: pick(l, r.project.titleEn, r.project.titleFr),
-    description: pick(l, r.project.summaryEn, r.project.summaryFr),
-    alternates: { canonical: `/${l}/work/${slug}`, languages: { en: `/en/work/${slug}`, fr: `/fr/work/${slug}` } },
-    openGraph: r.project.images[0] ? { images: [r.project.images[0].url] } : undefined,
-  };
+  const p = r.project;
+  const seo = p.seo ?? {};
+  const img = p.images[0];
+  return pageMeta(l, `/work/${slug}`, {
+    title: (l === "fr" ? seo.titleFr : seo.titleEn) || pick(l, p.titleEn, p.titleFr),
+    description: (l === "fr" ? seo.descriptionFr : seo.descriptionEn) || pick(l, p.summaryEn, p.summaryFr),
+    slug,
+    image: img ? { url: img.url, width: img.width ?? undefined, height: img.height ?? undefined, alt: pick(l, img.altEn, img.altFr) || pick(l, p.titleEn, p.titleFr) } : null,
+    // fictional sample projects stay out of search results
+    noindex: p.isSample,
+  });
 }
 
 export default async function ProjectPage({ params }: PageProps<"/[locale]/work/[slug]">) {
@@ -79,7 +85,25 @@ export default async function ProjectPage({ params }: PageProps<"/[locale]/work/
     ...(p.projectDate ? [{ k: t.work.year, v: p.projectDate.slice(0, 4) }] : []),
     ...(p.tools.length && p.layout !== "case" ? [{ k: t.work.tools, v: p.tools.join(", ") }] : []),
   ];
+  const base = await siteBase();
+  const abs = (u: string) => (/^https?:\/\//.test(u) ? u : base + u);
+  // schema.org CreativeWork for real projects only (never for the fictional samples)
+  const ld = p.isSample ? null : {
+    "@context": "https://schema.org",
+    "@type": "CreativeWork",
+    name: pick(locale, p.titleEn, p.titleFr),
+    ...(pick(locale, p.summaryEn, p.summaryFr) ? { description: pick(locale, p.summaryEn, p.summaryFr) } : {}),
+    url: `${base}/${locale}/work/${p.slug}`,
+    inLanguage: locale,
+    genre: dl(p.discipline),
+    ...(p.images.length ? { image: p.images.slice(0, 4).map((i) => abs(i.url)) } : {}),
+    ...(p.projectDate ? { dateCreated: p.projectDate } : {}),
+    ...(p.tools.length ? { keywords: p.tools.join(", ") } : {}),
+    creator: { "@type": "Person", "@id": `${base}/#person`, name: site.profile.artistName },
+  };
   return (
+    <>
+    {ld && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(ld) }} />}
     <ProjectDetail
       id={p.id}
       reactTitle={t.reactions.projectTitle}
@@ -102,5 +126,6 @@ export default async function ProjectPage({ params }: PageProps<"/[locale]/work/
         next: t.work.nextLabel, contents: t.work.contents, overview: "", visit: t.work.visit, work: t.work.explorer.work, source: t.work.cs.source,
       }}
     />
+    </>
   );
 }

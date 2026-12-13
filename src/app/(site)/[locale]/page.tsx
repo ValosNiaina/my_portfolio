@@ -1,4 +1,4 @@
-import { getCatalog, getPublishedBrands, getPublishedFaqs, getPublishedProjects, getPublishedTestimonials, getSetting } from "@/lib/data";
+import { getCatalog, getPublishedBrands, getPublishedFaqs, getSiteData, getPublishedProjects, getPublishedTestimonials, getSetting } from "@/lib/data";
 import { toCards } from "@/lib/views";
 import { pick, type Locale } from "@/i18n/config";
 import { Hero } from "@/components/home/Hero";
@@ -15,6 +15,7 @@ import { FinalCta } from "@/components/home/FinalCta";
 import { TrustedBrands } from "@/components/home/TrustedBrands";
 import { Faq } from "@/components/home/Faq";
 import { localizeFaqs } from "@/lib/faq";
+import { jsonLd, siteBase } from "@/lib/seo";
 
 export default async function Home({ params }: PageProps<"/[locale]">) {
   const locale = (await params).locale as Locale;
@@ -22,9 +23,11 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
     getCatalog(), getPublishedProjects(), getPublishedTestimonials(), getSetting("stats"), getSetting("toolkit"),
     getPublishedBrands(), getSetting("brands"), getPublishedFaqs(),
   ]);
+  const ld = await homeJsonLd(locale, catalog.map((c) => pick(locale, c.titleEn, c.titleFr)));
   const homeFaqs = localizeFaqs(faqs.filter((f) => f.onHome), locale);
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ld }} />
       <Hero expertise={catalog.map((c) => pick(locale, c.titleEn, c.titleFr))} />
       <About />
       <Work projects={toCards(projects, catalog)} />
@@ -44,4 +47,37 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
       <FinalCta />
     </>
   );
+}
+
+/**
+ * schema.org Person + ProfessionalService, from the profile and the real catalogue only.
+ * Social profiles are listed only when they are filled in the dashboard.
+ */
+async function homeJsonLd(locale: Locale, services: string[]) {
+  const [{ profile, socials }, base] = await Promise.all([getSiteData(), siteBase()]);
+  const abs = (u: string) => (/^https?:\/\//.test(u) ? u : base + u);
+  const parts = profile.location.split(",").map((x) => x.trim()).filter(Boolean);
+  const address = parts.length ? { "@type": "PostalAddress", addressLocality: parts[0], ...(parts.length > 1 ? { addressCountry: parts[parts.length - 1] } : {}) } : undefined;
+  const sameAs = [socials.linkedin, socials.upwork].filter((u) => /^https:\/\//.test(u));
+  const role = locale === "fr" ? profile.role.fr : profile.role.en;
+  return jsonLd({
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Person", "@id": `${base}/#person`, name: profile.artistName, jobTitle: role, url: `${base}/${locale}`,
+        ...(profile.photoUrl ? { image: abs(profile.photoUrl) } : {}),
+        ...(address ? { address } : {}),
+        ...(sameAs.length ? { sameAs } : {}),
+        knowsLanguage: ["fr", "en"],
+      },
+      {
+        "@type": "ProfessionalService", "@id": `${base}/#service`, name: profile.artistName, description: role, url: `${base}/${locale}`,
+        founder: { "@id": `${base}/#person` },
+        ...(profile.photoUrl ? { image: abs(profile.photoUrl) } : {}),
+        ...(address ? { address } : {}),
+        ...(services.length ? { knowsAbout: services } : {}),
+        availableLanguage: ["French", "English"],
+      },
+    ],
+  });
 }

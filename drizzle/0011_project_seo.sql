@@ -1,0 +1,1 @@
+ALTER TABLE "projects" ADD COLUMN "seo" jsonb DEFAULT '{}'::jsonb NOT NULL;

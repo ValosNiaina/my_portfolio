@@ -4,8 +4,8 @@ import { and, asc, eq } from "drizzle-orm";
 import { db, hasDb, schema as s } from "@/db";
 import { getPromotions, getVisitorPricing, quoteService, type Market, type PriceQuote } from "@/lib/pricing";
 import {
-  catalog, suggestedFields, defaultAvailability, defaultBrandsDisplay, defaultNotifications, defaultPricing, defaultProfile, defaultSite, defaultSocials, defaultStats, defaultToolkit,
-  type Availability, type BrandsDisplay, type NotificationSettings, type PricingDisplay, type Profile, type SiteSettings, type Socials, type Stat, type ToolGroup,
+  catalog, suggestedFields, defaultAvailability, defaultBrandsDisplay, defaultNotifications, defaultPricing, defaultProfile, defaultSite, defaultSeo, defaultSocials, defaultStats, defaultToolkit,
+  type Availability, type BrandsDisplay, type NotificationSettings, type PricingDisplay, type Profile, type SeoSettings, type SiteSettings, type Socials, type Stat, type ToolGroup,
 } from "@/content/defaults";
 
 export const SETTING_DEFAULTS = {
@@ -18,9 +18,10 @@ export const SETTING_DEFAULTS = {
   brands: defaultBrandsDisplay,
   pricing: defaultPricing,
   notifications: defaultNotifications,
+  seo: defaultSeo,
 } as const;
 export type SettingKey = keyof typeof SETTING_DEFAULTS;
-type SettingType = { profile: Profile; socials: Socials; availability: Availability; stats: Stat[]; toolkit: ToolGroup[]; site: SiteSettings; brands: BrandsDisplay; pricing: PricingDisplay; notifications: NotificationSettings };
+type SettingType = { profile: Profile; socials: Socials; availability: Availability; stats: Stat[]; toolkit: ToolGroup[]; site: SiteSettings; brands: BrandsDisplay; pricing: PricingDisplay; notifications: NotificationSettings; seo: SeoSettings };
 
 /** Read one settings row; falls back to defaults if there is no database or no row yet. */
 export async function getSetting<K extends SettingKey>(key: K): Promise<SettingType[K]> {
@@ -152,7 +153,7 @@ function sampleViews(): ProjectView[] {
     const { images, ...rest } = p;
     const id = i + 1;
     return {
-      ...rest, id, status: "published", sort: i, categoryId: null, links: [], isSample: true, caseStudy: { en: {}, fr: {}, results: [] },
+      ...rest, id, status: "published", sort: i, categoryId: null, links: [], isSample: true, caseStudy: { en: {}, fr: {}, results: [] }, seo: {},
       createdAt: now, updatedAt: now, categorySlug: sampleCategorySlug(p.discipline),
       images: images.map(([file, w, h, altEn, altFr], k) => ({
         id: id * 100 + k, projectId: id, url: `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/samples/${file}.webp`,

@@ -20,6 +20,8 @@ const nextConfig: NextConfig = {
         env: { NEXT_PUBLIC_DEMO: "1", NEXT_PUBLIC_BASE_PATH: "/my_portfolio" },
       }
     : {
+        // share-card fonts are read from disk at runtime
+        outputFileTracingIncludes: { "/api/og": ["./assets/fonts/*.woff"] },
         // Security headers (served by Vercel; static exports can't set headers)
         async headers() {
           return [
