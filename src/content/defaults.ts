@@ -88,6 +88,10 @@ export const defaultBrandsDisplay: BrandsDisplay = { direction: "left", speed: 4
 export type PricingDisplay = { visible: boolean; hiddenLabel: "quote" | "contact" };
 export const defaultPricing: PricingDisplay = { visible: true, hiddenLabel: "quote" };
 
+/** Dashboard notifications: which events also send you an email. */
+export type NotificationSettings = { email: { order: boolean; message: boolean } };
+export const defaultNotifications: NotificationSettings = { email: { order: true, message: true } };
+
 export const defaultSite: SiteSettings = {
   currency: "EUR",
   siteUrl: "https://valosniaina.github.io/my_portfolio",

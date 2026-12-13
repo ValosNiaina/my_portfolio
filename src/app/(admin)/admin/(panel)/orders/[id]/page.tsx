@@ -11,6 +11,7 @@ import { historyFor, summarize } from "@/lib/analytics/activity";
 import { duration, pagePath, place, sourceText, when } from "@/components/admin/visit";
 import { getAdminLang } from "@/lib/admin/i18n-server";
 import { dateLocale, makeT } from "@/lib/admin/i18n";
+import { markOrderNotificationsRead } from "@/lib/notifications";
 
 export default async function OrderDetail({ params }: PageProps<"/admin/orders/[id]">) {
   await requireAdminPage();
@@ -21,6 +22,7 @@ export default async function OrderDetail({ params }: PageProps<"/admin/orders/[
   if (!Number.isInteger(id)) notFound();
   const o = await db().query.orders.findFirst({ where: eq(s.orders.id, id) });
   if (!o) notFound();
+  await markOrderNotificationsRead(o.id); // opening the order = its notifications are read
   const money = (n: number) => formatMoney(n, o.currency, lang); // the currency the client saw when ordering
   const wa = o.phone ? waLink(o.phone) : "";
   const history = o.visitorId ? await historyFor(o.visitorId) : null;

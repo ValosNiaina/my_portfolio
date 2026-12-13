@@ -320,3 +320,27 @@ export const promotions = pgTable("promotions", {
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 });
+
+/* ── Dashboard notifications ──────────────────────────── */
+
+/**
+ * One row per real event (a new order, a new contact message, an email that
+ * could not be sent). The text is built in the dashboard from type + data, so
+ * it follows the dashboard language. Linked to the order so deleting the order
+ * removes its notifications.
+ */
+export const notifications = pgTable("notifications", {
+  id: serial("id").primaryKey(),
+  /** order | message | mail_failed */
+  type: text("type").notNull(),
+  data: jsonb("data").$type<Record<string, string | number | null>>().notNull().default({}),
+  /** internal dashboard path only (always starts with /admin) */
+  href: text("href").notNull().default("/admin/notifications"),
+  orderId: integer("order_id").references(() => orders.id, { onDelete: "cascade" }),
+  readAt: timestamp("read_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (t) => [
+  index("notifications_created_idx").on(t.createdAt),
+  index("notifications_unread_idx").on(t.readAt),
+  index("notifications_order_idx").on(t.orderId),
+]);

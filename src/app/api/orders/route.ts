@@ -2,12 +2,13 @@ import { NextResponse } from "next/server";
 import { eq, inArray } from "drizzle-orm";
 import { db, hasDb, schema as s } from "@/db";
 import { orderSchema, fieldErrors } from "@/lib/orderSchema";
-import { getSiteData } from "@/lib/data";
+import { getSetting, getSiteData } from "@/lib/data";
 import { getPromotions, getVisitorPricing, quoteService } from "@/lib/pricing";
 import { clientIp, rateLimit } from "@/lib/ratelimit";
 import { ownerEmail, sendMail } from "@/lib/mail";
 import { formatMoney, waLink } from "@/lib/format";
 import { refreshAdmin } from "@/lib/revalidate";
+import { notify } from "@/lib/notifications";
 
 export async function POST(req: Request) {
   if (!hasDb()) return NextResponse.json({ ok: false, error: "generic" }, { status: 503 });
@@ -76,8 +77,17 @@ export async function POST(req: Request) {
     o.specifications && `Specifications:\n${o.specifications}`,
   ].filter((x) => typeof x === "string").join("\n");
 
-  const sent = await sendMail({ to: ownerEmail(site, profile), subject: `New request ${ref} · ${o.name}`, text, replyTo: o.email });
-  if (sent) await d.update(s.orders).set({ emailSent: true }).where(eq(s.orders.id, order.id));
+  await notify({
+    type: "order", orderId: order.id, href: `/admin/orders/${order.id}`,
+    data: { ref, name: o.name, total, currency: visitor.currency, category: cat?.titleEn ?? "" },
+  });
+
+  const prefs = await getSetting("notifications");
+  if (prefs.email.order) {
+    const sent = await sendMail({ to: ownerEmail(site, profile), subject: `New request ${ref} · ${o.name}`, text, replyTo: o.email });
+    if (sent) await d.update(s.orders).set({ emailSent: true }).where(eq(s.orders.id, order.id));
+    else if (process.env.RESEND_API_KEY) await notify({ type: "mail_failed", orderId: order.id, href: `/admin/orders/${order.id}`, data: { ref, name: o.name } });
+  }
 
   // Client confirmation only when a verified sender domain is configured.
   if (process.env.MAIL_CONFIRM_CLIENT === "1") {

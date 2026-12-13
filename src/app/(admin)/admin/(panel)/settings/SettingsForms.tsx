@@ -1,9 +1,10 @@
 "use client";
 import { useState } from "react";
-import type { SiteSettings, Socials } from "@/content/defaults";
+import type { NotificationSettings, SiteSettings, Socials } from "@/content/defaults";
+import { saveNotificationSettings } from "@/lib/admin/notification-actions";
 import { saveSite, saveSocials } from "@/lib/admin/settings-actions";
 import { changeEmailAction, changePasswordAction } from "@/lib/admin/auth-actions";
-import { Button, Card, Field, Input, Select, useAction, useT } from "@/components/admin/ui";
+import { Button, Card, Field, Input, Select, Toggle, useAction, useT } from "@/components/admin/ui";
 
 export function SocialsForm({ initial }: { initial: Socials }) {
   const [v, setV] = useState(initial);
@@ -74,5 +75,24 @@ export function EmailForm({ email }: { email: string }) {
         <div><Button disabled={pending} onClick={() => run(() => changeEmailAction(v), "", (r) => { if (r.ok) setV({ ...v, current: "" }); })}>{pending ? "Saving…" : "Change email"}</Button></div>
       </div>
     </Card>
+  );
+}
+
+export function NotificationsForm({ initial, emailConfigured }: { initial: NotificationSettings; emailConfigured: boolean }) {
+  const [v, setV] = useState(initial);
+  const { run, pending } = useAction();
+  const t = useT();
+  return (
+    <div id="notifications" className="scroll-mt-24">
+      <Card title="Notifications">
+        <div className="grid gap-5" data-testid="notif-settings">
+          <p className="text-[14px] text-[var(--muted)]">{t("Every new order and message always appears in the dashboard (bell at the top). Choose which ones are also sent to you by email.")}</p>
+          <Toggle checked={v.email.order} onChange={(order) => setV({ email: { ...v.email, order } })} label="Email me for each new order" />
+          <Toggle checked={v.email.message} onChange={(message) => setV({ email: { ...v.email, message } })} label="Email me for each new contact message" />
+          {!emailConfigured && <p className="text-[13px] text-[var(--danger-text)]">{t("Email sending is not configured yet (RESEND_API_KEY). Notifications still appear in the dashboard.")}</p>}
+          <div><Button disabled={pending} onClick={() => run(() => saveNotificationSettings(v), "Settings saved.")}>{pending ? "Saving…" : "Save notifications"}</Button></div>
+        </div>
+      </Card>
+    </div>
   );
 }

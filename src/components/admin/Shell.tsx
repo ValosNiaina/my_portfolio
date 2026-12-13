@@ -6,8 +6,9 @@ import { logoutAction } from "@/lib/admin/auth-actions";
 import { setAdminLang } from "@/lib/admin/lang-actions";
 import { useLang, useT } from "@/components/admin/ui";
 import { Icon, type IconName } from "@/components/admin/icons";
+import { NotificationBell, type NotificationSummary } from "@/components/admin/notifications";
 
-type Item = { href: string; label: string; icon: IconName; badge?: "orders" };
+type Item = { href: string; label: string; icon: IconName; badge?: "orders" | "notifications" };
 type Group = { id: string; label: string; icon: IconName; items: Item[] };
 
 /**
@@ -19,6 +20,7 @@ type Group = { id: string; label: string; icon: IconName; items: Item[] };
 export const NAV: Group[] = [
   { id: "overview", label: "Overview", icon: "home", items: [
     { href: "/admin", label: "Dashboard home", icon: "home" },
+    { href: "/admin/notifications", label: "Notifications", icon: "bell", badge: "notifications" },
   ] },
   { id: "portfolio", label: "Portfolio management", icon: "briefcase", items: [
     { href: "/admin/projects", label: "Projects", icon: "folder" },
@@ -123,7 +125,7 @@ function UserMenu({ email }: { email: string }) {
   );
 }
 
-function Nav({ path, collapsed, newOrders, onNavigate }: { path: string; collapsed: boolean; newOrders: number; onNavigate?: () => void }) {
+function Nav({ path, collapsed, counts, onNavigate }: { path: string; collapsed: boolean; counts: Record<"orders" | "notifications", number>; onNavigate?: () => void }) {
   const t = useT();
   // open/closed categories are remembered; the category of the current page is always open
   const [closed, setClosed] = useState<string[]>([]);
@@ -161,7 +163,7 @@ function Nav({ path, collapsed, newOrders, onNavigate }: { path: string; collaps
                 <ul className="grid gap-0.5 pb-1">
                   {g.items.map((n) => {
                     const on = isActive(path, n.href);
-                    const badge = n.badge === "orders" && newOrders > 0 ? newOrders : 0;
+                    const badge = n.badge ? counts[n.badge] : 0;
                     return (
                       <li key={n.href} className="relative">
                         <Link href={n.href} onClick={onNavigate}
@@ -206,7 +208,7 @@ function Brand({ collapsed }: { collapsed: boolean }) {
   );
 }
 
-export function Shell({ email, newOrders, children }: { email: string; newOrders: number; children: ReactNode }) {
+export function Shell({ email, newOrders, notifications, children }: { email: string; newOrders: number; notifications: NotificationSummary; children: ReactNode }) {
   const path = usePathname();
   const t = useT();
   const [drawer, setDrawer] = useState(false);
@@ -226,6 +228,8 @@ export function Shell({ email, newOrders, children }: { email: string; newOrders
     document.documentElement.dataset.sidebar = next ? "collapsed" : "open";
     store.set("vn-admin-sidebar", next ? "collapsed" : "open");
   };
+  const [unread, setUnread] = useState(notifications.unread);
+  const counts = { orders: newOrders, notifications: unread };
   const current = NAV.flatMap((g) => g.items.map((i) => ({ ...i, group: g.label }))).filter((i) => isActive(path, i.href)).sort((a, b) => b.href.length - a.href.length)[0];
 
   return (
@@ -235,7 +239,7 @@ export function Shell({ email, newOrders, children }: { email: string; newOrders
         className="admin-sidebar hidden lg:flex flex-col sticky top-0 h-screen shrink-0 border-r border-[var(--line)] bg-[var(--bg-2)] transition-[width] duration-200">
         <div className={`flex h-16 items-center border-b border-[var(--line)] ${collapsed ? "justify-center px-2" : "px-4"}`}><Brand collapsed={collapsed} /></div>
         <div className={`flex-1 overflow-y-auto py-3 ${collapsed ? "px-2" : "px-3"}`}>
-          <Nav path={path} collapsed={collapsed} newOrders={newOrders} />
+          <Nav path={path} collapsed={collapsed} counts={counts} />
         </div>
         <div className={`border-t border-[var(--line)] p-3 ${collapsed ? "flex justify-center" : ""}`}>
           <button type="button" onClick={toggleSidebar} aria-label={collapsed ? t("Expand sidebar") : t("Collapse sidebar")} title={collapsed ? t("Expand sidebar") : t("Collapse sidebar")} data-testid="sidebar-toggle"
@@ -258,6 +262,7 @@ export function Shell({ email, newOrders, children }: { email: string; newOrders
             <a href="/" target="_blank" className="hidden md:inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-[13px] text-[var(--muted)] hover:text-[var(--accent-text)]"><Icon name="external" size={15} />{t("View site")}</a>
             <LangSwitch />
             <ThemeButton />
+            <NotificationBell initial={notifications} onUnread={setUnread} />
             <UserMenu email={email} />
           </div>
         </header>
@@ -273,7 +278,7 @@ export function Shell({ email, newOrders, children }: { email: string; newOrders
             <Brand collapsed={false} />
             <button type="button" onClick={() => setDrawer(false)} aria-label={t("Close")} className="grid h-9 w-9 place-items-center rounded-lg hover:bg-[var(--bg-3)]"><Icon name="close" size={18} /></button>
           </div>
-          <div className="flex-1 overflow-y-auto p-3">{drawer && <Nav path={path} collapsed={false} newOrders={newOrders} onNavigate={() => setDrawer(false)} />}</div>
+          <div className="flex-1 overflow-y-auto p-3">{drawer && <Nav path={path} collapsed={false} counts={counts} onNavigate={() => setDrawer(false)} />}</div>
           <div className="border-t border-[var(--line)] p-3 text-[13px]">
             <a href="/" target="_blank" className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-[var(--muted)] hover:text-[var(--ink)]"><Icon name="external" size={15} />{t("View site")}</a>
           </div>

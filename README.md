@@ -15,6 +15,7 @@ The dashboard is available in **English and French**: use the EN / FR switch at 
 | Module | What you can do |
 | --- | --- |
 | Overview | Published/draft projects, services, testimonials, new orders, availability |
+| Notifications | Bell at the top of every dashboard page with the unread count and the latest events; full page with filters (all / unread, orders / messages / email problems), mark read or unread, mark all as read. A notification is created for each new order, each contact message and each owner email that Resend refused. Opening an order marks its notifications as read; deleting an order deletes them; read notifications older than 90 days are removed. The bell refreshes every minute while the tab is open |
 | Website Analytics | Views, unique visitors, sessions, average engagement, visitors online now; chart by day / week / month (hour for today); Today, 7, 30, 90 days or custom dates; growth vs the previous period; top pages, sources, referring sites, countries, devices, browsers |
 | Live visitors | Visitors with a page open in the last 5 minutes: country/city (approximate), device, current page, source, visit start, active/idle. Refreshes every 15 s |
 | Visitor activity | Recent visits page by page; clicks and services viewed for visitors who accepted analytics; delete one visitor or all statistics |
@@ -27,7 +28,7 @@ The dashboard is available in **English and French**: use the EN / FR switch at 
 | Availability | Status (available / busy / unavailable), booking month and year, message EN/FR |
 | Numbers & toolkit | “By the numbers” figures and the toolkit (Simple Icons slug, two-letter app tile, or uploaded logo) |
 | Profile | Artist name, full name, role EN/FR, biography EN/FR, location, email, photo (upload / replace / remove) |
-| Settings | Upwork, LinkedIn, WhatsApp, notification email, currency, default theme, site URL, change password |
+| Settings | Upwork, LinkedIn, WhatsApp, notification email, which events also send an email (orders / messages), currency, default theme, site URL, change password |
 
 Every change is saved to the database and refreshes the public pages immediately. No code change or redeploy is needed.
 
