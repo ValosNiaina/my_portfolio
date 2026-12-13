@@ -41,14 +41,14 @@ export function LiveView() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="rounded-xl border border-[var(--line)] bg-[var(--bg-2)] p-5 min-w-[220px]">
           <p className="text-[13px] text-[var(--muted)] flex items-center gap-2">
-            <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full rounded-full bg-[#7fd17a] opacity-60 animate-ping" /><span className="relative inline-flex h-2 w-2 rounded-full bg-[#7fd17a]" /></span>
+            <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full rounded-full bg-[var(--accent)] opacity-60 animate-ping" /><span className="relative inline-flex h-2 w-2 rounded-full bg-[var(--accent)]" /></span>
             {t("Active visitors")}
           </p>
           <p className="text-[40px] font-semibold tracking-tight tabular-nums">{data ? data.list.length : "–"}</p>
           <p className="text-[12px] text-[var(--muted)]">{t("page open in the last 5 minutes")}</p>
         </div>
         <p className="text-[12px] text-[var(--muted)]" aria-live="polite">
-          {error ? <span className="text-[#ff6b3d]">{t(error)}</span> : updated ? t("Updated {time} · refreshes every 15 s", { time: updated.toLocaleTimeString(loc, { timeZone: TZ }) }) : t("Loading…")}
+          {error ? <span className="text-[var(--danger-text)]">{t(error)}</span> : updated ? t("Updated {time} · refreshes every 15 s", { time: updated.toLocaleTimeString(loc, { timeZone: TZ }) }) : t("Loading…")}
         </p>
       </div>
 

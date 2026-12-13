@@ -31,7 +31,7 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
       <div className="flex flex-wrap items-center gap-2 mb-6" role="group" aria-label={t("Period")}>
         {[1, 7, 30, 90].map((d) => (
           <Link key={d} href={q({ days: d })} aria-current={d === days ? "true" : undefined}
-            className={`h-9 inline-flex items-center rounded-lg px-3 text-[14px] ${d === days ? "bg-[var(--ink)] text-[var(--bg)]" : "border border-[var(--line)] hover:border-[var(--ink)]"}`}>
+            className={`h-9 inline-flex items-center rounded-lg px-3 text-[14px] ${d === days ? "bg-[var(--soft)] text-[var(--soft-ink)] ring-1 ring-inset ring-[var(--accent)] font-medium" : "border border-[var(--line)] hover:border-[var(--accent)]"}`}>
             {d === 1 ? t("Last 24 hours") : t("Last {n} days", { n: d })}
           </Link>
         ))}

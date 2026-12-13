@@ -24,7 +24,7 @@ export function RemoveNetwork({ ipHash, n }: { ipHash: string; n: number }) {
   );
 }
 
-const C_ADD = "#88a514", C_REM = "#5a86e6";
+const C_ADD = "var(--chart-1)", C_REM = "var(--chart-2)";
 const fmt = new Intl.NumberFormat("en-GB");
 
 /** New reactions and removals per period: one axis, bars with hover tooltip, table view. */

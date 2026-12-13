@@ -10,8 +10,8 @@ export function LoginForm() {
     <form action={action} className="grid gap-5">
       <Field label="Email"><Input name="email" type="email" autoComplete="username" required autoFocus defaultValue={state?.email ?? ""} key={state?.email ?? ""} /></Field>
       <Field label="Password"><Input name="password" type="password" autoComplete="current-password" required /></Field>
-      {state?.error && <p role="alert" className="text-[14px] text-[#ff6b3d]">{t(state.error)}</p>}
-      <button disabled={pending} className="h-11 rounded-lg bg-[var(--accent)] text-[#0d0d0c] font-semibold disabled:opacity-60">
+      {state?.error && <p role="alert" className="text-[14px] text-[var(--danger-text)]">{t(state.error)}</p>}
+      <button disabled={pending} className="h-11 rounded-lg bg-[var(--accent-strong)] text-[var(--on-accent)] font-semibold disabled:opacity-60">
         {pending ? t("Signing in…") : t("Sign in")}
       </button>
     </form>

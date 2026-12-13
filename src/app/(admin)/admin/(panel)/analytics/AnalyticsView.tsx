@@ -10,8 +10,8 @@ const PRESETS: { id: Preset; label: string }[] = [
   { id: "90d", label: "Last 90 days" }, { id: "custom", label: "Custom" },
 ];
 // chart colours, validated for colour-blind separation on the dark surface
-const C_VIEWS = "#88a514";
-const C_VISITORS = "#5a86e6";
+const C_VIEWS = "var(--chart-1)";
+const C_VISITORS = "var(--chart-2)";
 
 const tz = () => Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
 const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
@@ -90,7 +90,7 @@ export function AnalyticsView() {
       <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t("Date range")}>
         {PRESETS.map((p) => (
           <button key={p.id} type="button" onClick={() => setPreset(p.id)} aria-pressed={preset === p.id}
-            className={`h-9 rounded-lg px-3 text-[14px] transition-colors ${preset === p.id ? "bg-[var(--ink)] text-[var(--bg)]" : "border border-[var(--line)] hover:border-[var(--ink)]"}`}>
+            className={`h-9 rounded-lg px-3 text-[14px] transition-colors ${preset === p.id ? "bg-[var(--soft)] text-[var(--soft-ink)] ring-1 ring-inset ring-[var(--accent)] font-medium" : "border border-[var(--line)] hover:border-[var(--accent)]"}`}>
             {t(p.label)}
           </button>
         ))}
@@ -100,7 +100,7 @@ export function AnalyticsView() {
               <input type="date" value={custom.from} max={custom.to} onChange={(e) => setCustom({ ...custom, from: e.target.value })} className="h-9 rounded-lg border border-[var(--line)] bg-transparent px-2 [color-scheme:dark]" /></label>
             <label className="flex items-center gap-2"><span className="text-[var(--muted)]">{t("To")}</span>
               <input type="date" value={custom.to} min={custom.from} max={ymd(new Date())} onChange={(e) => setCustom({ ...custom, to: e.target.value })} className="h-9 rounded-lg border border-[var(--line)] bg-transparent px-2 [color-scheme:dark]" /></label>
-            {!customValid && <span className="text-[#ff6b3d] text-[13px]">{t("Choose a start date before the end date.")}</span>}
+            {!customValid && <span className="text-[var(--danger-text)] text-[13px]">{t("Choose a start date before the end date.")}</span>}
           </div>
         )}
         <Button variant="ghost" className="ml-auto !h-9" onClick={load} disabled={loading}>{loading ? t("Loading…") : t("Refresh")}</Button>
@@ -121,7 +121,7 @@ export function AnalyticsView() {
             <div className="flex gap-1" role="group" aria-label={t("Group by")}>
               {(["day", "week", "month"] as const).map((b) => (
                 <button key={b} type="button" onClick={() => setBucket(b)} aria-pressed={bucket === b}
-                  className={`h-8 rounded-md px-3 text-[13px] ${bucket === b ? "bg-[var(--ink)] text-[var(--bg)]" : "border border-[var(--line)] hover:border-[var(--ink)]"}`}>
+                  className={`h-8 rounded-md px-3 text-[13px] ${bucket === b ? "bg-[var(--soft)] text-[var(--soft-ink)] ring-1 ring-inset ring-[var(--accent)] font-medium" : "border border-[var(--line)] hover:border-[var(--accent)]"}`}>
                   {b === "day" ? t("Daily") : b === "week" ? t("Weekly") : t("Monthly")}
                 </button>
               ))}
@@ -167,7 +167,7 @@ function Delta({ cur, prev }: { cur: number; prev: number }) {
   const pct = ((cur - prev) / prev) * 100;
   const up = pct >= 0;
   return (
-    <span className={up ? "text-[#7fd17a]" : "text-[#ff8a5c]"}>
+    <span className={up ? "text-[var(--accent-text)]" : "text-[var(--danger-text)]"}>
       <span aria-hidden>{up ? "↑" : "↓"}</span> {Math.abs(pct).toFixed(pct !== 0 && Math.abs(pct) < 10 ? 1 : 0)}%
       <span className="text-[var(--muted)]"> {t("vs previous period")}</span>
     </span>
@@ -194,7 +194,7 @@ function Cards({ data, loading, realtime }: { data: Report | null; loading: bool
       ))}
       <div className="rounded-xl border border-[var(--line)] bg-[var(--bg-2)] p-5 col-span-2 lg:col-span-1" title={tr("Visitors with the site open in the last 5 minutes.")}>
         <p className="text-[13px] text-[var(--muted)] flex items-center gap-2">
-          <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full rounded-full bg-[#7fd17a] opacity-60 animate-ping" /><span className="relative inline-flex h-2 w-2 rounded-full bg-[#7fd17a]" /></span>
+          <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full rounded-full bg-[var(--accent)] opacity-60 animate-ping" /><span className="relative inline-flex h-2 w-2 rounded-full bg-[var(--accent)]" /></span>
           {tr("Online now")}
         </p>
         {realtime == null ? <Skeleton h={40} className="my-1" /> : <p className="text-[30px] md:text-[34px] font-semibold tracking-tight tabular-nums">{fmt.format(realtime)}</p>}

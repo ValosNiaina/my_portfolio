@@ -30,7 +30,7 @@ export function SiteForm({ initial, emailConfigured }: { initial: SiteSettings; 
         <Field label="Order notification email" error={fields.orderNotifyEmail} hint="Where new orders are emailed. Empty = your profile email.">
           <Input type="email" value={v.orderNotifyEmail} onChange={(e) => setV({ ...v, orderNotifyEmail: e.target.value })} />
         </Field>
-        <p className={`text-[13px] ${emailConfigured ? "text-[var(--muted)]" : "text-[#ff6b3d]"}`}>
+        <p className={`text-[13px] ${emailConfigured ? "text-[var(--muted)]" : "text-[var(--danger-text)]"}`}>
           {emailConfigured ? t("Email sending is configured.") : t("Email sending is not configured yet (RESEND_API_KEY). Orders are still saved here.")}
         </p>
         <div className="grid gap-5 sm:grid-cols-2">

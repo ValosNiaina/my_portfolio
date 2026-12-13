@@ -26,7 +26,7 @@ export default async function OrdersPage({ searchParams }: PageProps<"/admin/ord
       <div className="flex flex-wrap gap-2 mb-6">
         {[{ k: null, label: `${t("All")} (${total})` }, ...ORDER_STATUSES.map((k) => ({ k, label: `${t(statusLabel(k))} (${n(k)})` }))].map((f) => (
           <Link key={String(f.k)} href={f.k ? `/admin/orders?status=${f.k}` : "/admin/orders"}
-            className={`rounded-full border px-4 py-1.5 text-[14px] ${status === f.k ? "bg-[var(--ink)] text-[var(--bg)] border-[var(--ink)]" : "border-[var(--line)] hover:border-[var(--ink)]"}`}>
+            className={`rounded-full border px-4 py-1.5 text-[14px] ${status === f.k ? "bg-[var(--soft)] text-[var(--soft-ink)] border-[var(--accent)]" : "border-[var(--line)] hover:border-[var(--accent)]"}`}>
             {f.label}
           </Link>
         ))}

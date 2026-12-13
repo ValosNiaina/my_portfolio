@@ -122,7 +122,7 @@ export default async function EngagementPage({ searchParams }: { searchParams: P
         <div className="flex gap-1" role="group" aria-label={t("Grouping")}>
           {(["day", "week", "month"] as const).map((b) => (
             <Link key={b} href={q({ bucket: b, page: undefined })} aria-current={b === bucket ? "true" : undefined}
-              className={`h-8 inline-flex items-center rounded-lg px-3 text-[13px] ${b === bucket ? "bg-[var(--ink)] text-[var(--bg)]" : "border border-[var(--line)] hover:border-[var(--ink)]"}`}>
+              className={`h-8 inline-flex items-center rounded-lg px-3 text-[13px] ${b === bucket ? "bg-[var(--soft)] text-[var(--soft-ink)] ring-1 ring-inset ring-[var(--accent)] font-medium" : "border border-[var(--line)] hover:border-[var(--accent)]"}`}>
               {b === "day" ? t("Daily") : b === "week" ? t("Weekly") : t("Monthly")}
             </Link>
           ))}
@@ -160,7 +160,7 @@ export default async function EngagementPage({ searchParams }: { searchParams: P
         <div className="mb-4 flex flex-wrap gap-1" role="tablist" aria-label={t("View")}>
           {(["records", "history"] as const).map((v) => (
             <Link key={v} role="tab" aria-selected={v === view} href={q({ view: v })}
-              className={`h-8 inline-flex items-center rounded-lg px-3 text-[13px] ${v === view ? "bg-[var(--ink)] text-[var(--bg)]" : "border border-[var(--line)] hover:border-[var(--ink)]"}`}>
+              className={`h-8 inline-flex items-center rounded-lg px-3 text-[13px] ${v === view ? "bg-[var(--soft)] text-[var(--soft-ink)] ring-1 ring-inset ring-[var(--accent)] font-medium" : "border border-[var(--line)] hover:border-[var(--accent)]"}`}>
               {v === "records" ? t("Current reactions") : t("History (all changes)")}
             </Link>
           ))}
@@ -185,7 +185,7 @@ export default async function EngagementPage({ searchParams }: { searchParams: P
           <label className="grid gap-1"><span className="text-[12px] text-[var(--muted)]">{t("To")}</span><input type="date" name="to" defaultValue={f.to} className="h-10 rounded-lg border border-[var(--line)] bg-[var(--bg)] px-2" /></label>
           <label className="flex h-10 items-center gap-2"><input type="checkbox" name="flagged" value="1" defaultChecked={f.flagged} />{view === "history" ? t("Blocked only") : t("Flagged only")}</label>
           <div className="flex gap-2">
-            <button type="submit" className="h-10 rounded-lg bg-[var(--ink)] px-4 text-[var(--bg)]">{t("Apply")}</button>
+            <button type="submit" className="h-10 rounded-lg bg-[var(--accent-strong)] px-4 text-[var(--on-accent)] font-medium">{t("Apply")}</button>
             <Link href={`/admin/engagement?view=${view}&bucket=${bucket}`} className="h-10 inline-flex items-center rounded-lg border border-[var(--line)] px-3">{t("Reset")}</Link>
           </div>
         </form>

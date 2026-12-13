@@ -42,14 +42,15 @@ export function AdminProviders({ children, lang = "en" }: { children: ReactNode;
         <div className="fixed bottom-4 right-4 z-[200] flex flex-col gap-2 w-[min(380px,calc(100vw-2rem))]" aria-live="polite">
           {toasts.map((x) => (
             <div key={x.id} role={x.kind === "error" ? "alert" : "status"}
-              className={`px-4 py-3 rounded-lg shadow-xl text-[15px] ${x.kind === "ok" ? "bg-[var(--accent)] text-[#0d0d0c]" : "bg-[#b83a12] text-white"}`}>
+              className={`flex items-start gap-2.5 px-4 py-3 rounded-xl border bg-[var(--bg-2)] shadow-[var(--shadow-lg)] text-[15px] ${x.kind === "ok" ? "border-[var(--accent)]" : "border-[var(--danger)]"}`}>
+              <span aria-hidden className={`mt-[3px] grid h-4 w-4 shrink-0 place-items-center rounded-full text-[10px] font-bold ${x.kind === "ok" ? "bg-[var(--accent-strong)] text-[var(--on-accent)]" : "bg-[var(--danger)] text-[var(--on-danger)]"}`}>{x.kind === "ok" ? "✓" : "!"}</span>
               {x.text}
             </div>
           ))}
         </div>
         {dialog && (
-          <div className="fixed inset-0 z-[210] grid place-items-center bg-black/60 p-4" onKeyDown={(e) => e.key === "Escape" && close(false)}>
-            <div role="alertdialog" aria-modal="true" aria-labelledby="confirm-msg" className="w-full max-w-md bg-[var(--bg-2)] p-6 rounded-xl border border-[var(--line)]">
+          <div className="fixed inset-0 z-[210] grid place-items-center bg-[rgba(15,23,42,0.55)] backdrop-blur-[2px] p-4" onKeyDown={(e) => e.key === "Escape" && close(false)}>
+            <div role="alertdialog" aria-modal="true" aria-labelledby="confirm-msg" className="w-full max-w-md bg-[var(--bg-2)] p-6 rounded-2xl border border-[var(--line)] shadow-[var(--shadow-lg)]">
               <p id="confirm-msg" className="text-[17px] mb-6">{dialog.msg}</p>
               <div className="flex justify-end gap-3">
                 <Button variant="ghost" onClick={() => close(false)} autoFocus>{t("Cancel")}</Button>
@@ -99,7 +100,7 @@ export function useAction() {
 
 /* ── Form controls ────────────────────────────────────── */
 
-const base = "w-full rounded-lg border border-[var(--line)] bg-[var(--bg)] px-3 py-2.5 text-[15px] focus:outline-none focus:border-[var(--accent)] aria-[invalid=true]:border-[#ff6b3d]";
+const base = "w-full rounded-lg border border-[var(--line)] bg-[var(--bg-2)] px-3 py-2.5 text-[15px] transition-[border-color,box-shadow] placeholder:text-[var(--muted)] focus:outline-none focus:border-[var(--accent)] focus:ring-[3px] focus:ring-[var(--soft)] disabled:opacity-60 aria-[invalid=true]:border-[var(--danger)]";
 
 export function Field({ label, hint, error, children, className = "" }: { label: string; hint?: string; error?: string; children: ReactNode; className?: string }) {
   const t = useT();
@@ -109,7 +110,7 @@ export function Field({ label, hint, error, children, className = "" }: { label:
       <span className="text-[13px] font-medium">{label}</span>
       {children}
       {hint && !error && <span className="text-[12px] text-[var(--muted)]">{hint}</span>}
-      {error && <span className="text-[13px] text-[#ff6b3d]">{error}</span>}
+      {error && <span className="text-[13px] text-[var(--danger-text)]">{error}</span>}
     </label>
   );
 }
@@ -130,8 +131,8 @@ export function Toggle({ checked, onChange, label }: { checked: boolean; onChang
   return (
     <label className="inline-flex items-center gap-3 cursor-pointer select-none">
       <button type="button" role="switch" aria-checked={checked} onClick={() => onChange(!checked)}
-        className={`relative h-6 w-11 rounded-full transition-colors ${checked ? "bg-[var(--accent)]" : "bg-[var(--line)]"}`}>
-        <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${checked ? "translate-x-[22px]" : "translate-x-0.5"}`} />
+        className={`relative h-6 w-11 rounded-full transition-colors ${checked ? "bg-[var(--accent-strong)]" : "bg-[var(--line)]"}`}>
+        <span className={`absolute left-0 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${checked ? "translate-x-[22px]" : "translate-x-0.5"}`} />
       </button>
       <span className="text-[14px]">{label}</span>
     </label>
@@ -142,9 +143,9 @@ export function Button({ variant = "primary", className = "", ...p }: React.Butt
   const t = useT();
   if (typeof p.children === "string") p = { ...p, children: t(p.children) };
   const v = {
-    primary: "bg-[var(--ink)] text-[var(--bg)] hover:opacity-90",
-    ghost: "border border-[var(--line)] hover:border-[var(--ink)]",
-    danger: "bg-[#b83a12] text-white hover:opacity-90",
+    primary: "bg-[var(--accent-strong)] text-[var(--on-accent)] shadow-[var(--shadow)] hover:brightness-110",
+    ghost: "border border-[var(--line)] bg-[var(--bg-2)] hover:border-[var(--accent)] hover:text-[var(--accent-text)]",
+    danger: "bg-[var(--danger)] text-[var(--on-danger)] hover:brightness-110",
   }[variant];
   return <button type="button" {...p} className={`inline-flex items-center justify-center gap-2 rounded-lg px-4 h-10 text-[14px] font-medium transition disabled:opacity-50 disabled:pointer-events-none ${v} ${className}`} />;
 }
@@ -153,10 +154,10 @@ export function Card({ title, actions, children, className = "" }: { title?: Rea
   const t = useT();
   if (typeof title === "string") title = t(title);
   return (
-    <section className={`rounded-xl border border-[var(--line)] bg-[var(--bg-2)] p-5 md:p-6 ${className}`}>
+    <section className={`rounded-2xl border border-[var(--line)] bg-[var(--bg-2)] shadow-[var(--shadow)] p-5 md:p-6 ${className}`}>
       {(title || actions) && (
         <div className="flex flex-wrap items-start justify-between gap-3 mb-5">
-          {title && <h2 className={`text-[18px] font-semibold tracking-tight ${actions ? "pt-1.5" : ""}`}>{title}</h2>}
+          {title && <h2 className={`text-[17px] font-semibold tracking-tight ${actions ? "pt-1.5" : ""}`}>{title}</h2>}
           {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
         </div>
       )}
@@ -171,8 +172,8 @@ export function PageHead({ title, sub, actions }: { title: string; sub?: string;
   return (
     <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
       <div>
-        <h1 className="text-[28px] md:text-[34px] font-semibold tracking-[-0.03em]">{title}</h1>
-        {sub && <p className="text-[var(--muted)] mt-1">{sub}</p>}
+        <h1 className="text-[26px] md:text-[30px] font-semibold tracking-[-0.03em] leading-tight">{title}</h1>
+        {sub && <p className="text-[var(--muted)] text-[15px] mt-1.5 max-w-[75ch]">{sub}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
     </div>
@@ -183,7 +184,7 @@ export function Empty({ text, action }: { text: string; action?: ReactNode }) {
   const t = useT();
   text = t(text);
   return (
-    <div className="rounded-xl border border-dashed border-[var(--line)] p-10 text-center text-[var(--muted)]">
+    <div className="rounded-2xl border border-dashed border-[var(--line)] bg-[var(--bg-2)] p-10 text-center text-[var(--muted)]">
       <p className="mb-4">{text}</p>
       {action}
     </div>
@@ -194,11 +195,11 @@ export function Badge({ tone = "muted", children }: { tone?: "muted" | "ok" | "w
   const t = useT();
   if (typeof children === "string") children = t(children);
   const c = {
-    muted: "bg-[var(--line)] text-[var(--ink)]",
-    ok: "bg-[var(--accent)] text-[#0d0d0c]",
-    warn: "bg-[#ffb13d] text-[#0d0d0c]",
-    info: "bg-[#7c9cff] text-[#0d0d0c]",
-    danger: "bg-[#b83a12] text-white",
+    muted: "bg-[var(--bg-3)] text-[var(--muted)] ring-1 ring-inset ring-[var(--line)]",
+    ok: "bg-[var(--soft)] text-[var(--soft-ink)] ring-1 ring-inset ring-[color-mix(in_srgb,var(--accent)_35%,transparent)]",
+    warn: "bg-[color-mix(in_srgb,var(--warn)_16%,transparent)] text-[var(--warn-text)] ring-1 ring-inset ring-[color-mix(in_srgb,var(--warn)_40%,transparent)]",
+    info: "bg-[color-mix(in_srgb,var(--info)_14%,transparent)] text-[var(--info-text)] ring-1 ring-inset ring-[color-mix(in_srgb,var(--info)_35%,transparent)]",
+    danger: "bg-[color-mix(in_srgb,var(--danger)_14%,transparent)] text-[var(--danger-text)] ring-1 ring-inset ring-[color-mix(in_srgb,var(--danger)_35%,transparent)]",
   }[tone];
   return <span className={`inline-block rounded-full px-2.5 py-0.5 text-[12px] font-medium whitespace-nowrap ${c}`}>{children}</span>;
 }
@@ -354,7 +355,7 @@ export function UploadButton({ folder, onUploaded, multiple, label = "Upload ima
       {jobs.length > 0 && (
         <ul className="grid gap-2 w-full min-w-[260px] max-w-[460px]" aria-live="polite" aria-label={t("Uploads")}>
           {jobs.map((j) => (
-            <li key={j.id} className={`flex gap-3 items-center rounded-lg border p-2 text-[13px] ${j.status === "error" ? "border-[#ff6b3d]/60" : "border-[var(--line)]"}`} data-upload-status={j.status}>
+            <li key={j.id} className={`flex gap-3 items-center rounded-lg border p-2 text-[13px] ${j.status === "error" ? "border-[var(--danger)]" : "border-[var(--line)]"}`} data-upload-status={j.status}>
               <div className="h-12 w-12 shrink-0 rounded-md bg-[var(--line)] grid place-items-center overflow-hidden" style={{ backgroundImage: "conic-gradient(#0000 25%, #ffffff10 0 50%, #0000 0 75%, #ffffff10 0)", backgroundSize: "12px 12px" }}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {j.preview ? <img src={j.preview} alt="" className="max-h-full max-w-full object-contain" onError={() => patch(j.id, { preview: null })} />
@@ -371,8 +372,8 @@ export function UploadButton({ folder, onUploaded, multiple, label = "Upload ima
                     <p className="mt-0.5 text-[11px] text-[var(--muted)]">{j.status === "processing" ? t("Checking and optimising…") : j.status === "checking" ? t("Checking…") : `${Math.round(j.progress * 100)} %`}</p>
                   </div>
                 )}
-                {j.status === "done" && <p className="text-[12px] text-[var(--accent-text,#9ccc00)]">✓ {j.message}</p>}
-                {j.status === "error" && <p className="text-[12px] text-[#ff6b3d]" role="alert">{j.message}</p>}
+                {j.status === "done" && <p className="text-[12px] text-[var(--accent-text)]">✓ {j.message}</p>}
+                {j.status === "error" && <p className="text-[12px] text-[var(--danger-text)]" role="alert">{j.message}</p>}
               </div>
               {(j.status === "done" || j.status === "error") && (
                 <button type="button" onClick={() => dismiss(j.id)} className="self-start px-1.5 text-[var(--muted)] hover:text-current" aria-label={t("Dismiss")}>×</button>

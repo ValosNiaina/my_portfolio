@@ -25,8 +25,8 @@ export function PricingVisibility({ visible: initial, hiddenLabel: initialLabel 
         <div className="flex items-center gap-4">
           <button type="button" role="switch" aria-checked={visible} aria-label={t("Show prices on the website")} disabled={pending} onClick={() => change(!visible)}
             data-testid="pricing-switch"
-            className={`relative h-7 w-[52px] shrink-0 rounded-full transition-colors disabled:opacity-60 ${visible ? "bg-[var(--accent)]" : "bg-[var(--line)]"}`}>
-            <span className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-transform ${visible ? "translate-x-[26px]" : "translate-x-0.5"}`} />
+            className={`relative h-7 w-[52px] shrink-0 rounded-full transition-colors disabled:opacity-60 ${visible ? "bg-[var(--accent-strong)]" : "bg-[var(--line)]"}`}>
+            <span className={`absolute left-0 top-0.5 h-6 w-6 rounded-full bg-white shadow transition-transform ${visible ? "translate-x-[26px]" : "translate-x-0.5"}`} />
           </button>
           <div>
             <p className="font-semibold">{t("Show prices on the website")}</p>

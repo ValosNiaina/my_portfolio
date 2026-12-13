@@ -20,7 +20,7 @@ export function AvailabilityForm({ initial }: { initial: Availability }) {
           <div className="flex flex-wrap gap-2">
             {(["available", "busy", "unavailable"] as const).map((s) => (
               <button key={s} type="button" aria-pressed={a.status === s} onClick={() => setA({ ...a, status: s })}
-                className={`rounded-full border px-4 py-2 text-[14px] capitalize ${a.status === s ? "bg-[var(--ink)] text-[var(--bg)] border-[var(--ink)]" : "border-[var(--line)]"}`}>{t(s)}</button>
+                className={`rounded-full border px-4 py-2 text-[14px] capitalize ${a.status === s ? "bg-[var(--soft)] text-[var(--soft-ink)] border-[var(--accent)]" : "border-[var(--line)]"}`}>{t(s)}</button>
             ))}
           </div>
         </fieldset>

@@ -105,7 +105,7 @@ export function ProjectForm({ initial, categories }: { initial: ProjectDraft; ca
       <Card title={`${t("Images")} (${p.images.length})`} actions={
         <UploadButton folder="projects" multiple label="Add images" onUploaded={(img: Uploaded) => setP((x) => { setDirty(true); return { ...x, images: [...x.images, { ...img, altEn: "", altFr: "" }] }; })} />
       }>
-        {f("images") && <p className="text-[14px] text-[#ff6b3d] mb-4">{t(f("images"))}</p>}
+        {f("images") && <p className="text-[14px] text-[var(--danger-text)] mb-4">{t(f("images"))}</p>}
         {p.images.length === 0 ? (
           <p className="text-[var(--muted)]">{t("No images yet. The first image is the cover. Drag to reorder.")}</p>
         ) : (
@@ -117,7 +117,7 @@ export function ProjectForm({ initial, categories }: { initial: ProjectDraft; ca
                 <div className="relative aspect-[4/3] overflow-hidden rounded-md bg-[var(--line)] cursor-grab">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={img.url} alt="" className="h-full w-full object-contain" />
-                  {i === 0 && <span className="absolute left-2 top-2 rounded-full bg-[var(--accent)] text-[#0d0d0c] text-[11px] font-semibold px-2 py-0.5">{t("Cover")}</span>}
+                  {i === 0 && <span className="absolute left-2 top-2 rounded-full bg-[var(--accent-strong)] text-[var(--on-accent)] text-[11px] font-semibold px-2 py-0.5">{t("Cover")}</span>}
                 </div>
                 <div className="grid gap-2 mt-2">
                   <Input placeholder={t("Alt text (EN)")} value={img.altEn} onChange={(e) => set("images", p.images.map((x, j) => (j === i ? { ...x, altEn: e.target.value } : x)))} />
@@ -142,7 +142,7 @@ export function ProjectForm({ initial, categories }: { initial: ProjectDraft; ca
                 <Input placeholder={t("Label")} value={l.label} onChange={(e) => set("links", p.links.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)))} />
                 <div>
                   <Input placeholder="https://…" value={l.url} aria-invalid={!!f(`links.${i}.url`)} onChange={(e) => set("links", p.links.map((x, j) => (j === i ? { ...x, url: e.target.value } : x)))} />
-                  {f(`links.${i}.url`) && <p className="text-[13px] text-[#ff6b3d] mt-1">{t(f(`links.${i}.url`))}</p>}
+                  {f(`links.${i}.url`) && <p className="text-[13px] text-[var(--danger-text)] mt-1">{t(f(`links.${i}.url`))}</p>}
                 </div>
                 <Button variant="ghost" onClick={() => set("links", p.links.filter((_, j) => j !== i))}>{t("Remove")}</Button>
               </div>

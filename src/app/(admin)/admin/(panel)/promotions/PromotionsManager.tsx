@@ -155,7 +155,7 @@ function Editor({ initial, cats, currency, onClose }: { initial: Draft; cats: Ca
               ))}
             </div>
           )}
-          {fields.serviceIds && <p className="text-[13px] text-[#e5532b]">{t(fields.serviceIds)}</p>}
+          {fields.serviceIds && <p className="text-[13px] text-[var(--danger-text)]">{t(fields.serviceIds)}</p>}
         </div>
         <div>
           <p className="text-[13px] font-medium mb-2">{t("Preview")}</p>
@@ -209,15 +209,15 @@ export function PromotionsManager({ promos, cats, currency, pricesVisible }: { p
       )}
       <Card title={t("All promotions")} actions={
         <div className="flex flex-wrap gap-2">
-          <Select value={fStatus} onChange={(e) => setFStatus(e.target.value as PromoStatus | "")} aria-label={t("Status")} data-filter="status">
+          <Select className="!w-auto" value={fStatus} onChange={(e) => setFStatus(e.target.value as PromoStatus | "")} aria-label={t("Status")} data-filter="status">
             <option value="">{t("All statuses")}</option>
             {ORDER.map((s) => <option key={s} value={s}>{t(STATUS_LABEL[s])}</option>)}
           </Select>
-          <Select value={fMarket} onChange={(e) => setFMarket(e.target.value as typeof fMarket)} aria-label={t("Target market")} data-filter="market">
+          <Select className="!w-auto" value={fMarket} onChange={(e) => setFMarket(e.target.value as typeof fMarket)} aria-label={t("Target market")} data-filter="market">
             <option value="">{t("All markets")}</option>
             {(["all", "mg", "intl"] as const).map((m) => <option key={m} value={m}>{t(MARKET_LABEL[m])}</option>)}
           </Select>
-          <Select value={fService} onChange={(e) => setFService(e.target.value ? Number(e.target.value) : "")} aria-label={t("Service")} data-filter="service">
+          <Select className="!w-auto max-w-[240px]" value={fService} onChange={(e) => setFService(e.target.value ? Number(e.target.value) : "")} aria-label={t("Service")} data-filter="service">
             <option value="">{t("All services")}</option>
             {cats.map((c) => (
               <optgroup key={c.id} label={ln === "fr" ? c.titleFr || c.titleEn : c.titleEn}>

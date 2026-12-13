@@ -22,7 +22,7 @@ export default async function SetupPage() {
         <p className="text-[13px] text-[var(--muted)] mb-2">Valōs Niaina</p>
         <h1 className="text-[32px] font-semibold tracking-[-0.03em] mb-3">{exists ? t("Reset your access") : t("Create your account")}</h1>
         {!db ? (
-          <p className="text-[14px] text-[#ff6b3d]">{t("The database is not configured yet (DATABASE_URL). Connect Neon to the project first, then redeploy.")}</p>
+          <p className="text-[14px] text-[var(--danger-text)]">{t("The database is not configured yet (DATABASE_URL). Connect Neon to the project first, then redeploy.")}</p>
         ) : !enabled ? (
           <div className="grid gap-3 text-[14px] text-[var(--muted)]">
             <p>{t("Setup is turned off. To turn it on:")}</p>

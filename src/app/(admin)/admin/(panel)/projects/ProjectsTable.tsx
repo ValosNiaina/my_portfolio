@@ -48,7 +48,7 @@ export function ProjectsTable({ items }: { items: Item[] }) {
               onClick={() => run(() => setProjectStatus({ id: p.id, status: p.status === "published" ? "draft" : "published" }), p.status === "published" ? "Unpublished." : "Published.")}>
               {p.status === "published" ? t("Unpublish") : t("Publish")}
             </Button>
-            <Link href={`/admin/projects/${p.id}`} className="inline-flex items-center h-10 px-4 rounded-lg border border-[var(--line)] hover:border-[var(--ink)] text-[14px]">{t("Edit")}</Link>
+            <Link href={`/admin/projects/${p.id}`} className="inline-flex items-center h-10 px-4 rounded-lg border border-[var(--line)] hover:border-[var(--accent)] text-[14px]">{t("Edit")}</Link>
             <Button variant="danger" disabled={pending} onClick={async () => {
               if (await confirm(t("Delete “{title}” and its images permanently?", { title: p.title }))) run(() => deleteProject({ id: p.id }), "Project deleted.");
             }}>{t("Delete")}</Button>

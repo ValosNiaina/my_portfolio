@@ -24,7 +24,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
     .orderBy(desc(s.orders.createdAt)).limit(200);
   const tab = (v: string | null, label: string) => (
     <Link key={label} href={v ? `/admin/leads?status=${v}` : "/admin/leads"} aria-current={filter === v ? "true" : undefined}
-      className={`h-9 inline-flex items-center rounded-lg px-3 text-[14px] ${filter === v ? "bg-[var(--ink)] text-[var(--bg)]" : "border border-[var(--line)] hover:border-[var(--ink)]"}`}>{label}</Link>
+      className={`h-9 inline-flex items-center rounded-lg px-3 text-[14px] ${filter === v ? "bg-[var(--soft)] text-[var(--soft-ink)] ring-1 ring-inset ring-[var(--accent)] font-medium" : "border border-[var(--line)] hover:border-[var(--accent)]"}`}>{label}</Link>
   );
   return (
     <>
