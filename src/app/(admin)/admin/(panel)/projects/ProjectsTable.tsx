@@ -4,9 +4,9 @@ import { useState } from "react";
 import { deleteProject, deleteSampleProjects, moveProject, setProjectStatus } from "@/lib/admin/project-actions";
 import { Badge, Button, useAction, useConfirm, useT } from "@/components/admin/ui";
 
-type Item = { id: number; title: string; slug: string; status: "draft" | "published"; date: string; category: string; cover: string | null; images: number; sample: boolean };
+type Item = { id: number; title: string; slug: string; status: "draft" | "published"; date: string; category: string; cover: string | null; images: number; sample: boolean; isCase: boolean; results: number };
 
-export function ProjectsTable({ items }: { items: Item[] }) {
+export function ProjectsTable({ items, canReorder = true }: { items: Item[]; canReorder?: boolean }) {
   const { run, pending } = useAction();
   const confirm = useConfirm();
   const t = useT();
@@ -29,7 +29,7 @@ export function ProjectsTable({ items }: { items: Item[] }) {
     <ul className="grid gap-3">
       {order.map((p, i) => (
         <li key={p.id} className="flex flex-wrap items-center gap-4 rounded-xl border border-[var(--line)] bg-[var(--bg-2)] p-3">
-          <div className="flex flex-col">
+          <div className={`flex flex-col ${canReorder ? "" : "hidden"}`}>
             <button aria-label={t("Move up")} className="px-2 disabled:opacity-30" disabled={i === 0 || pending} onClick={() => move(i, -1)}>▲</button>
             <button aria-label={t("Move down")} className="px-2 disabled:opacity-30" disabled={i === order.length - 1 || pending} onClick={() => move(i, 1)}>▼</button>
           </div>
@@ -41,6 +41,7 @@ export function ProjectsTable({ items }: { items: Item[] }) {
             <Link href={`/admin/projects/${p.id}`} className="font-medium hover:underline">{p.title}</Link>
             <p className="text-[13px] text-[var(--muted)]">{p.category} · {p.date || t("no date")} · {t(p.images === 1 ? "{n} image" : "{n} images", { n: p.images })}</p>
           </div>
+          {p.isCase && <Badge tone="info">{p.results ? t("Case study · {n} results", { n: p.results }) : t("Case study")}</Badge>}
           {p.sample && <Badge tone="warn">Sample</Badge>}
           <Badge tone={p.status === "published" ? "ok" : "muted"}>{p.status === "published" ? "Published" : "Draft"}</Badge>
           <div className="flex flex-wrap gap-2">

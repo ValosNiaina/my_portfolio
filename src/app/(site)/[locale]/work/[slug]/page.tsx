@@ -46,7 +46,28 @@ export default async function ProjectPage({ params }: PageProps<"/[locale]/work/
     return x ? pick(locale, x.en, x.fr) : d;
   };
   const img = (i: (typeof p.images)[number]): DetailImage => ({ url: i.url, w: i.width ?? 1600, h: i.height ?? 1100, alt: pick(locale, i.altEn, i.altFr) });
+  const isCase = p.layout === "case";
   const sections = parseBody(pick(locale, p.bodyEn, p.bodyFr));
+  // structured case study: each filled section becomes a titled section of the page (side menu);
+  // the text uses the same syntax as the main text (paragraphs, "- " bullets, {{image n}})
+  const cs = p.caseStudy ?? { en: {}, fr: {}, results: [] };
+  const lang = locale === "fr" ? cs.fr : cs.en;
+  const other = locale === "fr" ? cs.en : cs.fr;
+  const extra = isCase ? (["objectives", "challenges", "process", "solution"] as const).flatMap((k) => {
+    const text = (lang[k] || other[k] || "").trim();
+    if (!text) return [];
+    const blocks = parseBody(text.replace(/^##\s+/gm, "")).flatMap((x) => x.blocks);
+    return blocks.length ? [{ id: `cs-${k}`, title: t.work.cs[k], blocks }] : [];
+  }) : [];
+  const results = isCase ? (cs.results ?? []).filter((r) => r.value.trim()).map((r) => ({
+    value: r.value, label: pick(locale, r.labelEn, r.labelFr) || r.labelEn || r.labelFr, source: r.source,
+  })) : [];
+  if (extra.length || results.length) {
+    // the first titled section is shown in the page header: keep the body there under "Overview"
+    if (!sections.some((x) => x.title)) sections.push({ id: "overview", title: t.work.cs.overview, blocks: [] });
+    sections.push(...extra);
+    if (results.length) sections.push({ id: "cs-results", title: t.work.cs.results, blocks: [] });
+  }
   const placed = placedImages(sections);
   const images = p.images.map(img);
   const gallery = images.map((_, i) => i).filter((i) => i > 0 && !placed.has(i));
@@ -66,7 +87,8 @@ export default async function ProjectPage({ params }: PageProps<"/[locale]/work/
       title={pick(locale, p.titleEn, p.titleFr)}
       summary={pick(locale, p.summaryEn, p.summaryFr)}
       disciplineLabel={dl(p.discipline)}
-      isCase={p.layout === "case"}
+      isCase={isCase}
+      results={results}
       workHref={`/${locale}/work`}
       sections={sections}
       images={images}
@@ -77,7 +99,7 @@ export default async function ProjectPage({ params }: PageProps<"/[locale]/work/
       next={next ? { href: `/${locale}/work/${next.slug}`, n: nextN, title: pick(locale, next.titleEn, next.titleFr), disciplineLabel: dl(next.discipline), cover: next.images[0] ? img(next.images[0]) : null } : null}
       labels={{
         allWork: t.work.allWork, caseStudies: t.work.caseStudies, caseStudy: t.work.explorer.caseStudy, info: t.work.info, credits: t.work.credits,
-        next: t.work.nextLabel, contents: t.work.contents, overview: "", visit: t.work.visit, work: t.work.explorer.work,
+        next: t.work.nextLabel, contents: t.work.contents, overview: "", visit: t.work.visit, work: t.work.explorer.work, source: t.work.cs.source,
       }}
     />
   );

@@ -24,7 +24,7 @@ The dashboard is available in **English and French**: use the EN / FR switch at 
 | Potential clients | Everyone who sent the order form, with lead status (New, Contacted, In discussion, Converted, Not interested) and the activity that came before the request |
 | Reactions | Visitors' reactions (❤️ 👍 🔥 👏 💡) on your profile and projects: totals, by reaction, most popular projects, daily/weekly/monthly trend, full history, spam signals; filter by item, reaction and date; remove a reaction or everything from one network |
 | Orders | List and filter requests and contact messages, open details, change status (new / in progress / completed / cancelled), delete |
-| Projects | Create, edit, delete, publish/unpublish, reorder; multiple images (upload, drag to reorder, alt text EN/FR), category, date, role, client, tools, external links, case-study text EN/FR |
+| Projects | Create, edit, delete, publish/unpublish, reorder; multiple images (upload, drag to reorder, alt text EN/FR), category, date, role, client, tools, external links, case-study text EN/FR; "Case study" layout adds structured sections (objectives, challenges, process, solution) and measured results with an optional source, filter projects vs case studies |
 | Services & pricing | Categories, subcategories and services (EN/FR), price display (fixed / “from” / on quote), price, delivery time, active/inactive, order |
 | Testimonials | Create, edit, delete, publish/unpublish, optional photo. The section is hidden until one is published |
 | Availability | Status (available / busy / unavailable), booking month and year, message EN/FR |

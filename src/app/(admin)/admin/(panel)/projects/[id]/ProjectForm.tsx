@@ -3,6 +3,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { saveProject } from "@/lib/admin/project-actions";
 import { DISCIPLINES, type Discipline, type Layout } from "@/content/samples";
+import type { CaseSections, CaseStudy } from "@/db/schema";
 import { DISCIPLINE_LABELS } from "@/i18n/disciplines";
 import { Bilingual, Button, Card, Field, Input, Select, UploadButton, useAction, useLang, useT, type Uploaded } from "@/components/admin/ui";
 
@@ -11,7 +12,15 @@ export type ProjectDraft = {
   id: number | null; slug: string; status: "draft" | "published"; categoryId: number | null; layout: Layout; discipline: Discipline;
   titleEn: string; titleFr: string; summaryEn: string; summaryFr: string; bodyEn: string; bodyFr: string;
   roleEn: string; roleFr: string; client: string; projectDate: string; tools: string[]; links: { label: string; url: string }[]; images: Img[];
+  caseStudy: CaseStudy;
 };
+
+const CASE_KEYS = [
+  { k: "objectives", label: "Objectives", hint: "What the client wanted to achieve." },
+  { k: "challenges", label: "Challenges", hint: "Constraints, problems to solve." },
+  { k: "process", label: "Process", hint: "How you worked: research, sketches, iterations…" },
+  { k: "solution", label: "Solution", hint: "What you delivered and why it works." },
+] as const;
 
 const slugify = (v: string) =>
   v.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80);
@@ -84,7 +93,7 @@ export function ProjectForm({ initial, categories }: { initial: ProjectDraft; ca
                 {DISCIPLINES.map((d) => <option key={d} value={d}>{DISCIPLINE_LABELS[d][ln]}</option>)}
               </Select>
             </Field>
-            <Field label="Page layout" hint="Case study = long page with a side menu built from “## ” headings.">
+            <Field label="Page layout" hint="Case study = long page with a side menu (the case study sections below, and “## ” headings in the main text).">
               <Select value={p.layout} onChange={(e) => set("layout", e.target.value as Layout)}>
                 <option value="project">{t("Project (images + info)")}</option>
                 <option value="case">{t("Case study")}</option>
@@ -98,7 +107,45 @@ export function ProjectForm({ initial, categories }: { initial: ProjectDraft; ca
       <Card title="Description">
         <div className="grid gap-5">
           <Bilingual label="Short summary" en={p.summaryEn} fr={p.summaryFr} onEn={(v) => set("summaryEn", v)} onFr={(v) => set("summaryFr", v)} multiline rows={3} hint="Shown under the title." />
-          <Bilingual label="Case study" en={p.bodyEn} fr={p.bodyFr} onEn={(v) => set("bodyEn", v)} onFr={(v) => set("bodyFr", v)} multiline rows={10} hint="Separate paragraphs with an empty line. “## Title” starts a section, “- ” a bullet, and {{image 2}} places the 3rd image." />
+          <Bilingual label="Main text" en={p.bodyEn} fr={p.bodyFr} onEn={(v) => set("bodyEn", v)} onFr={(v) => set("bodyFr", v)} multiline rows={10} hint="Separate paragraphs with an empty line. “## Title” starts a section, “- ” a bullet, and {{image 2}} places the 3rd image." />
+        </div>
+      </Card>
+
+      <Card title="Case study sections">
+        <div className="grid gap-5" data-testid="case-editor">
+          <p className={`text-[14px] ${p.layout === "case" ? "text-[var(--muted)]" : "text-[var(--warn-text)]"}`}>
+            {p.layout === "case" ? t("Shown on the project page in this order, each with its own entry in the side menu. Leave a section empty to hide it.") : t("These sections appear only when the page layout is “Case study” (Basics card).")}
+          </p>
+          {CASE_KEYS.map(({ k, label, hint }) => (
+            <Bilingual key={k} label={label} hint={hint} multiline rows={4}
+              en={p.caseStudy.en[k as keyof CaseSections] ?? ""} fr={p.caseStudy.fr[k as keyof CaseSections] ?? ""}
+              errorEn={f(`caseStudy.en.${k}`)} errorFr={f(`caseStudy.fr.${k}`)}
+              onEn={(v) => set("caseStudy", { ...p.caseStudy, en: { ...p.caseStudy.en, [k]: v } })}
+              onFr={(v) => set("caseStudy", { ...p.caseStudy, fr: { ...p.caseStudy.fr, [k]: v } })} />
+          ))}
+          <div className="grid gap-3 border-t border-[var(--line)] pt-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="font-medium">{t("Results")}</p>
+                <p className="text-[13px] text-[var(--muted)]">{t("Only real, measured results. Hidden on the site when empty. Add the source if you can (client report, analytics…).")}</p>
+              </div>
+              <Button variant="ghost" disabled={p.caseStudy.results.length >= 8} data-testid="add-result"
+                onClick={() => set("caseStudy", { ...p.caseStudy, results: [...p.caseStudy.results, { value: "", labelEn: "", labelFr: "", source: "" }] })}>Add a result</Button>
+            </div>
+            {p.caseStudy.results.map((r, i) => {
+              const upd = (patch: Partial<typeof r>) => set("caseStudy", { ...p.caseStudy, results: p.caseStudy.results.map((x, j) => (j === i ? { ...x, ...patch } : x)) });
+              const err = (k: string) => f(`caseStudy.results.${i}.${k}`);
+              return (
+                <div key={i} className="grid gap-2 rounded-lg border border-[var(--line)] p-3 sm:grid-cols-[110px_1fr_1fr] lg:grid-cols-[110px_1fr_1fr_1fr_auto]" data-testid="result-row">
+                  <div><Input placeholder="+38 %" value={r.value} aria-label={t("Result")} aria-invalid={!!err("value")} onChange={(e) => upd({ value: e.target.value })} />{err("value") && <p className="mt-1 text-[12px] text-[var(--danger-text)]">{t(err("value")!)}</p>}</div>
+                  <div><Input placeholder={t("What it measures (EN)")} lang="en" value={r.labelEn} aria-invalid={!!err("labelEn")} onChange={(e) => upd({ labelEn: e.target.value })} />{err("labelEn") && <p className="mt-1 text-[12px] text-[var(--danger-text)]">{t(err("labelEn")!)}</p>}</div>
+                  <Input placeholder="Ce que ça mesure (FR)" lang="fr" value={r.labelFr} onChange={(e) => upd({ labelFr: e.target.value })} />
+                  <div><Input placeholder={t("Source (optional)")} value={r.source} aria-invalid={!!err("source")} onChange={(e) => upd({ source: e.target.value })} />{err("source") && <p className="mt-1 text-[12px] text-[var(--danger-text)]">{t(err("source")!)}</p>}</div>
+                  <Button variant="ghost" onClick={() => set("caseStudy", { ...p.caseStudy, results: p.caseStudy.results.filter((_, j) => j !== i) })}>{t("Remove")}</Button>
+                </div>
+              );
+            })}
+          </div>
         </div>
       </Card>
 

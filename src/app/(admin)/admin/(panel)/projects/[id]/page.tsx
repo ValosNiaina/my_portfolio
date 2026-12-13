@@ -19,14 +19,14 @@ export default async function EditProject({ params }: PageProps<"/admin/projects
   let draft: ProjectDraft;
   if (raw === "new") {
     draft = { id: null, slug: "", status: "draft", categoryId: cats[0]?.id ?? null, layout: "project", discipline: "brand", titleEn: "", titleFr: "", summaryEn: "", summaryFr: "", bodyEn: "", bodyFr: "",
-      roleEn: "", roleFr: "", client: "", projectDate: "", tools: [], links: [], images: [] };
+      roleEn: "", roleFr: "", client: "", projectDate: "", tools: [], links: [], images: [], caseStudy: { en: {}, fr: {}, results: [] } };
   } else {
     const id = Number(raw);
     if (!Number.isInteger(id)) notFound();
     const p = await d.query.projects.findFirst({ where: eq(s.projects.id, id) });
     if (!p) notFound();
     const imgs = await d.select().from(s.projectImages).where(eq(s.projectImages.projectId, id)).orderBy(asc(s.projectImages.sort));
-    draft = { ...p, layout: p.layout === "case" ? "case" : "project", discipline: (DISCIPLINES as readonly string[]).includes(p.discipline) ? (p.discipline as Discipline) : "brand", projectDate: p.projectDate ?? "", images: imgs.map(({ url, key, width, height, altEn, altFr }) => ({ url, key, width, height, altEn, altFr })) };
+    draft = { ...p, caseStudy: { en: p.caseStudy?.en ?? {}, fr: p.caseStudy?.fr ?? {}, results: p.caseStudy?.results ?? [] }, layout: p.layout === "case" ? "case" : "project", discipline: (DISCIPLINES as readonly string[]).includes(p.discipline) ? (p.discipline as Discipline) : "brand", projectDate: p.projectDate ?? "", images: imgs.map(({ url, key, width, height, altEn, altFr }) => ({ url, key, width, height, altEn, altFr })) };
   }
   return (
     <>

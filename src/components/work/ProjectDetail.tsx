@@ -24,8 +24,34 @@ export type DetailProps = {
   links: { label: string; url: string }[];
   next: { href: string; n: number; title: string; disciplineLabel: string; cover: DetailImage | null } | null;
   reactTitle: string;
-  labels: { allWork: string; caseStudies: string; caseStudy: string; info: string; credits: string; next: string; contents: string; overview: string; visit: string; work: string };
+  /** measured results of a case study (only what the owner entered) */
+  results?: { value: string; label: string; source: string }[];
+  labels: { allWork: string; caseStudies: string; caseStudy: string; info: string; credits: string; next: string; contents: string; overview: string; visit: string; work: string; source?: string };
 };
+
+/** Results of a case study: big numbers with what they measure and, when given, where they come from. */
+function Results({ items, sourceLabel }: { items: NonNullable<DetailProps["results"]>; sourceLabel: string }) {
+  return (
+    <ul className="grid gap-4 sm:grid-cols-2" data-testid="case-results">
+      {items.map((r, i) => (
+        <In key={i} delay={i * 0.06}>
+          <li className="h-full rounded-[18px] border border-[var(--line)] bg-[var(--bg-2)] p-6 md:p-7">
+            <p className="text-[clamp(40px,5vw,64px)] font-medium leading-none tracking-[-0.04em] text-[var(--accent-text)]">{r.value}</p>
+            {r.label && <p className="mt-3 text-[16px] md:text-[17px] leading-[1.5]">{r.label}</p>}
+            {r.source && (
+              <p className="mt-3 text-[13px] text-[var(--muted)] break-words">
+                {sourceLabel}:{" "}
+                {/^https?:\/\//i.test(r.source)
+                  ? <a href={r.source} target="_blank" rel="noopener noreferrer nofollow" className="underline underline-offset-4 hover:text-[var(--ink)]">{r.source.replace(/^https?:\/\/(www\.)?/i, "").slice(0, 60)}</a>
+                  : r.source}
+              </p>
+            )}
+          </li>
+        </In>
+      ))}
+    </ul>
+  );
+}
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const ease = [0.22, 1, 0.36, 1] as const;
@@ -279,7 +305,7 @@ function CaseStudy(p: DetailProps) {
           {rest.map((s) => (
             <section key={s.id} id={s.id} className="scroll-mt-44 grid gap-6 md:gap-8">
               <In><h2 className="text-[clamp(28px,3.4vw,46px)] font-medium tracking-[-0.035em] leading-[1.05]">{s.title}</h2></In>
-              <Blocks section={s} images={p.images} />
+              {s.id === "cs-results" && p.results?.length ? <Results items={p.results} sourceLabel={p.labels.source ?? "Source"} /> : <Blocks section={s} images={p.images} />}
             </section>
           ))}
 

@@ -69,5 +69,5 @@ export const FIELDS: Record<string, string> = {
   artistName: "Artist name", fullName: "Full name", role: "Role", bio: "Biography", location: "Location", photoUrl: "Photo",
   month: "Month", year: "Year", messageEn: "Message (EN)", messageFr: "Message (FR)", value: "Value",
   direction: "Direction", speed: "Speed", pauseOnHover: "Pause on hover", marqueeOnMobile: "Scroll on mobile",
-  textEn: "Text (EN)", textFr: "Text (FR)", company: "Company", rating: "Rating",
+  textEn: "Text (EN)", textFr: "Text (FR)", company: "Company", rating: "Rating", caseStudy: "Case study sections",
 };

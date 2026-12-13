@@ -10,6 +10,9 @@ import { DISCIPLINES, LAYOUTS } from "@/content/samples";
 
 const url = z.string().trim().url("Enter a full URL starting with https://").refine((u) => /^https?:\/\//.test(u), "Use an http(s) link.");
 
+const sectionText = z.string().trim().max(8000).optional();
+const caseSections = z.object({ objectives: sectionText, challenges: sectionText, process: sectionText, solution: sectionText });
+
 const projectInput = z.object({
   id: z.number().int().nullable(),
   slug: z.string().trim().min(2, "Required.").max(80).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Lowercase letters, numbers and dashes only."),
@@ -26,6 +29,14 @@ const projectInput = z.object({
   projectDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use a valid date.").or(z.literal("")),
   tools: z.array(z.string().trim().min(1).max(60)).max(30),
   links: z.array(z.object({ label: z.string().trim().max(80), url })).max(10),
+  caseStudy: z.object({
+    en: caseSections, fr: caseSections,
+    results: z.array(z.object({
+      value: z.string().trim().min(1, "Enter the number or result.").max(24, "24 characters maximum."),
+      labelEn: z.string().trim().max(120), labelFr: z.string().trim().max(120),
+      source: z.string().trim().max(300).refine((v) => !/^[a-z]+:/i.test(v) || /^https?:\/\//i.test(v), "Use an http(s) link or plain text."),
+    }).refine((r) => r.labelEn || r.labelFr, { path: ["labelEn"], message: "Say what this number measures." })).max(8),
+  }).default({ en: {}, fr: {}, results: [] }),
   images: z.array(z.object({
     url: z.string().min(1), key: z.string().min(1), width: z.number().int().nullable(), height: z.number().int().nullable(),
     altEn: z.string().trim().max(200), altFr: z.string().trim().max(200),
@@ -40,7 +51,7 @@ export const saveProject = adminAction(projectInput, async (p) => {
   const values = {
     slug: p.slug, status: p.status, categoryId: p.categoryId, layout: p.layout, discipline: p.discipline, titleEn: p.titleEn, titleFr: p.titleFr,
     summaryEn: p.summaryEn, summaryFr: p.summaryFr, bodyEn: p.bodyEn, bodyFr: p.bodyFr, roleEn: p.roleEn, roleFr: p.roleFr,
-    client: p.client, projectDate: p.projectDate || null, tools: p.tools, links: p.links, updatedAt: new Date(),
+    client: p.client, projectDate: p.projectDate || null, tools: p.tools, links: p.links, caseStudy: p.caseStudy, updatedAt: new Date(),
   };
   let id = p.id;
   const before = id ? await d.query.projects.findFirst({ where: eq(s.projects.id, id) }) : null;
@@ -64,7 +75,7 @@ export const saveProject = adminAction(projectInput, async (p) => {
   auditNote({
     entityId: id, target: p.titleEn,
     changes: before ? [
-      ...changesBetween(before, values, ["titleEn", "titleFr", "slug", "status", "client", "projectDate", "layout", "discipline", "summaryEn", "summaryFr", "roleEn", "roleFr", "bodyEn", "bodyFr", "tools", "links"]),
+      ...changesBetween(before, values, ["titleEn", "titleFr", "slug", "status", "client", "projectDate", "layout", "discipline", "summaryEn", "summaryFr", "roleEn", "roleFr", "bodyEn", "bodyFr", "tools", "links", "caseStudy"]),
       ...(imagesBefore !== p.images.length || removed.length ? [{ field: "images", from: imagesBefore, to: p.images.length }] : []),
     ] : null,
   });

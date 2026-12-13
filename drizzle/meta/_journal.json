@@ -64,6 +64,13 @@
       "when": 1797192887372,
       "tag": "0008_backups",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797194306283,
+      "tag": "0009_case_studies",
+      "breakpoints": true
     }
   ]
 }

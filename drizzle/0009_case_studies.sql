@@ -1,0 +1,1 @@
+ALTER TABLE "projects" ADD COLUMN "case_study" jsonb DEFAULT '{"en":{},"fr":{},"results":[]}'::jsonb NOT NULL;
