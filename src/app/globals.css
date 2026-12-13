@@ -205,46 +205,47 @@ html.admin[data-theme] {
   --font-display: "Inter Tight Variable", "Inter Tight", system-ui, sans-serif;
 }
 html.admin[data-theme="light"] {
+  /* backgrounds of the original dashboard (same as the public site), portfolio lime as accent */
   color-scheme: light;
-  --bg: #f8fafc;          /* page */
-  --bg-2: #ffffff;        /* cards, panels */
-  --bg-3: #f1f5f9;        /* hover, table heads */
-  --ink: #0f172a;
-  --muted: #64748b;
-  --line: #e2e8f0;
-  --accent: #16a34a;      /* indicators, focus, charts */
-  --accent-strong: #15803d; /* filled buttons (white text 5:1) */
-  --accent-text: #15803d; /* green text on light surfaces */
-  --on-accent: #ffffff;
-  --soft: #dcfce7;
-  --soft-ink: #14532d;
-  --danger: #dc2626; --danger-text: #b91c1c; --on-danger: #ffffff;
-  --warn: #f59e0b; --warn-text: #92400e; --on-warn: #1c1917;
+  --bg: #f3f1eb;          /* page */
+  --bg-2: #e7e4dc;        /* cards, panels */
+  --bg-3: #dcd8ce;        /* hover, table heads */
+  --ink: #0d0d0c;
+  --muted: #5c5a55;
+  --line: rgba(13, 13, 12, 0.14);
+  --accent: #4d6b00;      /* indicators, focus, borders: deep lime, readable on light */
+  --accent-strong: #d9ff3f; /* filled buttons and counters, dark text */
+  --accent-text: #4d6b00; /* same as the public site in light mode */
+  --on-accent: #0d0d0c;
+  --soft: rgba(77, 107, 0, 0.12);
+  --soft-ink: #3a5100;
+  --danger: #c2281f; --danger-text: #a3211a; --on-danger: #ffffff;
+  --warn: #d48806; --warn-text: #8a4b00; --on-warn: #1c1917;
   --info: #2563eb; --info-text: #1d4ed8; --on-info: #ffffff;
-  --chart-1: #16a34a; --chart-2: #2563eb;
-  --shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(15, 23, 42, 0.06);
-  --shadow-lg: 0 10px 30px -10px rgba(15, 23, 42, 0.18);
+  --chart-1: #4d6b00; --chart-2: #2563eb;
+  --shadow: 0 1px 2px rgba(13, 13, 12, 0.05);
+  --shadow-lg: 0 12px 32px -12px rgba(13, 13, 12, 0.25);
 }
 html.admin[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #0f172a;
-  --bg-2: #1e293b;
-  --bg-3: #273449;
-  --ink: #f8fafc;
-  --muted: #94a3b8;
-  --line: #334155;
-  --accent: #4ade80;
-  --accent-strong: #4ade80;
-  --accent-text: #4ade80;
-  --on-accent: #052e16;
-  --soft: rgba(74, 222, 128, 0.12);
-  --soft-ink: #bbf7d0;
+  --bg: #0d0d0c;
+  --bg-2: #161614;
+  --bg-3: #21211e;
+  --ink: #f1efe9;
+  --muted: #8d8b85;
+  --line: rgba(241, 239, 233, 0.14);
+  --accent: #d9ff3f;
+  --accent-strong: #d9ff3f;
+  --accent-text: #d9ff3f;
+  --on-accent: #0d0d0c;
+  --soft: rgba(217, 255, 63, 0.1);
+  --soft-ink: #e6ff80;
   --danger: #f87171; --danger-text: #fca5a5; --on-danger: #1f0a0a;
   --warn: #fbbf24; --warn-text: #fcd34d; --on-warn: #1c1917;
   --info: #60a5fa; --info-text: #93c5fd; --on-info: #0b1730;
-  --chart-1: #21b455; --chart-2: #4f8ef7;
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
-  --shadow-lg: 0 16px 40px -12px rgba(0, 0, 0, 0.6);
+  --chart-1: #86a818; --chart-2: #5b9cf5;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 16px 40px -12px rgba(0, 0, 0, 0.7);
 }
 html.admin, html.admin body { background: var(--bg); color: var(--ink); }
 html.admin ::selection { background: var(--soft); color: var(--ink); }
