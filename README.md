@@ -121,7 +121,7 @@ Every `git push` to `main` deploys automatically. Dashboard edits are live witho
 | `STORAGE_DRIVER` | yes (`s3`) | `local` only for development |
 | `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_PUBLIC_BASE_URL` | yes | Image storage |
 | `RESEND_API_KEY`, `MAIL_FROM` | for email | Order and contact notifications |
-| `CRON_SECRET` | recommended | 16+ letters/numbers. Lets Vercel Cron (`vercel.json`, 23:00 UTC = 02:00 Antananarivo, within the hour on Hobby) run the daily backup and image clean-up even when nobody signs in. Without it, the daily backup runs when you open the dashboard. |
+| `CRON_SECRET` | recommended | 16+ letters/numbers. Lets Vercel Cron (`vercel.json`, 04:00 UTC = 07:00 Antananarivo, within the hour on Hobby) run the daily backup, image clean-up and the morning follow-up recap even when nobody signs in. Without it, these run when you open the dashboard (the recap from 07:00). |
 | `ADMIN_SETUP_TOKEN` | optional | 16+ character code that unlocks `/admin/setup` to create the admin account or reset a forgotten password from the browser. Remove it after use. |
 | `ORDER_NOTIFY_EMAIL` | optional | Overrides the dashboard notification email |
 | `NEXT_PUBLIC_UPLOAD_MAX_MB` | optional | Largest image the dashboard accepts, in MB (default 25; SVG is always capped at 2 MB) |
