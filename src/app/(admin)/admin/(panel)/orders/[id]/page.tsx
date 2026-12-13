@@ -15,6 +15,9 @@ import { markOrderNotificationsRead } from "@/lib/notifications";
 import { varsForOrder } from "@/lib/email-templates";
 import { mailConfigured } from "@/lib/mail";
 import { ReplyComposer } from "./ReplyComposer";
+import { AddReminder, ReminderList } from "@/components/admin/Reminders";
+import { addDays, remindersFor } from "@/lib/reminders";
+import { todayMg } from "@/lib/revenue";
 import { EmailLogTable } from "../../email-templates/EmailLogTable";
 import { NewQuoteButton } from "../../quotes/QuoteClient";
 import { QUOTE_STATUS } from "../../quotes/status";
@@ -41,6 +44,7 @@ export default async function OrderDetail({ params }: PageProps<"/admin/orders/[
   ].sort((a, b) => +new Date(a.ts) - +new Date(b.ts)) : [];
   const firstVisit = history?.views[0];
   const quotes = await db().select().from(s.quotes).where(eq(s.quotes.orderId, o.id)).orderBy(asc(s.quotes.id));
+  const reminders = await remindersFor({ orderId: o.id });
   const [templates, varsEn, varsFr, emails] = await Promise.all([
     db().select().from(s.emailTemplates).where(eq(s.emailTemplates.active, true)).orderBy(asc(s.emailTemplates.sort), asc(s.emailTemplates.id)),
     varsForOrder(o, "en"), varsForOrder(o, "fr"),
@@ -128,6 +132,12 @@ export default async function OrderDetail({ params }: PageProps<"/admin/orders/[
                 </ul>
               )}
               <div><NewQuoteButton orderId={o.id} label={t("Create a quote")} /></div>
+            </div>
+          </Card>
+          <Card title="Reminders">
+            <div className="grid gap-3" data-testid="target-reminders">
+              {reminders.length > 0 && <ReminderList rows={reminders.map((r) => ({ ...r, doneAt: r.doneAt?.toISOString() ?? null }))} today={todayMg()} showTarget={false} testid="target-reminder-list" />}
+              <AddReminder orderId={o.id} defaultDate={addDays(todayMg(), 3)} compact />
             </div>
           </Card>
           <Card title="Lead status"><LeadStatusSelect id={o.id} status={o.leadStatus} /></Card>

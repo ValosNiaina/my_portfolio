@@ -15,7 +15,7 @@ export async function GET(req: Request) {
   if (secret.length < 16 || got.length !== want.length || !timingSafeEqual(got, want))
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   if (!hasDb()) return NextResponse.json({ error: "no database" }, { status: 503 });
-  const r = await dailyJob("automatic");
+  const r = await dailyJob("automatic", { cron: true });
   if (r.backup) await logActivity({ actor: "automatic", module: "backups", action: r.backup.ok ? "auto_backup" : "backup_failed", target: r.backup.ok ? `${Math.round(r.backup.size / 1024)} KB` : r.backup.error.slice(0, 150) });
   return NextResponse.json({ ok: true, backup: r.backup?.ok ?? "skipped", purged: r.purged });
 }

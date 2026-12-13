@@ -8,7 +8,7 @@ import { useLang, useT } from "@/components/admin/ui";
 import { Icon, type IconName } from "@/components/admin/icons";
 import { NotificationBell, type NotificationSummary } from "@/components/admin/notifications";
 
-type Item = { href: string; label: string; icon: IconName; badge?: "orders" | "notifications" };
+type Item = { href: string; label: string; icon: IconName; badge?: "orders" | "notifications" | "reminders" };
 type Group = { id: string; label: string; icon: IconName; items: Item[] };
 
 /**
@@ -34,6 +34,7 @@ export const NAV: Group[] = [
     { href: "/admin/orders", label: "Orders", icon: "inbox", badge: "orders" },
     { href: "/admin/booking", label: "Call booking", icon: "calendar" },
     { href: "/admin/quotes", label: "Quotes", icon: "file" },
+    { href: "/admin/reminders", label: "Follow-up reminders", icon: "check", badge: "reminders" },
     { href: "/admin/revenue", label: "Revenue", icon: "euro" },
     { href: "/admin/promotions", label: "Promotions", icon: "percent" },
     { href: "/admin/email-templates", label: "Email templates", icon: "mail" },
@@ -135,7 +136,7 @@ function UserMenu({ email }: { email: string }) {
   );
 }
 
-function Nav({ path, collapsed, counts, onNavigate }: { path: string; collapsed: boolean; counts: Record<"orders" | "notifications", number>; onNavigate?: () => void }) {
+function Nav({ path, collapsed, counts, onNavigate }: { path: string; collapsed: boolean; counts: Record<"orders" | "notifications" | "reminders", number>; onNavigate?: () => void }) {
   const t = useT();
   // open/closed categories are remembered; the category of the current page is always open
   const [closed, setClosed] = useState<string[]>([]);
@@ -186,8 +187,8 @@ function Nav({ path, collapsed, counts, onNavigate }: { path: string; collapsed:
                           <Icon name={n.icon} size={18} className={on ? "text-[var(--accent-text)]" : "text-[var(--muted)]"} />
                           {!collapsed && <span className="flex-1 truncate">{t(n.label)}</span>}
                           {badge > 0 && (collapsed
-                            ? <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-[var(--accent)]" aria-label={t("{n} new", { n: badge })} />
-                            : <span className="rounded-full bg-[var(--accent-strong)] px-2 text-[12px] font-semibold text-[var(--on-accent)]" aria-label={t("{n} new", { n: badge })}>{badge}</span>)}
+                            ? <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-[var(--accent)]" aria-label={t(n.badge === "reminders" ? "{n} to do" : "{n} new", { n: badge })} />
+                            : <span className="rounded-full bg-[var(--accent-strong)] px-2 text-[12px] font-semibold text-[var(--on-accent)]" aria-label={t(n.badge === "reminders" ? "{n} to do" : "{n} new", { n: badge })}>{badge}</span>)}
                         </Link>
                       </li>
                     );
@@ -218,7 +219,7 @@ function Brand({ collapsed }: { collapsed: boolean }) {
   );
 }
 
-export function Shell({ email, newOrders, notifications, children }: { email: string; newOrders: number; notifications: NotificationSummary; children: ReactNode }) {
+export function Shell({ email, newOrders, dueReminders = 0, notifications, children }: { email: string; newOrders: number; dueReminders?: number; notifications: NotificationSummary; children: ReactNode }) {
   const path = usePathname();
   const t = useT();
   const [drawer, setDrawer] = useState(false);
@@ -239,7 +240,7 @@ export function Shell({ email, newOrders, notifications, children }: { email: st
     store.set("vn-admin-sidebar", next ? "collapsed" : "open");
   };
   const [unread, setUnread] = useState(notifications.unread);
-  const counts = { orders: newOrders, notifications: unread };
+  const counts = { orders: newOrders, notifications: unread, reminders: dueReminders };
   const current = NAV.flatMap((g) => g.items.map((i) => ({ ...i, group: g.label }))).filter((i) => isActive(path, i.href)).sort((a, b) => b.href.length - a.href.length)[0];
 
   return (

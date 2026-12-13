@@ -113,6 +113,10 @@ export type QuoteSettings = {
 };
 export const defaultQuoteSettings: QuoteSettings = { validityDays: 30, conditionsEn: "", conditionsFr: "", issuerDetails: "", paymentDetails: "" };
 
+/** Follow-up reminders: automatic suggestion after an unanswered quote (0 = off) and the morning recap email. */
+export type ReminderSettings = { quoteFollowUpDays: number; recapEmail: boolean };
+export const defaultReminders: ReminderSettings = { quoteFollowUpDays: 3, recapEmail: true };
+
 /** One opening window, Madagascar time ("09:00" to "12:00"). */
 export type BookingWindow = { start: string; end: string };
 /**

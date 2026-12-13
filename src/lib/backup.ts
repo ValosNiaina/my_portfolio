@@ -3,6 +3,7 @@ import { gunzipSync, gzipSync } from "node:zlib";
 import { and, desc, eq, lt, notInArray, sql } from "drizzle-orm";
 import { db, schema as s } from "@/db";
 import { purgeImage } from "@/lib/storage";
+import { runReminders } from "@/lib/reminders";
 import { notify } from "@/lib/notifications";
 import { purgeEmailLog } from "@/lib/email-templates";
 
@@ -17,7 +18,7 @@ import { purgeEmailLog } from "@/lib/email-templates";
  */
 export const BACKUP_TABLES = [
   "settings", "service_categories", "service_subcategories", "services", "projects", "project_images",
-  "testimonials", "brands", "faqs", "promotions", "orders", "notifications", "reactions", "email_templates", "email_log", "quotes", "quote_lines", "payments", "appointments",
+  "testimonials", "brands", "faqs", "promotions", "orders", "notifications", "reactions", "email_templates", "email_log", "quotes", "quote_lines", "payments", "appointments", "reminders",
 ] as const;
 export type BackupTable = (typeof BACKUP_TABLES)[number];
 
@@ -170,18 +171,18 @@ export async function purgeTrash() {
 }
 
 /** The daily job: one automatic backup per day (skipped if one exists from the last 20 hours), then the trash. */
-export async function dailyJob(by: string) {
+export async function dailyJob(by: string, o: { cron?: boolean } = {}) {
   // one run at a time (several dashboard pages or the cron may start it together):
   // claim a short-lived row; a claim older than 10 minutes is considered stale
   const claim = await rows(sql`insert into login_attempts (key, count, window_start) values ('lock:daily-backup', 1, now())
     on conflict (key) do update set window_start = now() where login_attempts.window_start < now() - interval '10 minutes' returning key`);
   if (!claim.length) return { backup: null, purged: 0 };
-  try { return await runDaily(by); } finally {
+  try { return await runDaily(by, o.cron === true); } finally {
     await db().delete(s.loginAttempts).where(eq(s.loginAttempts.key, "lock:daily-backup")).catch(() => {});
   }
 }
 
-async function runDaily(by: string) {
+async function runDaily(by: string, cron: boolean) {
   const [last] = await db().select({ at: s.backups.createdAt }).from(s.backups)
     .where(and(eq(s.backups.kind, "auto"), eq(s.backups.status, "ok"))).orderBy(desc(s.backups.createdAt)).limit(1);
   let result: Awaited<ReturnType<typeof createBackup>> | null = null;
@@ -191,5 +192,6 @@ async function runDaily(by: string) {
   }
   const purged = await purgeTrash().catch((e) => { console.error("[backup] trash purge failed", e); return 0; });
   await purgeEmailLog().catch((e) => console.error("[backup] email log purge failed", e));
+  await runReminders({ cron }).catch((e) => console.error("[reminders] daily run failed", e));
   return { backup: result, purged };
 }

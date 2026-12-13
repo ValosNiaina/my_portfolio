@@ -13,6 +13,9 @@ import { Card, PageHead } from "@/components/admin/ui";
 import { formatMinor } from "@/lib/quote-core";
 import { METHODS } from "@/lib/revenue";
 import { QuoteEditor } from "./QuoteEditor";
+import { AddReminder, ReminderList } from "@/components/admin/Reminders";
+import { addDays, remindersFor } from "@/lib/reminders";
+import { todayMg } from "@/lib/revenue";
 import { EmailLogTable } from "../../email-templates/EmailLogTable";
 
 export default async function QuotePage({ params }: PageProps<"/admin/quotes/[id]">) {
@@ -34,6 +37,7 @@ export default async function QuotePage({ params }: PageProps<"/admin/quotes/[id
     ? await db().select().from(s.emailLog).where(and(eq(s.emailLog.orderId, q.orderId), eq(s.emailLog.kind, "quote"))).orderBy(desc(s.emailLog.createdAt)).limit(20)
     : await db().select().from(s.emailLog).where(and(eq(s.emailLog.toEmail, q.clientEmail || "-"), eq(s.emailLog.kind, "quote"))).orderBy(desc(s.emailLog.createdAt)).limit(20);
   const paid = await db().select().from(s.payments).where(eq(s.payments.quoteId, q.id)).orderBy(asc(s.payments.paidOn));
+  const reminders = await remindersFor({ quoteId: q.id });
   const paidSum = paid.reduce((a, p) => a + p.amount, 0);
   const templates = await db().select().from(s.emailTemplates).where(eq(s.emailTemplates.active, true)).orderBy(asc(s.emailTemplates.sort));
   return (
@@ -68,6 +72,14 @@ export default async function QuotePage({ params }: PageProps<"/admin/quotes/[id
           </div>
         </Card>
       )}
+      <div className="mt-6 max-w-[720px]">
+          <Card title="Reminders">
+            <div className="grid gap-3" data-testid="target-reminders">
+              {reminders.length > 0 && <ReminderList rows={reminders.map((r) => ({ ...r, doneAt: r.doneAt?.toISOString() ?? null }))} today={todayMg()} showTarget={false} testid="target-reminder-list" />}
+              <AddReminder quoteId={q.id} defaultDate={addDays(todayMg(), 3)} compact />
+            </div>
+          </Card>
+      </div>
       {emails.length > 0 && <EmailLogTable title="Emails sent for this quote" rows={emails.map((l) => ({ id: l.id, at: l.createdAt.toISOString(), to: l.toEmail, subject: l.subject, template: l.templateName, kind: l.kind, status: l.status, error: l.error, orderId: null }))} />}
     </>
   );

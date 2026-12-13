@@ -366,6 +366,21 @@ export const appointments = pgTable("appointments", {
   index("appointments_starts_idx").on(t.startsAt),
 ]);
 
+/**
+ * Follow-up reminders for you (never sent to clients). due_on is a Madagascar date.
+ * auto: key of an automatic suggestion (e.g. "quote-noreply:12"), unique so it is made once.
+ */
+export const reminders = pgTable("reminders", {
+  id: serial("id").primaryKey(),
+  dueOn: date("due_on").notNull(),
+  note: text("note").notNull().default(""),
+  orderId: integer("order_id").references(() => orders.id, { onDelete: "cascade" }),
+  quoteId: integer("quote_id").references(() => quotes.id, { onDelete: "cascade" }),
+  auto: text("auto").unique(),
+  doneAt: timestamp("done_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (t) => [index("reminders_due_idx").on(t.dueOn), index("reminders_order_idx").on(t.orderId)]);
+
 /* ── Analytics (first-party, cookieless) ───────────────── */
 
 /**

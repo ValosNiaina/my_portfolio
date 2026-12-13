@@ -8,7 +8,7 @@ import { makeT } from "@/lib/admin/i18n";
 import { listNotifications, NOTIFICATION_TYPES, type NotificationType } from "@/lib/notifications";
 import { NotificationList } from "./NotificationList";
 
-const TYPE_LABEL: Record<NotificationType, string> = { order: "Orders", message: "Messages", booking: "Call bookings", booking_cancelled: "Cancelled calls", mail_failed: "Email problems", backup_failed: "Backups" };
+const TYPE_LABEL: Record<NotificationType, string> = { order: "Orders", message: "Messages", booking: "Call bookings", booking_cancelled: "Cancelled calls", reminders: "Follow-up reminders", mail_failed: "Email problems", backup_failed: "Backups" };
 
 export default async function NotificationsPage({ searchParams }: PageProps<"/admin/notifications">) {
   await requireAdminPage();
