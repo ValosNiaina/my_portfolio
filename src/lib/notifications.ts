@@ -2,8 +2,8 @@ import "server-only";
 import { and, count, desc, eq, inArray, isNotNull, isNull, lt } from "drizzle-orm";
 import { db, hasDb, schema as s } from "@/db";
 
-export type NotificationType = "order" | "message" | "mail_failed";
-export const NOTIFICATION_TYPES: NotificationType[] = ["order", "message", "mail_failed"];
+export type NotificationType = "order" | "message" | "mail_failed" | "backup_failed";
+export const NOTIFICATION_TYPES: NotificationType[] = ["order", "message", "mail_failed", "backup_failed"];
 
 export type NotificationItem = {
   id: number;

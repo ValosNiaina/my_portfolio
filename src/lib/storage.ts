@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { DeleteObjectCommand, GetObjectCommand, ListObjectsV2Command, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { processImage, UploadError, type UploadFolder } from "@/lib/images/process";
+import { db, hasDb, schema } from "@/db";
 import { CHUNK_BYTES, MAX_UPLOAD_MB } from "@/lib/images/formats";
 
 export { UploadError };
@@ -90,9 +91,28 @@ export async function saveUpload(buf: Buffer, folder: UploadFolder, originalName
   };
 }
 
+const protectedKey = (key: string | null | undefined): key is null | undefined =>
+  !key || key.includes("..") || key.startsWith("samples/") || key.startsWith("static/") || key.startsWith("/");
+
+/**
+ * Called when an image is removed or replaced in the dashboard. The file is
+ * only put in the trash: it is really deleted 30 days later by purgeTrash()
+ * (src/lib/backup.ts), so restoring a recent backup still finds its images.
+ */
 export async function deleteImage(key: string | null | undefined) {
   // sample images ship with the site (public/samples) and are never deleted
-  if (!key || key.includes("..") || key.startsWith("samples/") || key.startsWith("static/") || key.startsWith("/")) return;
+  if (protectedKey(key)) return;
+  if (!hasDb()) return purgeImage(key);
+  try {
+    await db().insert(schema.fileTrash).values({ key }).onConflictDoUpdate({ target: schema.fileTrash.key, set: { deletedAt: new Date() } });
+  } catch (e) {
+    console.warn("[storage] could not move to trash", key, e);
+  }
+}
+
+/** Really delete an image and its kept original (HEIC/TIFF). */
+export async function purgeImage(key: string | null | undefined) {
+  if (protectedKey(key)) return;
   const base = key.replace(/\.(webp|svg|png|jpe?g|gif|avif)$/i, "");
   const keys = [key, ...ORIGINAL_EXTS.map((e) => `${base}.original.${e}`)];
   try {

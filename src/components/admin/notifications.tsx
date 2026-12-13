@@ -22,6 +22,7 @@ export function useDescribe() {
       return { title: t("New order {ref}", { ref: String(d.ref ?? "") }), body: [who, total].filter(Boolean).join(" · "), icon: "inbox", tone: "accent" };
     }
     if (n.type === "message") return { title: t("New message from {name}", { name: who }), body: String(d.excerpt ?? ""), icon: "mail", tone: "info" };
+    if (n.type === "backup_failed") return { title: t("Automatic backup failed"), body: String(d.error ?? ""), icon: "alert", tone: "danger" };
     return { title: t("Email not sent for {ref}", { ref: String(d.ref ?? "") }), body: t("Saved in the dashboard. Check the email settings (Resend)."), icon: "alert", tone: "danger" };
   };
 }

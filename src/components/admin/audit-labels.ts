@@ -13,6 +13,7 @@ export const MODULES: Record<string, string> = {
   settings: "Settings",
   analytics: "Statistics",
   reactions: "Reactions",
+  backups: "Backups",
 };
 
 export const ACTIONS: Record<string, string> = {
@@ -42,10 +43,15 @@ export const ACTIONS: Record<string, string> = {
   account_created: "Account created",
   account_reset: "Account reset with the setup code",
   setup_failed: "Wrong setup code",
+  restore: "Restored a backup",
+  download: "Downloaded",
+  upload: "Imported a backup file",
+  auto_backup: "Automatic backup",
+  backup_failed: "Backup failed",
 };
 
 /** Actions shown in red: worth a look if they weren't you. */
-export const ALERT_ACTIONS = new Set(["sign_in_failed", "sign_in_blocked", "setup_failed", "account_reset", "delete_all"]);
+export const ALERT_ACTIONS = new Set(["sign_in_failed", "sign_in_blocked", "setup_failed", "account_reset", "delete_all", "restore", "backup_failed"]);
 
 export const FIELDS: Record<string, string> = {
   titleEn: "Title (EN)", titleFr: "Title (FR)", nameEn: "Name (EN)", nameFr: "Name (FR)", name: "Name",

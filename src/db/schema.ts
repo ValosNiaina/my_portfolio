@@ -1,5 +1,5 @@
 import {
-  pgTable, serial, text, integer, boolean, timestamp, jsonb, date, pgEnum, index, uniqueIndex,
+  customType, pgTable, serial, text, integer, boolean, timestamp, jsonb, date, pgEnum, index, uniqueIndex,
 } from "drizzle-orm/pg-core";
 
 /* ── Auth ─────────────────────────────────────────────── */
@@ -371,3 +371,36 @@ export const auditLog = pgTable("audit_log", {
   index("audit_log_ts_idx").on(t.ts),
   index("audit_log_module_ts_idx").on(t.module, t.ts),
 ]);
+
+/* ── Backups ──────────────────────────────────────────── */
+
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => "bytea" });
+
+/**
+ * Gzipped JSON export of the content tables (see src/lib/backup.ts), kept in
+ * the database (never in the public image bucket). kind: auto | manual |
+ * before_restore | uploaded. The 30 most recent are kept.
+ */
+export const backups = pgTable("backups", {
+  id: serial("id").primaryKey(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  kind: text("kind").notNull(),
+  /** ok | failed */
+  status: text("status").notNull().default("ok"),
+  sizeBytes: integer("size_bytes").notNull().default(0),
+  /** rows per table, shown in the list and the restore preview */
+  counts: jsonb("counts").$type<Record<string, number>>().notNull().default({}),
+  error: text("error"),
+  createdBy: text("created_by").notNull().default(""),
+  data: bytea("data"),
+}, (t) => [index("backups_created_idx").on(t.createdAt)]);
+
+/**
+ * Images removed in the dashboard are only really deleted after 30 days, so a
+ * restored backup still finds its pictures. Purged by the daily job, unless a
+ * restore put the image back in use.
+ */
+export const fileTrash = pgTable("file_trash", {
+  key: text("key").primaryKey(),
+  deletedAt: timestamp("deleted_at", { withTimezone: true }).defaultNow().notNull(),
+});
