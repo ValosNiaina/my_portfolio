@@ -74,3 +74,29 @@ export function checkNameAndType(name: string, type: string): string | null {
   if (!MIME_OK.test(type) && !(type === "text/xml" && /\.svg$/i.test(name))) return "This file type is not an image.";
   return null;
 }
+
+/* ── Media library: documents and short videos (stored as they are) ─── */
+
+export type FileKind = { kind: "pdf"; ext: "pdf"; mime: "application/pdf" } | { kind: "video"; ext: "mp4" | "webm"; mime: "video/mp4" | "video/webm" };
+export const MAX_PDF_MB = 20;
+export const LIBRARY_ACCEPT = [ACCEPT, "application/pdf", ".pdf", "video/mp4", "video/webm", ".mp4", ".m4v", ".webm"].join(",");
+
+/** PDF, MP4 or WebM from the first bytes (not trusting the name or the browser's type). */
+export function sniffFile(b: Uint8Array): FileKind | null {
+  if (b.length < 12) return null;
+  if (ascii(b, 0, 5) === "%PDF-") return { kind: "pdf", ext: "pdf", mime: "application/pdf" };
+  if (b[0] === 0x1a && b[1] === 0x45 && b[2] === 0xdf && b[3] === 0xa3) return { kind: "video", ext: "webm", mime: "video/webm" };
+  if (ascii(b, 4, 8) === "ftyp") {
+    const brand = ascii(b, 8, 12);
+    if (["isom", "iso2", "iso4", "iso5", "iso6", "mp41", "mp42", "avc1", "M4V ", "M4VP", "dash", "mmp4"].includes(brand)) return { kind: "video", ext: "mp4", mime: "video/mp4" };
+  }
+  return null;
+}
+
+const LIB_MIME_OK = /^(image\/[\w.+-]+|application\/pdf|video\/(mp4|webm|x-m4v)|application\/octet-stream|)$/i;
+/** Library uploads: images, PDF, MP4/WebM. The content still decides. */
+export function checkLibraryName(name: string, type: string): string | null {
+  if (BAD_EXT.test(name)) return "This file type is not supported.";
+  if (!LIB_MIME_OK.test(type) && !(type === "text/xml" && /\.svg$/i.test(name))) return "This file type is not supported. Use an image, a PDF, or an MP4 / WebM video.";
+  return null;
+}

@@ -18,7 +18,7 @@ import { purgeEmailLog } from "@/lib/email-templates";
  */
 export const BACKUP_TABLES = [
   "settings", "service_categories", "service_subcategories", "services", "projects", "project_images",
-  "testimonials", "brands", "faqs", "promotions", "orders", "notifications", "reactions", "email_templates", "email_log", "quotes", "quote_lines", "payments", "appointments", "reminders",
+  "testimonials", "brands", "faqs", "promotions", "orders", "notifications", "reactions", "email_templates", "email_log", "quotes", "quote_lines", "payments", "appointments", "reminders", "media",
 ] as const;
 export type BackupTable = (typeof BACKUP_TABLES)[number];
 
@@ -150,7 +150,7 @@ export async function restoreContent(f: BackupFile) {
     }
   });
   // images of the restored content come back into use: take them out of the trash
-  const text = JSON.stringify(f.tables);
+  const text = JSON.stringify({ ...f.tables, media: [] }); // the library lists every file: not a use
   const trash = await db().select().from(s.fileTrash);
   const back = trash.filter((x) => text.includes(x.key)).map((x) => x.key);
   for (const k of back) await db().delete(s.fileTrash).where(eq(s.fileTrash.key, k));
@@ -161,7 +161,7 @@ export async function restoreContent(f: BackupFile) {
 export async function purgeTrash() {
   const old = await db().select().from(s.fileTrash).where(lt(s.fileTrash.deletedAt, new Date(Date.now() - TRASH_DAYS * 86400_000)));
   if (!old.length) return 0;
-  const used = JSON.stringify((await exportContent()).tables);
+  const used = JSON.stringify({ ...(await exportContent()).tables, media: [] }); // the library lists every file: not a use
   let n = 0;
   for (const f of old) {
     if (!used.includes(f.key)) { await purgeImage(f.key); n++; }

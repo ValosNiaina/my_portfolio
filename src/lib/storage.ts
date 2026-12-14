@@ -6,7 +6,8 @@ import path from "node:path";
 import { DeleteObjectCommand, GetObjectCommand, ListObjectsV2Command, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { processImage, UploadError, type UploadFolder } from "@/lib/images/process";
 import { db, hasDb, schema } from "@/db";
-import { CHUNK_BYTES, MAX_UPLOAD_MB } from "@/lib/images/formats";
+import { CHUNK_BYTES, MAX_PDF_MB, MAX_UPLOAD_MB, sniff, sniffFile } from "@/lib/images/formats";
+import { eq } from "drizzle-orm";
 
 export { UploadError };
 
@@ -85,10 +86,40 @@ export async function saveUpload(buf: Buffer, folder: UploadFolder, originalName
     await put(`${base}.original.${img.original.ext}`, img.original.data, img.original.contentType, { disposition: `attachment; filename="${safeName}"` })
       .catch((e) => console.warn("[storage] original not kept", e));
   }
+  await recordMedia({ key, url, kind: "image", mime: img.contentType, bytes: img.data.length, width: img.width, height: img.height, name: originalName, folder });
   return {
     url, key, width: img.width, height: img.height,
     format: img.format, stored: img.ext, animated: img.animated, converted: img.converted, keptOriginal: !!img.original, bytes: img.data.length,
   };
+}
+
+/** Catalogue entry in the media library (never blocks an upload). */
+async function recordMedia(m: typeof schema.media.$inferInsert) {
+  if (!hasDb()) return;
+  try {
+    await db().insert(schema.media).values({ ...m, name: (m.name ?? "").slice(0, 200) }).onConflictDoNothing();
+  } catch (e) {
+    console.warn("[storage] media not recorded", m.key, e);
+  }
+}
+
+/** Media library upload: images go through the image pipeline; PDFs and MP4/WebM videos are stored as they are. */
+export async function saveMedia(buf: Buffer, folder: UploadFolder, originalName = "") {
+  if (folder !== "library") return saveUpload(buf, folder, originalName);
+  const head = buf.subarray(0, 4096);
+  const file = sniffFile(head);
+  if (!file) {
+    const img = sniff(head);
+    if (img && "format" in img) return saveUpload(buf, folder, originalName);
+    throw new UploadError("This file type is not supported. Use an image, a PDF, or an MP4 / WebM video.");
+  }
+  if (file.kind === "pdf" && buf.length > MAX_PDF_MB * 1024 * 1024) throw new UploadError(`PDF files are limited to ${MAX_PDF_MB} MB.`);
+  if (buf.length > MAX_UPLOAD_MB * 1024 * 1024) throw new UploadError(`The file is larger than ${MAX_UPLOAD_MB} MB. Put long videos on YouTube or Vimeo.`);
+  const key = `library/${new Date().toISOString().slice(0, 7)}/${randomUUID()}.${file.ext}`;
+  const safeName = (originalName.replace(/\.[^.]+$/, "").replace(/[^\w.-]+/g, "_").slice(0, 60) || "file") + "." + file.ext;
+  const url = await put(key, buf, file.mime, { disposition: `inline; filename="${safeName}"` });
+  await recordMedia({ key, url, kind: file.kind, mime: file.mime, bytes: buf.length, name: originalName, folder });
+  return { url, key, width: 0, height: 0, format: file.ext, stored: file.ext, animated: false, converted: false, keptOriginal: false, bytes: buf.length };
 }
 
 const protectedKey = (key: string | null | undefined): key is null | undefined =>
@@ -113,12 +144,13 @@ export async function deleteImage(key: string | null | undefined) {
 /** Really delete an image and its kept original (HEIC/TIFF). */
 export async function purgeImage(key: string | null | undefined) {
   if (protectedKey(key)) return;
-  const base = key.replace(/\.(webp|svg|png|jpe?g|gif|avif)$/i, "");
+  const base = key.replace(/\.(webp|svg|png|jpe?g|gif|avif|pdf|mp4|webm)$/i, "");
   const keys = [key, ...ORIGINAL_EXTS.map((e) => `${base}.original.${e}`)];
   try {
     if (driver() === "local") await Promise.all(keys.map((k) => unlink(localPath(k)).catch(() => {})));
     // one call per key: not every S3-compatible service accepts batch deletes
     else await Promise.all(keys.map((Key) => client().send(new DeleteObjectCommand({ Bucket: env.bucket(), Key }))));
+    if (hasDb()) await db().delete(schema.media).where(eq(schema.media.key, key)).catch(() => {});
   } catch (e) {
     console.warn("[storage] delete failed", key, e);
   }
@@ -191,9 +223,53 @@ export async function completeParts(id: string, parts: number, size: number, fol
     }
     const buf = Buffer.concat(pieces);
     if (buf.length !== size) throw new UploadError("The file did not arrive complete. Please try again.");
-    return await saveUpload(buf, folder, name);
+    return await saveMedia(buf, folder, name);
   } finally {
     await dropParts(id, parts);
     void sweepAbandoned();
+  }
+}
+
+/* ── Media library helpers ───────────────────────────── */
+
+/** Public address of a stored key (same rule as at upload time). */
+export const publicUrl = (key: string) => (driver() === "local" ? `/uploads/${key}` : `${env.base().replace(/\/$/, "")}/${key}`);
+
+/** Every file in storage (web versions only: no kept originals, no pieces of unfinished uploads). */
+export async function listStoredKeys(): Promise<{ key: string; bytes: number }[]> {
+  const keep = (k: string) => !k.startsWith("incoming/") && !k.includes(".original.") && /\.(webp|svg|png|jpe?g|gif|avif|pdf|mp4|webm)$/i.test(k);
+  if (driver() === "local") {
+    const root = path.join(process.cwd(), "public", "uploads");
+    const out: { key: string; bytes: number }[] = [];
+    const walk = async (dir: string) => {
+      for (const e of await readdir(dir, { withFileTypes: true }).catch(() => [])) {
+        const full = path.join(dir, e.name);
+        if (e.isDirectory()) await walk(full);
+        else { const key = path.relative(root, full).split(path.sep).join("/"); if (keep(key)) out.push({ key, bytes: (await stat(full)).size }); }
+      }
+    };
+    await walk(root);
+    return out;
+  }
+  if (!env.bucket() || !env.key()) return [];
+  const out: { key: string; bytes: number }[] = [];
+  let token: string | undefined;
+  for (let page = 0; page < 20; page++) {
+    const r = await client().send(new ListObjectsV2Command({ Bucket: env.bucket(), MaxKeys: 1000, ContinuationToken: token }));
+    for (const o of r.Contents ?? []) if (o.Key && keep(o.Key)) out.push({ key: o.Key, bytes: o.Size ?? 0 });
+    if (!r.IsTruncated) break;
+    token = r.NextContinuationToken;
+  }
+  return out;
+}
+
+/** Bytes of a stored file (used to read image sizes during the first inventory). */
+export async function readStored(key: string): Promise<Buffer | null> {
+  try {
+    if (driver() === "local") return await readFile(localPath(key));
+    const r = await client().send(new GetObjectCommand({ Bucket: env.bucket(), Key: key }));
+    return Buffer.from(await r.Body!.transformToByteArray());
+  } catch {
+    return null;
   }
 }

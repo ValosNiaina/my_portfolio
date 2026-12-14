@@ -1,4 +1,5 @@
 "use client";
+import { MediaPickerButton } from "./MediaPicker";
 import { createContext, useCallback, useContext, useRef, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { dateLocale, makeT, type AdminLang, type T } from "@/lib/admin/i18n";
@@ -227,8 +228,8 @@ export function Bilingual({ label, en, fr, onEn, onFr, multiline, rows, errorEn,
 /* ── Image upload ─────────────────────────────────────── */
 
 export type Uploaded = { url: string; key: string; width: number; height: number };
-type UploadResult = Uploaded & { format: ImageFormat; stored: "webp" | "svg"; animated: boolean; converted: boolean; keptOriginal: boolean; bytes: number };
-export type UploadFolder = "projects" | "profile" | "testimonials" | "tools" | "brands" | "seo";
+export type UploadResult = Uploaded & { format: ImageFormat | string; stored: string; animated: boolean; converted: boolean; keptOriginal: boolean; bytes: number };
+export type UploadFolder = "projects" | "profile" | "testimonials" | "tools" | "brands" | "seo" | "library";
 
 class UploadFail extends Error {}
 
@@ -269,6 +270,11 @@ export async function precheck(file: File): Promise<ImageFormat> {
 /** Sends a file (in pieces when large) and returns the stored image. Progress goes from 0 to 1. */
 export async function uploadImage(file: File, folder: UploadFolder, onProgress?: (p: number) => void): Promise<UploadResult> {
   await precheck(file);
+  return uploadFile(file, folder, onProgress);
+}
+
+/** Same transfer as uploadImage (in pieces above 3.5 MB), without the image-only pre-check: the server decides. */
+export async function uploadFile(file: File, folder: UploadFolder, onProgress?: (p: number) => void): Promise<UploadResult> {
   if (file.size <= CHUNK_BYTES) {
     const fd = new FormData();
     fd.append("folder", folder);
@@ -349,9 +355,12 @@ export function UploadButton({ folder, onUploaded, multiple, label = "Upload ima
           // one after the other, so a gallery keeps the order the files were picked in
           for (const a of added) await run(a.file, a.job.id);
         }} />
-      <Button variant="ghost" disabled={disabled || busy} onClick={() => input.current?.click()}>
-        {busy ? t("Uploading…") : t(label)}
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        <Button variant="ghost" disabled={disabled || busy} onClick={() => input.current?.click()}>
+          {busy ? t("Uploading…") : t(label)}
+        </Button>
+        {folder !== "library" && <MediaPickerButton disabled={disabled || busy} onPick={onUploaded} />}
+      </div>
       {jobs.length > 0 && (
         <ul className="grid gap-2 w-full min-w-[260px] max-w-[460px]" aria-live="polite" aria-label={t("Uploads")}>
           {jobs.map((j) => (

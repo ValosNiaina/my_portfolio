@@ -28,6 +28,7 @@ export const NAV: Group[] = [
     { href: "/admin/brands", label: "Trusted by", icon: "award" },
     { href: "/admin/testimonials", label: "Testimonials", icon: "quote" },
     { href: "/admin/faq", label: "FAQ", icon: "help" },
+    { href: "/admin/media", label: "Media library", icon: "image" },
   ] },
   { id: "business", label: "Business management", icon: "trending", items: [
     { href: "/admin/leads", label: "Leads & prospects", icon: "users" },

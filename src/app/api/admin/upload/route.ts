@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { saveUpload } from "@/lib/storage";
-import { checkNameAndType, CHUNK_BYTES } from "@/lib/images/formats";
+import { saveMedia } from "@/lib/storage";
+import { checkLibraryName, checkNameAndType, CHUNK_BYTES } from "@/lib/images/formats";
 import { bad, guarded, isFolder } from "@/lib/images/route-guard";
 
 export const maxDuration = 60;
@@ -13,10 +13,10 @@ export async function POST(req: Request) {
     if (!isFolder(folder)) return bad("Bad folder");
     const file = form.get("file");
     if (!(file instanceof File)) return bad("No file received.");
-    const why = checkNameAndType(file.name, file.type);
+    const why = folder === "library" ? checkLibraryName(file.name, file.type) : checkNameAndType(file.name, file.type);
     if (why) return bad(why);
     if (file.size > CHUNK_BYTES) return bad("Invalid upload.");
-    const img = await saveUpload(Buffer.from(await file.arrayBuffer()), folder, file.name);
+    const img = await saveMedia(Buffer.from(await file.arrayBuffer()), folder, file.name);
     return NextResponse.json({ ok: true, ...img });
   });
 }

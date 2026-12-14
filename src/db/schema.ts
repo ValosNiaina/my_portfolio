@@ -381,6 +381,28 @@ export const reminders = pgTable("reminders", {
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 }, (t) => [index("reminders_due_idx").on(t.dueOn), index("reminders_order_idx").on(t.orderId)]);
 
+/**
+ * Media library: one row per stored file (images from every editor, plus PDFs and short videos
+ * uploaded in the library). The file itself lives in the bucket; this is its catalogue entry.
+ */
+export const media = pgTable("media", {
+  id: serial("id").primaryKey(),
+  key: text("key").notNull().unique(),
+  url: text("url").notNull(),
+  kind: text("kind").notNull(),                 // image | pdf | video
+  mime: text("mime").notNull().default(""),
+  bytes: integer("bytes"),
+  width: integer("width"),
+  height: integer("height"),
+  name: text("name").notNull().default(""),     // original file name
+  altEn: text("alt_en").notNull().default(""),
+  altFr: text("alt_fr").notNull().default(""),
+  tags: jsonb("tags").$type<string[]>().notNull().default([]),
+  folder: text("folder").notNull().default(""),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+}, (t) => [index("media_kind_idx").on(t.kind), index("media_created_idx").on(t.createdAt)]);
+
 /* ── Analytics (first-party, cookieless) ───────────────── */
 
 /**
