@@ -91,6 +91,7 @@ export function NotificationsForm({ initial, emailConfigured }: { initial: Notif
           <Toggle checked={v.email.message} onChange={(message) => setV({ email: { ...v.email, message } })} label="Email me for each new contact message" />
           <Toggle checked={v.email.booking !== false} onChange={(booking) => setV({ email: { ...v.email, booking } })} label="Email me for each new call booking" />
           <Toggle checked={v.email.client !== false} onChange={(client) => setV({ email: { ...v.email, client } })} label="Email me when a client comments, approves or asks for changes" />
+          <Toggle checked={v.email.subscription !== false} onChange={(subscription) => setV({ email: { ...v.email, subscription } })} label="Email me for each new subscription request" />
           {!emailConfigured && <p className="text-[13px] text-[var(--danger-text)]">{t("Email sending is not configured yet (RESEND_API_KEY). Notifications still appear in the dashboard.")}</p>}
           <div><Button disabled={pending} onClick={() => run(() => saveNotificationSettings(v), "Settings saved.")}>{pending ? "Saving…" : "Save notifications"}</Button></div>
         </div>

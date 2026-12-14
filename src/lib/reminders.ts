@@ -1,4 +1,5 @@
 import "server-only";
+import { renewSubscriptions } from "@/lib/subscriptions";
 import { and, asc, desc, eq, isNotNull, isNull, lte, gt, lt, sql } from "drizzle-orm";
 import { db, schema as s } from "@/db";
 import { getSetting, getSiteData } from "@/lib/data";
@@ -64,6 +65,7 @@ const label = (r: ReminderRow) => [r.quoteNumber ? `${r.quoteNumber} · ${r.quot
  */
 export async function runReminders(o: { cron?: boolean } = {}) {
   await makeSuggestions();
+  await renewSubscriptions().catch((e) => console.error("[subscriptions] renewal failed", e));
   // the scheduled run is 07:00 in Madagascar; the fallback (dashboard visits) waits for the same hour
   const hour = Number(new Date().toLocaleString("en-GB", { timeZone: "Indian/Antananarivo", hour: "2-digit", hour12: false }));
   if (!o.cron && hour < 7) return { sent: false, due: 0 };

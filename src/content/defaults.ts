@@ -89,8 +89,8 @@ export type PricingDisplay = { visible: boolean; hiddenLabel: "quote" | "contact
 export const defaultPricing: PricingDisplay = { visible: true, hiddenLabel: "quote" };
 
 /** Dashboard notifications: which events also send you an email. */
-export type NotificationSettings = { email: { order: boolean; message: boolean; booking?: boolean; client?: boolean } };
-export const defaultNotifications: NotificationSettings = { email: { order: true, message: true, booking: true, client: true } };
+export type NotificationSettings = { email: { order: boolean; message: boolean; booking?: boolean; client?: boolean; subscription?: boolean } };
+export const defaultNotifications: NotificationSettings = { email: { order: true, message: true, booking: true, client: true, subscription: true } };
 
 /** Search engines & social sharing. Empty texts fall back to the profile (name, role, hero intro). */
 export type SeoSettings = {

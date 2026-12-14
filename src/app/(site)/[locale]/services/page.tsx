@@ -8,6 +8,8 @@ import type { Locale } from "@/i18n/config";
 import { ServicesList } from "@/components/services/ServicesList";
 import { RevealText } from "@/components/ui/RevealText";
 import { FinalCta } from "@/components/home/FinalCta";
+import { Plans } from "@/components/services/Plans";
+import { publicPlanCards } from "@/lib/subscriptions";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/services">): Promise<Metadata> {
   const locale = (await params).locale as Locale;
@@ -18,7 +20,7 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/services
 export default async function ServicesPage({ params }: PageProps<"/[locale]/services">) {
   const locale = (await params).locale as Locale;
   const t = getDict(locale);
-  const [catalog, faqRows] = await Promise.all([getCatalog(), getPublishedFaqs()]);
+  const [catalog, faqRows, plans] = await Promise.all([getCatalog(), getPublishedFaqs(), publicPlanCards(locale)]);
   const faqs = localizeFaqs(faqRows, locale);
   return (
     <>
@@ -28,6 +30,7 @@ export default async function ServicesPage({ params }: PageProps<"/[locale]/serv
         <p className="lead text-[var(--muted)] mt-10 max-w-[44ch]">{t.services.pageIntro}</p>
       </section>
       <ServicesList catalog={catalog} />
+      <Plans plans={plans} />
       <Faq items={faqs} />
       {faqs.length > 0 && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: faqJsonLd(faqs) }} />}
       <FinalCta />

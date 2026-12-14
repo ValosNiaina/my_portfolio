@@ -8,7 +8,7 @@ import { useLang, useT } from "@/components/admin/ui";
 import { Icon, type IconName } from "@/components/admin/icons";
 import { NotificationBell, type NotificationSummary } from "@/components/admin/notifications";
 
-type Item = { href: string; label: string; icon: IconName; badge?: "orders" | "notifications" | "reminders" | "clients" };
+type Item = { href: string; label: string; icon: IconName; badge?: "orders" | "notifications" | "reminders" | "clients" | "subscriptions" };
 type Group = { id: string; label: string; icon: IconName; items: Item[] };
 
 /**
@@ -37,6 +37,7 @@ export const NAV: Group[] = [
     { href: "/admin/quotes", label: "Quotes", icon: "file" },
     { href: "/admin/reminders", label: "Follow-up reminders", icon: "check", badge: "reminders" },
     { href: "/admin/revenue", label: "Revenue", icon: "euro" },
+    { href: "/admin/subscriptions", label: "Subscriptions", icon: "repeat", badge: "subscriptions" },
     { href: "/admin/promotions", label: "Promotions", icon: "percent" },
     { href: "/admin/email-templates", label: "Email templates", icon: "mail" },
   ] },
@@ -223,7 +224,7 @@ function Brand({ collapsed }: { collapsed: boolean }) {
   );
 }
 
-export function Shell({ email, newOrders, dueReminders = 0, clientUnseen = 0, notifications, children }: { email: string; newOrders: number; dueReminders?: number; clientUnseen?: number; notifications: NotificationSummary; children: ReactNode }) {
+export function Shell({ email, newOrders, dueReminders = 0, clientUnseen = 0, subRequests = 0, notifications, children }: { email: string; newOrders: number; dueReminders?: number; clientUnseen?: number; subRequests?: number; notifications: NotificationSummary; children: ReactNode }) {
   const path = usePathname();
   const t = useT();
   const [drawer, setDrawer] = useState(false);
@@ -244,7 +245,7 @@ export function Shell({ email, newOrders, dueReminders = 0, clientUnseen = 0, no
     store.set("vn-admin-sidebar", next ? "collapsed" : "open");
   };
   const [unread, setUnread] = useState(notifications.unread);
-  const counts = { orders: newOrders, notifications: unread, reminders: dueReminders, clients: clientUnseen };
+  const counts = { orders: newOrders, notifications: unread, reminders: dueReminders, clients: clientUnseen, subscriptions: subRequests };
   const current = NAV.flatMap((g) => g.items.map((i) => ({ ...i, group: g.label }))).filter((i) => isActive(path, i.href)).sort((a, b) => b.href.length - a.href.length)[0];
 
   return (

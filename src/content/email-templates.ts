@@ -47,6 +47,13 @@ export const STARTER_TEMPLATES = [
     bodyFr: "Bonjour {nom},\n\nLe travail pour {titre_projet} est prêt pour votre avis. Vous pouvez le voir, laisser des commentaires, puis le valider ou demander des modifications ici :\n{lien_validation}\n\nCe lien est privé : merci de ne pas le partager.\n\n{mon_nom}",
   },
   {
+    key: "subscription_received", name: "Subscription request (automatic)", sort: 8,
+    subjectEn: "Your subscription request · {my_name}",
+    subjectFr: "Votre demande d'abonnement · {mon_nom}",
+    bodyEn: "Hi {name},\n\nThanks for your interest in the {plan_name} plan ({plan_price}). I'll get back to you shortly to agree on the start date and the payment.\n\n{my_name}",
+    bodyFr: "Bonjour {nom},\n\nMerci pour votre intérêt pour la formule {formule} ({prix_formule}). Je reviens vers vous très vite pour convenir de la date de début et du paiement.\n\n{mon_nom}",
+  },
+  {
     key: null, name: "Ask for details", sort: 2,
     subjectEn: "About your request {reference}",
     subjectFr: "À propos de votre demande {référence}",

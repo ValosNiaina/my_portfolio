@@ -141,6 +141,13 @@
       "when": 1797213322805,
       "tag": "0019_client_review",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797216446502,
+      "tag": "0020_subscriptions",
+      "breakpoints": true
     }
   ]
 }

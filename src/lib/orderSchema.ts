@@ -29,6 +29,16 @@ export const contactSchema = z.object({
   website: z.string().max(0).default(""),
 });
 
+export const subscribeSchema = z.object({
+  planId: z.number().int().positive(),
+  name: z.string().trim().min(2, { message: "required" }).max(120),
+  email: z.string().trim().email({ message: "email" }).max(200),
+  company: z.string().trim().max(160).default(""),
+  message: z.string().trim().max(2000).default(""),
+  locale: z.enum(["en", "fr"]).default("en"),
+  website: z.string().max(0).default(""),
+});
+
 /** zod issues → { field: code } */
 export function fieldErrors(err: z.ZodError) {
   const out: Record<string, string> = {};

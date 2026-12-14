@@ -691,3 +691,66 @@ export const approvals = pgTable("approvals", {
   note: text("note").notNull().default(""),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 });
+
+/**
+ * Design subscription plans (e.g. "X requests per month"). Prices are entered
+ * by the owner per market, in whole units like services: price = international
+ * (site currency), priceMga = Madagascar. Never converted; empty = on request.
+ */
+export const plans = pgTable("plans", {
+  id: serial("id").primaryKey(),
+  nameEn: text("name_en").notNull(),
+  nameFr: text("name_fr").notNull().default(""),
+  descriptionEn: text("description_en").notNull().default(""),
+  descriptionFr: text("description_fr").notNull().default(""),
+  /** one feature per line */
+  featuresEn: text("features_en").notNull().default(""),
+  featuresFr: text("features_fr").notNull().default(""),
+  /** requests included per month; null = not counted */
+  requestsPerMonth: integer("requests_per_month"),
+  price: integer("price"),
+  priceMga: integer("price_mga"),
+  active: boolean("active").notNull().default(false),
+  sort: integer("sort").notNull().default(0),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+/**
+ * A client's subscription. Starts as a request from the site; the owner
+ * activates it once the first payment is agreed. Payment is tracked by hand.
+ * status: requested | active | paused | cancelled
+ */
+export const subscriptions = pgTable("subscriptions", {
+  id: serial("id").primaryKey(),
+  planId: integer("plan_id").notNull().references(() => plans.id, { onDelete: "restrict" }),
+  planName: text("plan_name").notNull(), // as it was when subscribing
+  clientName: text("client_name").notNull(),
+  clientEmail: text("client_email").notNull(),
+  company: text("company").notNull().default(""),
+  message: text("message").notNull().default(""),
+  locale: text("locale").notNull().default("en"),
+  market: text("market").notNull().default("intl"),
+  currency: text("currency").notNull(),
+  /** monthly price in minor units, decided on the server from the plan (null = on quote, set by the owner) */
+  amount: integer("amount"),
+  requestsPerMonth: integer("requests_per_month"),
+  status: text("status").notNull().default("requested"),
+  startedOn: date("started_on"),
+  cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
+  note: text("note").notNull().default(""),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+}, (t) => [index("subscriptions_status_idx").on(t.status)]);
+
+/** One month of a subscription: dates, amount due, requests used, and the payment that settled it. */
+export const subscriptionPeriods = pgTable("subscription_periods", {
+  id: serial("id").primaryKey(),
+  subscriptionId: integer("subscription_id").notNull().references(() => subscriptions.id, { onDelete: "cascade" }),
+  startsOn: date("starts_on").notNull(),
+  endsOn: date("ends_on").notNull(), // last day included
+  amount: integer("amount"),
+  currency: text("currency").notNull(),
+  requestsUsed: integer("requests_used").notNull().default(0),
+  paymentId: integer("payment_id").references(() => payments.id, { onDelete: "set null" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (t) => [uniqueIndex("subscription_periods_start_idx").on(t.subscriptionId, t.startsOn)]);

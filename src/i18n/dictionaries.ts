@@ -124,6 +124,13 @@ const en = {
     name: "Your name", email: "Your email", message: "Your message", send: "Send message", sending: "Sending…",
     sent: "Thanks!", sentText: "I'll get back to you soon.",
   },
+  plans: {
+    label: "Subscriptions", title: ["Design,", "every month"], intro: "A monthly plan for steady design needs. Choose one and I'll get back to you to agree on the start and the payment: nothing is paid online.",
+    perMonth: "/ month", onRequest: "Price on request", requests: "{n} requests per month", choose: "Choose this plan",
+    company: "Company (optional)", message: "Anything I should know? (optional)", send: "Send my request", sending: "Sending…", cancel: "Cancel",
+    sent: "Thanks! Your request for the {plan} plan is received.", sentText: "I'll get back to you by email to agree on the start date and the payment.",
+    plan: "Plan",
+  },
   months: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
   booking: {
     label: "Book a call", title: ["Let's talk", "about your *project*"],
@@ -263,6 +270,13 @@ const fr: Dict = {
   form: {
     name: "Votre nom", email: "Votre e-mail", message: "Votre message", send: "Envoyer le message", sending: "Envoi…",
     sent: "Merci !", sentText: "Je vous réponds très vite.",
+  },
+  plans: {
+    label: "Abonnements", title: ["Du design,", "chaque mois"], intro: "Une formule mensuelle pour des besoins en design réguliers. Choisissez-en une et je reviens vers vous pour convenir du début et du paiement : rien n'est payé en ligne.",
+    perMonth: "/ mois", onRequest: "Prix sur demande", requests: "{n} demandes par mois", choose: "Choisir cette formule",
+    company: "Entreprise (facultatif)", message: "Quelque chose à me dire ? (facultatif)", send: "Envoyer ma demande", sending: "Envoi…", cancel: "Annuler",
+    sent: "Merci ! Votre demande pour la formule {plan} est bien reçue.", sentText: "Je vous réponds par e-mail pour convenir de la date de début et du paiement.",
+    plan: "Formule",
   },
   months: ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"],
   booking: {
