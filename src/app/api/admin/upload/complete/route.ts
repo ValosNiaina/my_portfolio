@@ -16,7 +16,7 @@ export async function POST(req: Request) {
   return guarded(req, async () => {
     const p = body.safeParse(await req.json().catch(() => null));
     if (!p.success) return bad("Invalid upload.");
-    const why = p.data.folder === "library" ? checkLibraryName(p.data.name, p.data.type) : checkNameAndType(p.data.name, p.data.type);
+    const why = p.data.folder === "library" || p.data.folder === "downloads" ? checkLibraryName(p.data.name, p.data.type) : checkNameAndType(p.data.name, p.data.type);
     if (why) return bad(why);
     const img = await completeParts(p.data.id, p.data.parts, p.data.size, p.data.folder, p.data.name);
     return NextResponse.json({ ok: true, ...img });

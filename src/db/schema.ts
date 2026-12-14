@@ -1,5 +1,5 @@
 import {
-  customType, pgTable, serial, text, integer, boolean, timestamp, jsonb, date, pgEnum, index, uniqueIndex,
+  customType, pgTable, serial, text, integer, boolean, timestamp, jsonb, date, pgEnum, index, uniqueIndex, primaryKey,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 
@@ -597,3 +597,14 @@ export const fileTrash = pgTable("file_trash", {
   key: text("key").primaryKey(),
   deletedAt: timestamp("deleted_at", { withTimezone: true }).defaultNow().notNull(),
 });
+
+/**
+ * CV / portfolio PDF downloads, counted per document, language and day.
+ * Nothing about the visitor is stored: no IP, no browser, no cookie.
+ */
+export const downloadCounts = pgTable("download_counts", {
+  doc: text("doc").notNull(),   // cv | portfolio
+  lang: text("lang").notNull(), // en | fr
+  day: date("day", { mode: "string" }).notNull(),
+  count: integer("count").notNull().default(0),
+}, (t) => [primaryKey({ columns: [t.doc, t.lang, t.day] })]);

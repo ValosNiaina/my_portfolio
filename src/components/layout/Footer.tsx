@@ -7,6 +7,7 @@ import { useHref, useSite } from "@/components/providers/SiteProvider";
 import { RollLink } from "@/components/ui/RollLink";
 import { SocialIcons, useSocialLinks } from "./Controls";
 import { BigName } from "./BigName";
+import { DownloadLinks } from "./Downloads";
 
 export function Footer() {
   const { t, data } = useSite();
@@ -32,6 +33,7 @@ export function Footer() {
               <span className="roll"><span>{p.email}</span><span aria-hidden>{p.email}</span></span>
             </a>
             <p className="label mt-4">{p.location}</p>
+            <DownloadLinks className="mt-6" />
           </div>
           <div className="md:col-span-3">
             <p className="label mb-4">{t.footer.menu}</p>

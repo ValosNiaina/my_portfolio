@@ -1,4 +1,5 @@
 import "server-only";
+import { assertSafePdf } from "@/lib/images/pdf-check";
 import { randomUUID } from "node:crypto";
 import { mkdir, readdir, readFile, rm, stat, unlink, writeFile } from "node:fs/promises";
 import os from "node:os";
@@ -105,9 +106,10 @@ async function recordMedia(m: typeof schema.media.$inferInsert) {
 
 /** Media library upload: images go through the image pipeline; PDFs and MP4/WebM videos are stored as they are. */
 export async function saveMedia(buf: Buffer, folder: UploadFolder, originalName = "") {
-  if (folder !== "library") return saveUpload(buf, folder, originalName);
+  if (folder !== "library" && folder !== "downloads") return saveUpload(buf, folder, originalName);
   const head = buf.subarray(0, 4096);
   const file = sniffFile(head);
+  if (folder === "downloads" && file?.kind !== "pdf") throw new UploadError("Only PDF files are accepted here.");
   if (!file) {
     const img = sniff(head);
     if (img && "format" in img) return saveUpload(buf, folder, originalName);
@@ -115,9 +117,11 @@ export async function saveMedia(buf: Buffer, folder: UploadFolder, originalName 
   }
   if (file.kind === "pdf" && buf.length > MAX_PDF_MB * 1024 * 1024) throw new UploadError(`PDF files are limited to ${MAX_PDF_MB} MB.`);
   if (buf.length > MAX_UPLOAD_MB * 1024 * 1024) throw new UploadError(`The file is larger than ${MAX_UPLOAD_MB} MB. Put long videos on YouTube or Vimeo.`);
-  const key = `library/${new Date().toISOString().slice(0, 7)}/${randomUUID()}.${file.ext}`;
+  if (file.kind === "pdf") await assertSafePdf(buf);
+  const key = `${folder}/${new Date().toISOString().slice(0, 7)}/${randomUUID()}.${file.ext}`;
   const safeName = (originalName.replace(/\.[^.]+$/, "").replace(/[^\w.-]+/g, "_").slice(0, 60) || "file") + "." + file.ext;
-  const url = await put(key, buf, file.mime, { disposition: `inline; filename="${safeName}"` });
+  // CV / portfolio files are offered as downloads; library files open in the browser
+  const url = await put(key, buf, file.mime, { disposition: `${folder === "downloads" ? "attachment" : "inline"}; filename="${safeName}"` });
   await recordMedia({ key, url, kind: file.kind, mime: file.mime, bytes: buf.length, name: originalName, folder });
   return { url, key, width: 0, height: 0, format: file.ext, stored: file.ext, animated: false, converted: false, keptOriginal: false, bytes: buf.length };
 }

@@ -13,7 +13,7 @@ export async function POST(req: Request) {
     if (!isFolder(folder)) return bad("Bad folder");
     const file = form.get("file");
     if (!(file instanceof File)) return bad("No file received.");
-    const why = folder === "library" ? checkLibraryName(file.name, file.type) : checkNameAndType(file.name, file.type);
+    const why = folder === "library" || folder === "downloads" ? checkLibraryName(file.name, file.type) : checkNameAndType(file.name, file.type);
     if (why) return bad(why);
     if (file.size > CHUNK_BYTES) return bad("Invalid upload.");
     const img = await saveMedia(Buffer.from(await file.arrayBuffer()), folder, file.name);

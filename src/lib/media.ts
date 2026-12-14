@@ -14,7 +14,7 @@ const mimeOf = (key: string) => ({ webp: "image/webp", svg: "image/svg+xml", pdf
 
 const SETTING_PAGE: Record<string, [string, string]> = {
   profile: ["/admin/profile", "Profile"], seo: ["/admin/seo", "Search & sharing"], toolkit: ["/admin/content", "Toolkit"],
-  stats: ["/admin/content", "Site content"], site: ["/admin/settings", "Settings"],
+  stats: ["/admin/content", "Site content"], site: ["/admin/settings", "Settings"], downloads: ["/admin/downloads", "CV & portfolio PDF"],
 };
 
 type Rows = Record<string, unknown>[];

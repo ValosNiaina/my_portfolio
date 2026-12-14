@@ -8,6 +8,7 @@ import { getDict } from "@/i18n/dictionaries";
 import { getSetting, getSiteData } from "@/lib/data";
 import { alternates, indexingAllowed, ogImage, siteBase } from "@/lib/seo";
 import { getVisitorPricing } from "@/lib/pricing";
+import { publicDownloads } from "@/lib/downloads";
 import { SiteProvider } from "@/components/providers/SiteProvider";
 import { Preloader } from "@/components/layout/Preloader";
 import { Header } from "@/components/layout/Header";
@@ -55,7 +56,7 @@ export default async function SiteLayout({ children, params }: LayoutProps<"/[lo
   if (!isLocale(raw)) notFound();
   const locale = raw as Locale;
   const { profile, socials, availability, site, pricing } = await getSiteData();
-  const v = await getVisitorPricing(site.currency);
+  const [v, downloads] = await Promise.all([getVisitorPricing(site.currency), publicDownloads()]);
   const market = { market: v.market, currency: v.currency, source: v.source }; // the country itself is not sent to the browser
   const t = getDict(locale);
   return (
@@ -64,7 +65,7 @@ export default async function SiteLayout({ children, params }: LayoutProps<"/[lo
         <script dangerouslySetInnerHTML={{ __html: themeScript(site.defaultTheme) }} />
       </head>
       <body className="noise">
-        <SiteProvider value={{ locale, t, data: { profile, socials, availability, site, pricing, market } }}>
+        <SiteProvider value={{ locale, t, data: { profile, socials, availability, site, pricing, market, downloads } }}>
           <SmoothScroll />
           <Tuner />
           <Preloader />

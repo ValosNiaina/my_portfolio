@@ -117,6 +117,14 @@ export const defaultQuoteSettings: QuoteSettings = { validityDays: 30, condition
 export type ReminderSettings = { quoteFollowUpDays: number; recapEmail: boolean };
 export const defaultReminders: ReminderSettings = { quoteFollowUpDays: 3, recapEmail: true };
 
+/**
+ * CV and portfolio PDFs offered on the public site: the storage key of the
+ * owner's own file per language (media library row). Empty until they upload one.
+ */
+export type DownloadSlots = { en: string | null; fr: string | null };
+export type DownloadSettings = { cv: DownloadSlots; portfolio: DownloadSlots };
+export const defaultDownloads: DownloadSettings = { cv: { en: null, fr: null }, portfolio: { en: null, fr: null } };
+
 /** One opening window, Madagascar time ("09:00" to "12:00"). */
 export type BookingWindow = { start: string; end: string };
 /**

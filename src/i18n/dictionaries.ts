@@ -86,6 +86,7 @@ const en = {
     whatsapp: "Message on WhatsApp",
   },
   footer: { hello: "Say hello", menu: "Menu", socials: "Socials", rights: "All rights reserved.", privacy: "Privacy", settings: "Privacy settings" },
+  downloads: { label: "Documents", cv: "Download my CV", portfolio: "Portfolio PDF", inLang: { en: "in English", fr: "in French" }, pdf: "PDF" },
   consent: {
     text: "May I keep anonymous statistics of your visit? A random identifier would let me see which pages and services interested you, and link them to a request if you decide to send one. No cookies, no advertising, nothing shared.",
     accept: "Accept", decline: "Decline", more: "Learn more",
@@ -225,6 +226,7 @@ const fr: Dict = {
     whatsapp: "Écrire sur WhatsApp",
   },
   footer: { hello: "Dites bonjour", menu: "Menu", socials: "Réseaux", rights: "Tous droits réservés.", privacy: "Confidentialité", settings: "Préférences de confidentialité" },
+  downloads: { label: "Documents", cv: "Télécharger mon CV", portfolio: "Portfolio PDF", inLang: { en: "en anglais", fr: "en français" }, pdf: "PDF" },
   consent: {
     text: "Puis-je garder des statistiques anonymes de votre visite ? Un identifiant aléatoire me permettrait de voir les pages et services qui vous ont intéressé, et de les relier à une demande si vous choisissez d'en envoyer une. Pas de cookies, pas de publicité, rien n'est partagé.",
     accept: "Accepter", decline: "Refuser", more: "En savoir plus",

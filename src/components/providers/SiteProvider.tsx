@@ -6,7 +6,7 @@ import type { Profile, Socials, Availability, SiteSettings, PricingDisplay } fro
 
 /** The visitor's market, decided on the server (country from the host's IP geolocation, or the visitor's own choice). */
 export type VisitorMarket = { market: "mg" | "intl"; currency: string; source: "choice" | "geo" | "default" };
-export type PublicSite = { profile: Profile; socials: Socials; availability: Availability; site: SiteSettings; pricing: PricingDisplay; market: VisitorMarket };
+export type PublicSite = { profile: Profile; socials: Socials; availability: Availability; site: SiteSettings; pricing: PricingDisplay; market: VisitorMarket; downloads: { doc: "cv" | "portfolio"; lang: "en" | "fr" }[] };
 type Ctx = { locale: Locale; t: Dict; data: PublicSite };
 
 const C = createContext<Ctx | null>(null);

@@ -4,7 +4,7 @@ import { FORMAT_LABEL, MAX_SVG_MB, MAX_UPLOAD_MB, sniff, type ImageFormat } from
 
 export class UploadError extends Error {}
 
-export type UploadFolder = "projects" | "profile" | "testimonials" | "tools" | "brands" | "seo" | "library";
+export type UploadFolder = "projects" | "profile" | "testimonials" | "tools" | "brands" | "seo" | "library" | "downloads";
 
 export type Processed = {
   data: Buffer; contentType: string; ext: "webp" | "svg";
@@ -16,7 +16,7 @@ export type Processed = {
 
 /** Largest image accepted, in pixels (decompression-bomb guard). */
 const MAX_PIXELS = 120_000_000;
-const MAX_SIDE: Record<UploadFolder, number> = { projects: 2400, profile: 1600, testimonials: 1200, tools: 1200, brands: 1200, seo: 2400, library: 2400 };
+const MAX_SIDE: Record<UploadFolder, number> = { projects: 2400, profile: 1600, testimonials: 1200, tools: 1200, brands: 1200, seo: 2400, library: 2400, downloads: 2400 };
 
 const ORIGINAL_TYPES: Partial<Record<ImageFormat, { ext: string; contentType: string }>> = {
   heic: { ext: "heic", contentType: "image/heic" },
