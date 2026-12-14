@@ -6,6 +6,7 @@ import { renameSync, existsSync, writeFileSync, mkdirSync, readFileSync } from "
 
 const aside = [
   ["src/app/(admin)", ".pages-stash/admin"],
+  ["src/app/(review)", ".pages-stash/review"],
   ["src/app/api", ".pages-stash/api"],
   ["src/proxy.ts", ".pages-stash/proxy.ts"],
   ["src/app/sitemap.ts", ".pages-stash/sitemap.ts"],

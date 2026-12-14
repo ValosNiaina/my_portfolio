@@ -1,5 +1,5 @@
 import {
-  customType, pgTable, serial, text, integer, boolean, timestamp, jsonb, date, pgEnum, index, uniqueIndex, primaryKey,
+  customType, pgTable, serial, text, integer, boolean, timestamp, jsonb, date, pgEnum, index, uniqueIndex, primaryKey, real,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 
@@ -608,3 +608,86 @@ export const downloadCounts = pgTable("download_counts", {
   day: date("day", { mode: "string" }).notNull(),
   count: integer("count").notNull().default(0),
 }, (t) => [primaryKey({ columns: [t.doc, t.lang, t.day] })]);
+
+/**
+ * Client review space (feedback & approval). Separate from the public
+ * portfolio projects. The client opens a private link: only the SHA-256 of
+ * its token is stored, with an expiry; a new link replaces the old one.
+ */
+export const clientProjects = pgTable("client_projects", {
+  id: serial("id").primaryKey(),
+  title: text("title").notNull(),
+  clientName: text("client_name").notNull().default(""),
+  clientEmail: text("client_email").notNull().default(""),
+  lang: text("lang").notNull().default("en"), // en | fr
+  intro: text("intro").notNull().default(""),
+  /** active | closed (closed = the link shows everything read-only) */
+  status: text("status").notNull().default("active"),
+  orderId: integer("order_id").references(() => orders.id, { onDelete: "set null" }),
+  quoteId: integer("quote_id").references(() => quotes.id, { onDelete: "set null" }),
+  tokenHash: text("token_hash").unique(),
+  tokenExpiresAt: timestamp("token_expires_at", { withTimezone: true }),
+  linkCreatedAt: timestamp("link_created_at", { withTimezone: true }),
+  lastOpenedAt: timestamp("last_opened_at", { withTimezone: true }),
+  /** comments and decisions from the client not yet seen in the dashboard */
+  unseen: integer("unseen").notNull().default(0),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const deliverables = pgTable("deliverables", {
+  id: serial("id").primaryKey(),
+  projectId: integer("project_id").notNull().references(() => clientProjects.id, { onDelete: "cascade" }),
+  title: text("title").notNull(),
+  description: text("description").notNull().default(""),
+  sort: integer("sort").notNull().default(0),
+  /** waiting (no version yet) | in_review | changes_requested | approved */
+  status: text("status").notNull().default("waiting"),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (t) => [index("deliverables_project_idx").on(t.projectId)]);
+
+export const deliverableVersions = pgTable("deliverable_versions", {
+  id: serial("id").primaryKey(),
+  deliverableId: integer("deliverable_id").notNull().references(() => deliverables.id, { onDelete: "cascade" }),
+  number: integer("number").notNull(),
+  fileKey: text("file_key").notNull(),
+  fileUrl: text("file_url").notNull(),
+  kind: text("kind").notNull(), // image | pdf | video
+  mime: text("mime").notNull().default(""),
+  bytes: integer("bytes").notNull().default(0),
+  width: integer("width"),
+  height: integer("height"),
+  name: text("name").notNull().default(""),
+  note: text("note").notNull().default(""),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (t) => [uniqueIndex("deliverable_versions_num_idx").on(t.deliverableId, t.number)]);
+
+export const clientComments = pgTable("client_comments", {
+  id: serial("id").primaryKey(),
+  projectId: integer("project_id").notNull().references(() => clientProjects.id, { onDelete: "cascade" }),
+  deliverableId: integer("deliverable_id").notNull().references(() => deliverables.id, { onDelete: "cascade" }),
+  versionId: integer("version_id").references(() => deliverableVersions.id, { onDelete: "cascade" }),
+  /** client | owner */
+  author: text("author").notNull(),
+  authorName: text("author_name").notNull().default(""),
+  body: text("body").notNull(),
+  /** pin on an image, 0..1 from the top-left corner */
+  x: real("x"),
+  y: real("y"),
+  resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (t) => [index("client_comments_deliverable_idx").on(t.deliverableId)]);
+
+/** Each "Approve" / "Request changes" from the client: who (name typed), when, which version. Never edited. */
+export const approvals = pgTable("approvals", {
+  id: serial("id").primaryKey(),
+  projectId: integer("project_id").notNull().references(() => clientProjects.id, { onDelete: "cascade" }),
+  deliverableId: integer("deliverable_id").notNull().references(() => deliverables.id, { onDelete: "cascade" }),
+  versionId: integer("version_id").notNull().references(() => deliverableVersions.id, { onDelete: "cascade" }),
+  versionNumber: integer("version_number").notNull(),
+  /** approved | changes_requested */
+  decision: text("decision").notNull(),
+  name: text("name").notNull(),
+  note: text("note").notNull().default(""),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+});

@@ -8,14 +8,13 @@ import { useLang, useT } from "@/components/admin/ui";
 import { Icon, type IconName } from "@/components/admin/icons";
 import { NotificationBell, type NotificationSummary } from "@/components/admin/notifications";
 
-type Item = { href: string; label: string; icon: IconName; badge?: "orders" | "notifications" | "reminders" };
+type Item = { href: string; label: string; icon: IconName; badge?: "orders" | "notifications" | "reminders" | "clients" };
 type Group = { id: string; label: string; icon: IconName; items: Item[] };
 
 /**
  * Dashboard menu, by category. Only pages that exist are listed (each once);
  * a new module goes into its category here. Categories of the planned
- * structure that have no page yet (Client relations)
- * appear when their first page is built.
+ * structure appear when their first page is built.
  */
 export const NAV: Group[] = [
   { id: "overview", label: "Overview", icon: "home", items: [
@@ -40,6 +39,9 @@ export const NAV: Group[] = [
     { href: "/admin/revenue", label: "Revenue", icon: "euro" },
     { href: "/admin/promotions", label: "Promotions", icon: "percent" },
     { href: "/admin/email-templates", label: "Email templates", icon: "mail" },
+  ] },
+  { id: "clients", label: "Client relations", icon: "users", items: [
+    { href: "/admin/client-projects", label: "Client projects", icon: "message", badge: "clients" },
   ] },
   { id: "stats", label: "Statistics & performance", icon: "chart", items: [
     { href: "/admin/analytics", label: "Analytics", icon: "activity" },
@@ -138,7 +140,7 @@ function UserMenu({ email }: { email: string }) {
   );
 }
 
-function Nav({ path, collapsed, counts, onNavigate }: { path: string; collapsed: boolean; counts: Record<"orders" | "notifications" | "reminders", number>; onNavigate?: () => void }) {
+function Nav({ path, collapsed, counts, onNavigate }: { path: string; collapsed: boolean; counts: Record<NonNullable<Item["badge"]>, number>; onNavigate?: () => void }) {
   const t = useT();
   // open/closed categories are remembered; the category of the current page is always open
   const [closed, setClosed] = useState<string[]>([]);
@@ -221,7 +223,7 @@ function Brand({ collapsed }: { collapsed: boolean }) {
   );
 }
 
-export function Shell({ email, newOrders, dueReminders = 0, notifications, children }: { email: string; newOrders: number; dueReminders?: number; notifications: NotificationSummary; children: ReactNode }) {
+export function Shell({ email, newOrders, dueReminders = 0, clientUnseen = 0, notifications, children }: { email: string; newOrders: number; dueReminders?: number; clientUnseen?: number; notifications: NotificationSummary; children: ReactNode }) {
   const path = usePathname();
   const t = useT();
   const [drawer, setDrawer] = useState(false);
@@ -242,7 +244,7 @@ export function Shell({ email, newOrders, dueReminders = 0, notifications, child
     store.set("vn-admin-sidebar", next ? "collapsed" : "open");
   };
   const [unread, setUnread] = useState(notifications.unread);
-  const counts = { orders: newOrders, notifications: unread, reminders: dueReminders };
+  const counts = { orders: newOrders, notifications: unread, reminders: dueReminders, clients: clientUnseen };
   const current = NAV.flatMap((g) => g.items.map((i) => ({ ...i, group: g.label }))).filter((i) => isActive(path, i.href)).sort((a, b) => b.href.length - a.href.length)[0];
 
   return (

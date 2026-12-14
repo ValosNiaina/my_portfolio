@@ -15,6 +15,7 @@ const KEY_HINT: Record<string, string> = {
   booking_received: "Sent automatically when someone books a call (if email is configured).",
   booking_confirmed: "Sent when you confirm a call, with the calendar file.",
   booking_cancelled: "Sent when you cancel a call from the dashboard.",
+  review_link: "Sent from a client project when you email the private review link.",
 };
 
 export function TemplatesManager({ items, examples, status }: {

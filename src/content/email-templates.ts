@@ -40,6 +40,13 @@ export const STARTER_TEMPLATES = [
     bodyFr: "Bonjour {nom},\n\nL'appel prévu le {rendez_vous} est annulé. Vous pouvez choisir un autre horaire sur mon site : {site}\n\n{mon_nom}",
   },
   {
+    key: "review_link", name: "Review link (client project)", sort: 7,
+    subjectEn: "{project_title}: ready for your review · {my_name}",
+    subjectFr: "{titre_projet} : prêt pour votre avis · {mon_nom}",
+    bodyEn: "Hi {name},\n\nThe work for {project_title} is ready for your review. You can see it, leave comments and approve it or ask for changes here:\n{review_link}\n\nThis link is private: please don't share it.\n\n{my_name}",
+    bodyFr: "Bonjour {nom},\n\nLe travail pour {titre_projet} est prêt pour votre avis. Vous pouvez le voir, laisser des commentaires, puis le valider ou demander des modifications ici :\n{lien_validation}\n\nCe lien est privé : merci de ne pas le partager.\n\n{mon_nom}",
+  },
+  {
     key: null, name: "Ask for details", sort: 2,
     subjectEn: "About your request {reference}",
     subjectFr: "À propos de votre demande {référence}",

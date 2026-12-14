@@ -29,6 +29,9 @@ export function useDescribe() {
       const today = Number(d.today ?? 0), late = Number(d.overdue ?? 0);
       return { title: t("Follow-ups to do: {n}", { n: today + late }), body: [today ? t("{n} today", { n: today }) : "", late ? t("{n} overdue", { n: late }) : ""].filter(Boolean).join(" · "), icon: "check", tone: late ? "danger" : "accent" };
     }
+    if (n.type === "client_comment") return { title: t("New comment from {name}", { name: who }), body: [String(d.project ?? ""), String(d.excerpt ?? "")].filter(Boolean).join(" · "), icon: "message", tone: "info" };
+    if (n.type === "client_approved") return { title: t("{name} approved {item}", { name: who, item: String(d.deliverable ?? "") }), body: [String(d.project ?? ""), d.version ? t("version {n}", { n: Number(d.version) }) : ""].filter(Boolean).join(" · "), icon: "check", tone: "accent" };
+    if (n.type === "client_changes") return { title: t("{name} asked for changes on {item}", { name: who, item: String(d.deliverable ?? "") }), body: [String(d.project ?? ""), String(d.excerpt ?? "")].filter(Boolean).join(" · "), icon: "message", tone: "danger" };
     if (n.type === "backup_failed") return { title: t("Automatic backup failed"), body: String(d.error ?? ""), icon: "alert", tone: "danger" };
     return { title: t("Email not sent for {ref}", { ref: String(d.ref ?? "") }), body: t("Saved in the dashboard. Check the email settings (Resend)."), icon: "alert", tone: "danger" };
   };

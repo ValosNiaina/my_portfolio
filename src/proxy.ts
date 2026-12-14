@@ -19,6 +19,9 @@ export function proxy(req: NextRequest) {
     return NextResponse.next();
   }
 
+  // private client review pages: no locale prefix (the link is the access key)
+  if (pathname.startsWith("/review/")) return NextResponse.next();
+
   const first = pathname.split("/")[1];
   if (LOCALES.includes(first)) return NextResponse.next();
 

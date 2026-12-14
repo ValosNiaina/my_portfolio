@@ -8,7 +8,7 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
   if (!(await indexingAllowed())) return { rules: { userAgent: "*", disallow: "/" } };
   const base = await siteBase();
   return {
-    rules: { userAgent: "*", allow: ["/", "/api/og"], disallow: ["/admin", "/api/"] },
+    rules: { userAgent: "*", allow: ["/", "/api/og"], disallow: ["/admin", "/api/", "/review/"] },
     sitemap: `${base}/sitemap.xml`,
   };
 }

@@ -22,6 +22,8 @@ export const VARIABLES = [
   { key: "appointment", fr: "rendez_vous", label: "Date and time of the call, in the client's time zone (booking emails only)", booking: true },
   { key: "meeting_info", fr: "infos_appel", label: "How the call happens, from the booking settings (booking emails only)", booking: true },
   { key: "manage_link", fr: "lien_rendez_vous", label: "Private link to see or cancel the call (booking emails only)", booking: true },
+  { key: "project_title", fr: "titre_projet", label: "Client project title (review emails only)", review: true },
+  { key: "review_link", fr: "lien_validation", label: "Private link to the review page (review emails only)", review: true },
 ] as const;
 export type VarKey = (typeof VARIABLES)[number]["key"];
 export type Vars = Record<VarKey, string>;

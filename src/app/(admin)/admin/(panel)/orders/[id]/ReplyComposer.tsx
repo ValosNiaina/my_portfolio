@@ -41,7 +41,7 @@ export function ReplyComposer({ orderId, to, clientLang, templates, vars, config
         </Field>
       </div>
       {missing && <p className="text-[13px] text-[var(--danger-text)]">{t("This template has no text in this language yet.")}</p>}
-      <EmailEditor key={`${tplId}-${lang}`} quoteVars={false} bookingVars={false} lang={lang} vars={vars[lang]} previewNote="as the client will receive it"
+      <EmailEditor key={`${tplId}-${lang}`} quoteVars={false} bookingVars={false} reviewVars={false} lang={lang} vars={vars[lang]} previewNote="as the client will receive it"
         subject={subject} body={body} onSubject={setSubject} onBody={setBody} errors={{ subject: fields.subject, body: fields.body }} />
       <div className="flex flex-wrap items-center gap-3">
         <Button disabled={pending || !configured || !subject.trim() || !body.trim()} data-testid="reply-send" onClick={async () => {

@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { requireAdmin, UnauthorizedError } from "@/lib/auth";
 import { UploadError } from "@/lib/images/process";
 
-export const FOLDERS = ["projects", "profile", "testimonials", "tools", "brands", "seo", "library", "downloads"] as const;
+export const FOLDERS = ["projects", "profile", "testimonials", "tools", "brands", "seo", "library", "downloads", "client"] as const;
 export type Folder = (typeof FOLDERS)[number];
 export const isFolder = (f: unknown): f is Folder => FOLDERS.includes(f as Folder);
 

@@ -9,7 +9,7 @@ import { RestoreForm } from "./RestoreForm";
 
 const TABLE_LABEL: Record<(typeof BACKUP_TABLES)[number], string> = {
   settings: "Profile & settings", service_categories: "Service categories", service_subcategories: "Service subcategories", services: "Services",
-  projects: "Projects", project_images: "Project images", testimonials: "Testimonials", brands: "Trusted brands", faqs: "FAQ", email_templates: "Email templates", email_log: "Emails sent", quotes: "Quotes", quote_lines: "Quote lines", payments: "Payments", appointments: "Call bookings", reminders: "Reminders", media: "Media library", promotions: "Promotions",
+  projects: "Projects", project_images: "Project images", testimonials: "Testimonials", brands: "Trusted brands", faqs: "FAQ", email_templates: "Email templates", email_log: "Emails sent", quotes: "Quotes", quote_lines: "Quote lines", payments: "Payments", appointments: "Call bookings", reminders: "Reminders", media: "Media library", promotions: "Promotions", client_projects: "Client projects", deliverables: "Deliverables", deliverable_versions: "Deliverable versions", client_comments: "Client comments", approvals: "Approvals",
   orders: "Orders & messages", notifications: "Notifications", reactions: "Reactions",
 };
 

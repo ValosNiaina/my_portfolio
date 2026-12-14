@@ -7,7 +7,7 @@ import { listStoredKeys, publicUrl, readStored } from "@/lib/storage";
 export type MediaRow = typeof s.media.$inferSelect;
 export type Use = { where: string; label: string; href: string };
 
-const KEY_RE = /(?:projects|profile|testimonials|tools|brands|seo|library)\/\d{4}-\d{2}\/[0-9a-f-]{36}\.(?:webp|svg|pdf|mp4|webm)/g;
+const KEY_RE = /(?:projects|profile|testimonials|tools|brands|seo|library|downloads)\/\d{4}-\d{2}\/[0-9a-f-]{36}\.(?:webp|svg|pdf|mp4|webm)/g;
 export const isLibraryKey = (k: string) => new RegExp(`^${KEY_RE.source}$`).test(k);
 const kindOf = (key: string) => (/\.pdf$/i.test(key) ? "pdf" : /\.(mp4|webm)$/i.test(key) ? "video" : "image");
 const mimeOf = (key: string) => ({ webp: "image/webp", svg: "image/svg+xml", pdf: "application/pdf", mp4: "video/mp4", webm: "video/webm" } as Record<string, string>)[key.split(".").pop()!.toLowerCase()] ?? "";

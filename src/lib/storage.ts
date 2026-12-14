@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { mkdir, readdir, readFile, rm, stat, unlink, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { DeleteObjectCommand, GetObjectCommand, ListObjectsV2Command, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { DeleteObjectCommand, GetObjectCommand, HeadObjectCommand, ListObjectsV2Command, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { processImage, UploadError, type UploadFolder } from "@/lib/images/process";
 import { db, hasDb, schema } from "@/db";
 import { CHUNK_BYTES, MAX_PDF_MB, MAX_UPLOAD_MB, sniff, sniffFile } from "@/lib/images/formats";
@@ -87,7 +87,7 @@ export async function saveUpload(buf: Buffer, folder: UploadFolder, originalName
     await put(`${base}.original.${img.original.ext}`, img.original.data, img.original.contentType, { disposition: `attachment; filename="${safeName}"` })
       .catch((e) => console.warn("[storage] original not kept", e));
   }
-  await recordMedia({ key, url, kind: "image", mime: img.contentType, bytes: img.data.length, width: img.width, height: img.height, name: originalName, folder });
+  if (folder !== "client") await recordMedia({ key, url, kind: "image", mime: img.contentType, bytes: img.data.length, width: img.width, height: img.height, name: originalName, folder });
   return {
     url, key, width: img.width, height: img.height,
     format: img.format, stored: img.ext, animated: img.animated, converted: img.converted, keptOriginal: !!img.original, bytes: img.data.length,
@@ -106,7 +106,7 @@ async function recordMedia(m: typeof schema.media.$inferInsert) {
 
 /** Media library upload: images go through the image pipeline; PDFs and MP4/WebM videos are stored as they are. */
 export async function saveMedia(buf: Buffer, folder: UploadFolder, originalName = "") {
-  if (folder !== "library" && folder !== "downloads") return saveUpload(buf, folder, originalName);
+  if (folder !== "library" && folder !== "downloads" && folder !== "client") return saveUpload(buf, folder, originalName);
   const head = buf.subarray(0, 4096);
   const file = sniffFile(head);
   if (folder === "downloads" && file?.kind !== "pdf") throw new UploadError("Only PDF files are accepted here.");
@@ -122,7 +122,8 @@ export async function saveMedia(buf: Buffer, folder: UploadFolder, originalName 
   const safeName = (originalName.replace(/\.[^.]+$/, "").replace(/[^\w.-]+/g, "_").slice(0, 60) || "file") + "." + file.ext;
   // CV / portfolio files are offered as downloads; library files open in the browser
   const url = await put(key, buf, file.mime, { disposition: `${folder === "downloads" ? "attachment" : "inline"}; filename="${safeName}"` });
-  await recordMedia({ key, url, kind: file.kind, mime: file.mime, bytes: buf.length, name: originalName, folder });
+  // client deliverables are private to their review page: never listed in the media library
+  if (folder !== "client") await recordMedia({ key, url, kind: file.kind, mime: file.mime, bytes: buf.length, name: originalName, folder });
   return { url, key, width: 0, height: 0, format: file.ext, stored: file.ext, animated: false, converted: false, keptOriginal: false, bytes: buf.length };
 }
 
@@ -241,7 +242,7 @@ export const publicUrl = (key: string) => (driver() === "local" ? `/uploads/${ke
 
 /** Every file in storage (web versions only: no kept originals, no pieces of unfinished uploads). */
 export async function listStoredKeys(): Promise<{ key: string; bytes: number }[]> {
-  const keep = (k: string) => !k.startsWith("incoming/") && !k.includes(".original.") && /\.(webp|svg|png|jpe?g|gif|avif|pdf|mp4|webm)$/i.test(k);
+  const keep = (k: string) => !k.startsWith("incoming/") && !k.startsWith("client/") && !k.includes(".original.") && /\.(webp|svg|png|jpe?g|gif|avif|pdf|mp4|webm)$/i.test(k);
   if (driver() === "local") {
     const root = path.join(process.cwd(), "public", "uploads");
     const out: { key: string; bytes: number }[] = [];
@@ -268,6 +269,18 @@ export async function listStoredKeys(): Promise<{ key: string; bytes: number }[]
 }
 
 /** Bytes of a stored file (used to read image sizes during the first inventory). */
+/** Size of a stored file, or null when it does not exist. */
+export async function statStored(key: string): Promise<number | null> {
+  if (key.includes("..") || key.startsWith("/")) return null;
+  try {
+    if (driver() === "local") return (await stat(localPath(key))).size;
+    const r = await client().send(new HeadObjectCommand({ Bucket: env.bucket(), Key: key }));
+    return r.ContentLength ?? 0;
+  } catch {
+    return null;
+  }
+}
+
 export async function readStored(key: string): Promise<Buffer | null> {
   try {
     if (driver() === "local") return await readFile(localPath(key));
