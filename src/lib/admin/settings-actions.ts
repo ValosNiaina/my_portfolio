@@ -4,11 +4,11 @@ import { db, schema as s } from "@/db";
 import { getSetting, SETTING_DEFAULTS, type SettingKey } from "@/lib/data";
 import { deleteImage } from "@/lib/storage";
 import { refreshAdmin, refreshPublicSite } from "@/lib/revalidate";
-import { adminAction } from "./action";
+import { adminAction, userError } from "./action";
 import { auditNote, changesBetween } from "@/lib/audit";
 import { eq } from "drizzle-orm";
 
-const LABEL: Record<string, string> = { profile: "Personal information", socials: "Social links", availability: "Availability", stats: "Numbers", toolkit: "Toolkit", site: "Website settings", pricing: "Price visibility", seo: "SEO settings" };
+const LABEL: Record<string, string> = { profile: "Personal information", socials: "Social links", availability: "Availability", stats: "Numbers", toolkit: "Toolkit", site: "Website settings", pricing: "Price visibility", fx: "USD conversion", seo: "SEO settings" };
 const AUDIT = { module: "settings", action: "update" } as const;
 
 async function put(key: string, value: unknown) {
@@ -73,6 +73,19 @@ export const saveSite = adminAction(z.object({
 /** Show or hide every service price on the public website. The prices themselves are never changed. */
 export const savePricingVisibility = adminAction(z.object({ visible: z.boolean(), hiddenLabel: z.enum(["quote", "contact"]) }),
   (v) => put("pricing", { visible: v.visible, hiddenLabel: v.hiddenLabel }), AUDIT);
+
+/** Switch the automatic USD display on or off. It only reads the EUR prices: no price is ever written here. */
+export const saveFxSettings = adminAction(z.object({ usdEnabled: z.boolean() }), (v) => put("fx", { usdEnabled: v.usdEnabled }), AUDIT);
+
+/** Ask the exchange-rate providers for the latest EUR/USD rate now. */
+export const refreshFxNow = adminAction(z.object({}), async () => {
+  const { refreshRate } = await import("@/lib/fx");
+  const r = await refreshRate();
+  refreshAdmin();
+  if (!r.ok) throw userError("The rate could not be updated. The last good rate is kept.");
+  auditNote({ target: "EUR/USD rate", changes: [{ field: "rate", from: null, to: r.state.rate }] });
+  refreshPublicSite();
+}, { module: "settings", action: "fx_refresh" });
 
 /** Search engines & sharing. Texts are plain text; the share image comes from the upload pipeline. */
 export const saveSeo = adminAction(z.object({

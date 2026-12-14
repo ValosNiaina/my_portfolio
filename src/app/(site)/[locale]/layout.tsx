@@ -57,7 +57,7 @@ export default async function SiteLayout({ children, params }: LayoutProps<"/[lo
   const locale = raw as Locale;
   const { profile, socials, availability, site, pricing } = await getSiteData();
   const [v, downloads] = await Promise.all([getVisitorPricing(site.currency), publicDownloads()]);
-  const market = { market: v.market, currency: v.currency, source: v.source }; // the country itself is not sent to the browser
+  const market = { market: v.market, currency: v.currency, source: v.source, usdAvailable: v.usdAvailable }; // the country itself is not sent to the browser
   const t = getDict(locale);
   return (
     <html lang={locale} data-theme={site.defaultTheme} suppressHydrationWarning>

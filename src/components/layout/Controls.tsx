@@ -43,13 +43,15 @@ export function CurrencySwitch({ className = "" }: { className?: string }) {
   if (!data.pricing.visible || process.env.NEXT_PUBLIC_DEMO === "1") return null;
   const intl = data.site.currency;
   const options = [
-    { code: intl, label: intl === "EUR" ? "€" : intl, title: intl === "EUR" ? "Euro" : intl, market: "intl" },
-    { code: "MGA", label: "Ar", title: "Ariary", market: "mg" },
+    { code: intl, cookie: "EUR", label: intl === "EUR" ? "€" : intl, title: intl === "EUR" ? "Euro" : intl },
+    // US dollars: EUR prices converted on the server, offered only while a recent rate is available
+    ...(data.market.usdAvailable ? [{ code: "USD", cookie: "USD", label: "$", title: "US dollar" }] : []),
+    { code: "MGA", cookie: "MGA", label: "Ar", title: "Ariary" },
   ];
   return (
     <div className={`flex items-center gap-1 text-[13px] font-medium ${busy ? "opacity-60" : ""}`} role="group" aria-label={t.header.currency} data-currency={data.market.currency}>
       {options.map((o, i) => {
-        const on = data.market.market === o.market;
+        const on = data.market.currency === o.code;
         return (
           <span key={o.code} className="flex items-center">
             {i > 0 && <span className="opacity-40 px-1">/</span>}
@@ -60,7 +62,7 @@ export function CurrencySwitch({ className = "" }: { className?: string }) {
               className={`px-1 py-2 transition-opacity ${on ? "opacity-100" : "opacity-50 hover:opacity-100"} ${className}`}
               onClick={() => {
                 if (on) return;
-                document.cookie = `vn-cur=${o.market === "mg" ? "MGA" : "EUR"};path=/;max-age=31536000;samesite=lax`;
+                document.cookie = `vn-cur=${o.cookie};path=/;max-age=31536000;samesite=lax`;
                 startTransition(() => router.refresh());
               }}
             >

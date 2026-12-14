@@ -6,6 +6,7 @@ import { getVisitorPricing } from "@/lib/pricing";
 import { formatMoney } from "@/lib/format";
 import { todayMg } from "@/lib/revenue";
 import { factor } from "@/lib/quote-core";
+import { toUsd } from "@/lib/fx-core";
 
 export type Plan = typeof s.plans.$inferSelect;
 export type Subscription = typeof s.subscriptions.$inferSelect;
@@ -38,10 +39,13 @@ export function periodRange(start: string, anchorDay: number) {
 /* ── Prices ── */
 
 /** Monthly price of a plan for a market, in minor units, or null when not set (on request). Never converted. */
-export function planAmount(p: Pick<Plan, "price" | "priceMga">, market: "mg" | "intl", intlCurrency: string) {
+export function planAmount(p: Pick<Plan, "price" | "priceMga">, market: "mg" | "intl", intlCurrency: string, usdRate?: number | null) {
+  if (market === "intl" && usdRate) { // USD visitors: EUR price × rate, whole dollars (as shown on the site)
+    return { currency: "USD", amount: p.price == null ? null : toUsd(p.price, usdRate) * 100, baseAmount: p.price == null ? null : p.price * factor(intlCurrency) };
+  }
   const currency = market === "mg" ? "MGA" : intlCurrency;
   const whole = market === "mg" ? p.priceMga : p.price;
-  return { currency, amount: whole == null ? null : whole * factor(currency) };
+  return { currency, amount: whole == null ? null : whole * factor(currency), baseAmount: null };
 }
 
 /* ── Periods & renewal ── */
@@ -133,8 +137,8 @@ export async function publicPlanCards(locale: "en" | "fr") {
   const v = await getVisitorPricing(site.currency);
   const fr = locale === "fr";
   return rows.map((p) => {
-    const whole = v.market === "mg" ? p.priceMga : p.price;
-    const currency = v.market === "mg" ? "MGA" : site.currency;
+    const whole = v.market === "mg" ? p.priceMga : p.price == null ? null : v.fx ? toUsd(p.price, v.fx.rate) : p.price;
+    const currency = v.market === "mg" ? "MGA" : v.currency;
     return {
       id: p.id,
       name: (fr ? p.nameFr : p.nameEn) || p.nameEn,

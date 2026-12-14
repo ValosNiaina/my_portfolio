@@ -10,6 +10,7 @@ import { formatMoney, waLink } from "@/lib/format";
 import { refreshAdmin } from "@/lib/revalidate";
 import { notify } from "@/lib/notifications";
 import { sendOrderReceived } from "@/lib/email-templates";
+import { toUsd } from "@/lib/fx-core";
 
 export async function POST(req: Request) {
   if (!hasDb()) return NextResponse.json({ ok: false, error: "generic" }, { status: 503 });
@@ -33,17 +34,22 @@ export async function POST(req: Request) {
   const visitor = await getVisitorPricing(site.currency);
   const promos = pricing.visible ? await getPromotions() : [];
   const now = new Date();
+  const fx = pricing.visible ? visitor.fx : null;
   const lines = items.map((r) => {
     if (!pricing.visible) // prices hidden: a quote request, no price recorded
       return { id: r.id, nameEn: r.nameEn, nameFr: r.nameFr, price: null, priceMode: "quote", currency: visitor.currency, originalPrice: null, discountPct: null, promotionId: null, promotionName: null };
+    // promotion applied to the EUR price first; USD visitors then get that result × the server's rate
     const q = quoteService(r, visitor.market, promos, now);
+    const cv = (n: number | null) => (n == null || !fx ? n : toUsd(n, fx.rate));
     return {
-      id: r.id, nameEn: r.nameEn, nameFr: r.nameFr, price: q.price, priceMode: q.priceMode, currency: visitor.currency,
-      originalPrice: q.originalPrice, discountPct: q.promo?.pct ?? null, promotionId: q.promo?.id ?? null, promotionName: q.promo?.name ?? null,
+      id: r.id, nameEn: r.nameEn, nameFr: r.nameFr, price: cv(q.price), priceMode: q.priceMode, currency: visitor.currency,
+      originalPrice: cv(q.originalPrice), discountPct: q.promo?.pct ?? null, promotionId: q.promo?.id ?? null, promotionName: q.promo?.name ?? null,
+      ...(fx ? { basePrice: q.price, baseOriginalPrice: q.originalPrice, baseCurrency: site.currency } : {}),
     };
   });
   const fixed = lines.filter((l) => l.price != null && l.priceMode !== "quote");
   const total = fixed.length ? fixed.reduce((n, l) => n + (l.price ?? 0), 0) : null;
+  const baseTotal = fx && fixed.length ? fixed.reduce((n, l) => n + (("basePrice" in l ? l.basePrice : 0) ?? 0), 0) : null;
   const ref = `VN-${new Date().toISOString().slice(2, 10).replace(/-/g, "")}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
 
   const [order] = await d.insert(s.orders).values({
@@ -51,6 +57,7 @@ export async function POST(req: Request) {
     categoryId: o.categoryId, categoryTitle: cat?.titleEn ?? "", items: lines,
     description: o.description, specifications: o.specifications, deadline: o.deadline || null, budget: o.budget, total,
     currency: visitor.currency, market: visitor.market, pricesShown: pricing.visible,
+    fx: fx ? { baseCurrency: site.currency, currency: visitor.currency, rate: fx.rate, rateDate: fx.rateDate, provider: fx.provider, convertedAt: now.toISOString(), baseTotal } : null,
     visitorId: o.visitorId ?? null,
   }).returning();
 
@@ -63,6 +70,7 @@ export async function POST(req: Request) {
     o.company && `Company: ${o.company}`,
     `Language: ${o.locale.toUpperCase()}`,
     `Prices: ${pricing.visible ? `${visitor.market === "mg" ? "Madagascar" : "International"} (${visitor.currency})` : "hidden on the website (quote request)"}`,
+    fx && `Converted from ${site.currency} at 1 ${site.currency} = ${fx.rate} USD (rate of ${fx.rateDate})${baseTotal != null ? `, ${formatMoney(baseTotal, site.currency, "en")} before conversion` : ""}`,
     ``,
     `Category: ${cat?.titleEn ?? "-"}`,
     `Services:`,

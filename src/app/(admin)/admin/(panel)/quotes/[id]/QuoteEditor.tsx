@@ -72,7 +72,7 @@ export function QuoteEditor({ quote, lines: initialLines, mail }: { quote: Q; li
                 <Field label="Language"><Select value={q.locale} onChange={(e) => set("locale", e.target.value as "en" | "fr")}><option value="fr">Français</option><option value="en">English</option></Select></Field>
                 <Field label="Currency" hint={draft ? "Amounts are not converted." : undefined}>
                   <Select value={q.currency} onChange={(e) => set("currency", e.target.value)}>
-                    {[...new Set(["EUR", "MGA", q.currency])].map((c) => <option key={c} value={c}>{c === "MGA" ? "Ariary (Ar)" : c}</option>)}
+                    {[...new Set(["EUR", "USD", "MGA", q.currency])].map((c) => <option key={c} value={c}>{c === "MGA" ? "Ariary (Ar)" : c}</option>)}
                   </Select>
                 </Field>
               </div>

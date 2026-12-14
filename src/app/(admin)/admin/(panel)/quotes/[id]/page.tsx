@@ -44,6 +44,11 @@ export default async function QuotePage({ params }: PageProps<"/admin/quotes/[id
     <>
       <Link href="/admin/quotes" className="text-[14px] text-[var(--muted)] hover:text-[var(--ink)]">← {t("Quotes")}</Link>
       <PageHead title={`${t("Quote")} ${q.number}`} sub={order ? `${t("For request")} ${order.ref} · ${order.name}` : t("Quote without a request")} />
+      {q.fx && (
+        <p className="-mt-5 mb-6 text-[13px] text-[var(--muted)]" data-testid="quote-fx">
+          {t("The request showed prices in {cur}, converted from {base} at 1 {base} = {rate} {cur} (rate of {date}). The rate is kept as it was then.", { cur: q.fx.currency, base: q.fx.baseCurrency, rate: String(q.fx.rate), date: q.fx.rateDate })}
+        </p>
+      )}
       {order && <p className="-mt-6 mb-6 text-[14px]"><Link className="underline underline-offset-4" href={`/admin/orders/${order.id}`}>{t("Open the request")}</Link></p>}
       <QuoteEditor
         quote={{

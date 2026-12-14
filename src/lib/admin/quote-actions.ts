@@ -44,7 +44,7 @@ export const createQuote = adminAction(z.object({ orderId: z.number().int().null
       const number = await nextNumber();
       const id = await d.transaction(async (tx) => {
         const [q] = await tx.insert(s.quotes).values({
-          number, orderId: o?.id ?? null, locale, currency, clientName: o?.name ?? "", clientEmail: o?.email ?? "", clientCompany: o?.company ?? "",
+          number, orderId: o?.id ?? null, locale, currency, fx: o?.fx ?? null, clientName: o?.name ?? "", clientEmail: o?.email ?? "", clientCompany: o?.company ?? "",
           title: o?.categoryTitle && o.categoryTitle !== "Contact message" ? o.categoryTitle : "", intro: "",
           conditions: locale === "fr" ? settings.conditionsFr : settings.conditionsEn, validUntil: isoDay(valid), ...tot,
         }).returning({ id: s.quotes.id });

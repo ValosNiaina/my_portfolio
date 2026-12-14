@@ -30,12 +30,15 @@ export async function POST(req: Request) {
   if (!plan) return NextResponse.json({ ok: false, error: "plan" }, { status: 404 });
   const { site, profile } = await getSiteData();
   const visitor = await getVisitorPricing(site.currency);
-  const { currency, amount } = planAmount(plan, visitor.market, site.currency);
+  const pricing = await getSetting("pricing");
+  const fx = pricing.visible ? visitor.fx : null;
+  const { currency, amount, baseAmount } = planAmount(plan, visitor.market, site.currency, fx?.rate);
   const fr = v.locale === "fr";
   const planName = fr ? plan.nameFr || plan.nameEn : plan.nameEn;
   const [sub] = await db().insert(s.subscriptions).values({
     planId: plan.id, planName, clientName: v.name, clientEmail: v.email, company: v.company, message: v.message, locale: v.locale,
     market: visitor.market, currency, amount, requestsPerMonth: plan.requestsPerMonth,
+    fx: fx && currency === "USD" ? { baseCurrency: site.currency, currency, rate: fx.rate, rateDate: fx.rateDate, provider: fx.provider, convertedAt: new Date().toISOString(), baseAmount } : null,
   }).returning();
   const priceText = amount == null ? (fr ? "prix sur devis" : "price on request") : `${formatMinor(amount, currency, fr ? "fr" : "en")} / ${fr ? "mois" : "month"}`;
   await notify({ type: "subscription", href: `/admin/subscriptions/${sub.id}`, data: { name: v.name, plan: `${plan.nameEn} · ${priceText}` } });

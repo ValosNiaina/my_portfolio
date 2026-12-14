@@ -38,6 +38,7 @@ export const ACTIONS: Record<string, string> = {
   reorder_service: "Reordered",
   delete_examples: "Deleted the examples",
   activate: "Activated",
+  fx_refresh: "Updated the exchange rate",
   deactivate: "Deactivated",
   draft: "Back to draft",
   status: "Status changed",

@@ -23,8 +23,8 @@ const T = {
         "On the server this identifier is stored only as a coded value, together with a coded version of your network address used to stop spam (the address itself is not stored, and the code is erased after 90 days). Nobody else can see who reacted: only the totals are public.",
       ]],
       ["Prices and currency", [
-        "Prices are shown in Ariary to visitors in Madagascar and in euros elsewhere. The country comes from the approximate location the hosting service derives from your connection; it is used only to choose the currency, and neither your IP address nor your country is stored for this. No precise location is ever requested.",
-        "If you choose a currency with the € / Ar switch, your choice is kept for one year in a small cookie (vn-cur) that contains only “EUR” or “MGA”.",
+        "Prices are shown in Ariary to visitors in Madagascar, in US dollars (converted from the euro price with the European Central Bank reference rate) to visitors in countries that use the dollar, and in euros elsewhere. The country comes from the approximate location the hosting service derives from your connection; it is used only to choose the currency, and neither your IP address nor your country is stored for this. No precise location is ever requested.",
+        "If you choose a currency with the € / $ / Ar switch, your choice is kept for one year in a small cookie (vn-cur) that contains only “EUR”, “USD” or “MGA”.",
       ]],
       ["Requests you send", [
         "When you use the order or contact form, the information you choose to give (name, email, optional WhatsApp number and company, the service, your description, budget and deadline) is used only to reply to you and prepare a quote. It is never sold or shared.",
@@ -56,8 +56,8 @@ const T = {
         "Sur le serveur, cet identifiant est enregistré uniquement sous forme codée, avec une version codée de votre adresse réseau qui sert à bloquer le spam (l'adresse elle-même n'est pas conservée, et le code est effacé après 90 jours). Personne ne peut voir qui a réagi : seuls les totaux sont publics.",
       ]],
       ["Prix et devise", [
-        "Les prix sont affichés en ariary aux visiteurs à Madagascar et en euros ailleurs. Le pays provient de la localisation approximative que l'hébergeur déduit de votre connexion ; il sert uniquement à choisir la devise, et ni votre adresse IP ni votre pays ne sont enregistrés pour cela. Aucune localisation précise n'est jamais demandée.",
-        "Si vous choisissez une devise avec le sélecteur € / Ar, votre choix est conservé un an dans un petit cookie (vn-cur) qui contient seulement « EUR » ou « MGA ».",
+        "Les prix sont affichés en ariary aux visiteurs à Madagascar, en dollars américains (convertis depuis le prix en euros avec le taux de référence de la Banque centrale européenne) aux visiteurs des pays qui utilisent le dollar, et en euros ailleurs. Le pays provient de la localisation approximative que l'hébergeur déduit de votre connexion ; il sert uniquement à choisir la devise, et ni votre adresse IP ni votre pays ne sont enregistrés pour cela. Aucune localisation précise n'est jamais demandée.",
+        "Si vous choisissez une devise avec le sélecteur € / $ / Ar, votre choix est conservé un an dans un petit cookie (vn-cur) qui contient seulement « EUR », « USD » ou « MGA ».",
       ]],
       ["Les demandes que vous envoyez", [
         "Quand vous utilisez le formulaire de commande ou de contact, les informations que vous choisissez de donner (nom, e-mail, numéro WhatsApp et entreprise facultatifs, service, description, budget et délai) servent uniquement à vous répondre et à préparer un devis. Elles ne sont jamais vendues ni partagées.",

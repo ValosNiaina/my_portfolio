@@ -10,7 +10,8 @@ import { Badge, Button, Card, Field, Input, Select, Textarea, useAction, useConf
 
 type Sub = {
   id: number; clientName: string; clientEmail: string; company: string; message: string; note: string; status: string; currency: string;
-  amount: number | null; market: string; locale: string; requestsPerMonth: number | null; startedOn: string | null; createdAt: string;
+  amount: number | null; market: string; locale: string; requestsPerMonth: number | null;
+  fx: { baseCurrency: string; rate: number; rateDate: string; baseAmount?: number | null } | null; startedOn: string | null; createdAt: string;
 };
 type PaymentMethod = string;
 type Period = { id: number; startsOn: string; endsOn: string; amount: number | null; currency: string; requestsUsed: number; paymentId: number | null };
@@ -101,6 +102,7 @@ export function SubscriptionDetail({ sub, periods, today, methods }: { sub: Sub;
               {sub.startedOn && <><dt className="text-[var(--muted)]">{t("Started on")}</dt><dd>{day(sub.startedOn)}</dd></>}
               <dt className="text-[var(--muted)]">{t("Price list")}</dt><dd>{sub.market === "mg" ? t("Madagascar (Ariary)") : t("International")}</dd>
               <dt className="text-[var(--muted)]">{t("Per month")}</dt><dd className="tabular-nums">{money(sub.amount, sub.currency)}</dd>
+              {sub.fx && <><dt className="text-[var(--muted)]">{t("Exchange rate")}</dt><dd className="tabular-nums" data-testid="sub-fx">1 {sub.fx.baseCurrency} = {sub.fx.rate} {sub.currency} · {sub.fx.rateDate}{sub.fx.baseAmount != null ? ` · ${formatMinor(sub.fx.baseAmount, sub.fx.baseCurrency, lang)}` : ""}</dd></>}
               <dt className="text-[var(--muted)]">{t("Client's language")}</dt><dd>{sub.locale === "fr" ? t("French") : t("English")}</dd>
             </dl>
             {sub.message && <div><p className="text-[var(--muted)] mb-1">{t("Message from the client")}</p><p className="whitespace-pre-line break-words">{sub.message}</p></div>}

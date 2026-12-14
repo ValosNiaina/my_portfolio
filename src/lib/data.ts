@@ -3,9 +3,10 @@ import { SAMPLE_PROJECTS, sampleCategorySlug } from "@/content/samples";
 import { and, asc, eq } from "drizzle-orm";
 import { db, hasDb, schema as s } from "@/db";
 import { getPromotions, getVisitorPricing, quoteService, type Market, type PriceQuote } from "@/lib/pricing";
+import { toUsd } from "@/lib/fx-core";
 import {
-  catalog, suggestedFields, defaultAvailability, defaultBrandsDisplay, defaultNotifications, defaultPricing, defaultProfile, defaultSite, defaultQuoteSettings, defaultBooking, defaultReminders, defaultDownloads, defaultSeo, defaultSocials, defaultStats, defaultToolkit,
-  type Availability, type BrandsDisplay, type NotificationSettings, type PricingDisplay, type Profile, type QuoteSettings, type BookingSettings, type ReminderSettings, type DownloadSettings, type SeoSettings, type SiteSettings, type Socials, type Stat, type ToolGroup,
+  catalog, suggestedFields, defaultAvailability, defaultBrandsDisplay, defaultNotifications, defaultPricing, defaultProfile, defaultSite, defaultQuoteSettings, defaultBooking, defaultReminders, defaultDownloads, defaultFx, defaultFxState, defaultSeo, defaultSocials, defaultStats, defaultToolkit,
+  type Availability, type BrandsDisplay, type NotificationSettings, type PricingDisplay, type Profile, type QuoteSettings, type BookingSettings, type ReminderSettings, type DownloadSettings, type FxSettings, type FxState, type SeoSettings, type SiteSettings, type Socials, type Stat, type ToolGroup,
 } from "@/content/defaults";
 
 export const SETTING_DEFAULTS = {
@@ -23,9 +24,11 @@ export const SETTING_DEFAULTS = {
   booking: defaultBooking,
   reminders: defaultReminders,
   downloads: defaultDownloads,
+  fx: defaultFx,
+  fx_state: defaultFxState,
 } as const;
 export type SettingKey = keyof typeof SETTING_DEFAULTS;
-type SettingType = { profile: Profile; socials: Socials; availability: Availability; stats: Stat[]; toolkit: ToolGroup[]; site: SiteSettings; brands: BrandsDisplay; pricing: PricingDisplay; notifications: NotificationSettings; seo: SeoSettings; quotes: QuoteSettings; booking: BookingSettings; reminders: ReminderSettings; downloads: DownloadSettings };
+type SettingType = { profile: Profile; socials: Socials; availability: Availability; stats: Stat[]; toolkit: ToolGroup[]; site: SiteSettings; brands: BrandsDisplay; pricing: PricingDisplay; notifications: NotificationSettings; seo: SeoSettings; quotes: QuoteSettings; booking: BookingSettings; reminders: ReminderSettings; downloads: DownloadSettings; fx: FxSettings; fx_state: FxState };
 
 /** Read one settings row; falls back to defaults if there is no database or no row yet. */
 export async function getSetting<K extends SettingKey>(key: K): Promise<SettingType[K]> {
@@ -95,6 +98,8 @@ const OTHER_MONEY: Record<Market, RegExp> = {
   mg: /(?:[€$£]|\b(?:EUR|USD|GBP|CHF|CAD)\b)\s?\d|\d[\d\s.,\u202f\u00a0]*\s?(?:[€$£]|\b(?:EUR|USD|GBP|CHF|CAD)\b)/i,
   intl: /\b(?:MGA|Ar)\b\s?\d|\d[\d\s.,\u202f\u00a0]*\s?\b(?:MGA|Ar)\b/,
 };
+/** Visitors seeing USD: amounts written in euros or Ariary in texts are left out too (they would not match the prices shown). */
+const NOT_USD = /(?:€|\b(?:EUR|MGA|Ar)\b)\s?\d|\d[\d\s.,\u202f\u00a0]*\s?(?:€|\b(?:EUR|MGA|Ar)\b)/i;
 
 /**
  * Service catalogue. The public version (default) leaves out inactive services
@@ -104,18 +109,22 @@ const OTHER_MONEY: Record<Market, RegExp> = {
  * page, its source or any public response. The dashboard asks for
  * includeInactive and always gets the stored rows.
  */
-export async function getCatalog(opts: { includeInactive?: boolean; market?: Market } = {}): Promise<CatalogView> {
+export async function getCatalog(opts: { includeInactive?: boolean } = {}): Promise<CatalogView> {
   if (!hasDb()) return fallbackCatalog();
   const d = db();
   const admin = !!opts.includeInactive;
-  const [cats, subs, rawSvcs, pricing, promos, market] = await Promise.all([
+  const [cats, subs, rawSvcs, pricing, promos, visitor] = await Promise.all([
     d.select().from(s.serviceCategories).orderBy(asc(s.serviceCategories.sort), asc(s.serviceCategories.id)),
     d.select().from(s.serviceSubcategories).orderBy(asc(s.serviceSubcategories.sort), asc(s.serviceSubcategories.id)),
     d.select().from(s.services).orderBy(asc(s.services.sort), asc(s.services.id)),
     admin ? null : getSetting("pricing"),
     admin ? [] : getPromotions(),
-    admin ? null : opts.market ?? getSetting("site").then((site) => getVisitorPricing(site.currency)).then((v) => v.market),
+    admin ? null : getSetting("site").then((site) => getVisitorPricing(site.currency)),
   ]);
+  const market = visitor?.market;
+  // USD visitors: the EUR result (after any promotion) × rate, rounded to whole dollars
+  const rate = visitor?.fx?.rate ?? null;
+  const cv = (n: number | null) => (n == null || rate == null ? n : toUsd(n, rate));
   const hidePrices = !admin && !pricing!.visible;
   const now = new Date();
   const svcs: CatalogService[] = admin
@@ -125,14 +134,14 @@ export async function getCatalog(opts: { includeInactive?: boolean; market?: Mar
           return { ...v, price: null, priceMga: null, priceMode: "quote" as const, originalPrice: null, promo: null,
             descriptionEn: dropPrices(v.descriptionEn), descriptionFr: dropPrices(v.descriptionFr) };
         const q = quoteService(v, market!, promos, now);
-        const re = OTHER_MONEY[market!];
-        return { ...v, price: q.price, priceMga: null, priceMode: q.priceMode, originalPrice: q.originalPrice, promo: q.promo,
+        const re = rate != null ? NOT_USD : OTHER_MONEY[market!];
+        return { ...v, price: cv(q.price), priceMga: null, priceMode: q.priceMode, originalPrice: cv(q.originalPrice), promo: q.promo,
           descriptionEn: dropPrices(v.descriptionEn, re), descriptionFr: dropPrices(v.descriptionFr, re) };
       });
   const ok = (x: { active: boolean }) => admin || x.active;
   const from = (x: { fromPrice: number | null; fromPriceMga: number | null }) =>
-    admin ? {} : { fromPrice: hidePrices ? null : market === "mg" ? x.fromPriceMga : x.fromPrice, fromPriceMga: null };
-  const textRe = admin ? null : hidePrices ? MONEY : OTHER_MONEY[market!];
+    admin ? {} : { fromPrice: hidePrices ? null : market === "mg" ? x.fromPriceMga : cv(x.fromPrice), fromPriceMga: null };
+  const textRe = admin ? null : hidePrices ? MONEY : rate != null ? NOT_USD : OTHER_MONEY[market!];
   const clean = <T extends Record<string, unknown>>(row: T, keys: (keyof T)[]) =>
     textRe ? { ...row, ...Object.fromEntries(keys.map((k) => [k, dropPrices(String(row[k] ?? ""), textRe)])) } : row;
   return cats.filter(ok).map((c) => ({

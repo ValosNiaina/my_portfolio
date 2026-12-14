@@ -88,6 +88,13 @@ export const defaultBrandsDisplay: BrandsDisplay = { direction: "left", speed: 4
 export type PricingDisplay = { visible: boolean; hiddenLabel: "quote" | "contact" };
 export const defaultPricing: PricingDisplay = { visible: true, hiddenLabel: "quote" };
 
+/** USD display for visitors in dollar countries, converted from the EUR prices (never stored as a price). */
+export type FxSettings = { usdEnabled: boolean };
+export const defaultFx: FxSettings = { usdEnabled: true };
+/** Last EUR→USD rate fetched by the server (written only by src/lib/fx.ts). */
+export type FxState = { rate: number | null; rateDate: string | null; provider: string | null; fetchedAt: string | null; lastAttemptAt: string | null; lastError: string | null };
+export const defaultFxState: FxState = { rate: null, rateDate: null, provider: null, fetchedAt: null, lastAttemptAt: null, lastError: null };
+
 /** Dashboard notifications: which events also send you an email. */
 export type NotificationSettings = { email: { order: boolean; message: boolean; booking?: boolean; client?: boolean; subscription?: boolean } };
 export const defaultNotifications: NotificationSettings = { email: { order: true, message: true, booking: true, client: true, subscription: true } };

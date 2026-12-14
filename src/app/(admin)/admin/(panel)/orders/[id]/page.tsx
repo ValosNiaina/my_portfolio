@@ -66,12 +66,19 @@ export default async function OrderDetail({ params }: PageProps<"/admin/orders/[
               {row("Category", o.categoryTitle)}
               {o.items.length > 0 && row("Services", (
                 <ul>{o.items.map((i) => <li key={i.id}>{lang === "fr" ? i.nameFr || i.nameEn : i.nameEn} <span className="text-[var(--muted)]">· {i.price != null && i.priceMode !== "quote" ? `${i.priceMode === "from" ? t("from") + " " : ""}${money(i.price)}` : t("on quote")}</span>
+                  {i.basePrice != null && i.baseCurrency && <span className="text-[13px] text-[var(--muted)]" data-base-price> ({formatMoney(i.basePrice, i.baseCurrency, lang)})</span>}
                   {i.promotionId != null && i.originalPrice != null && (
                     <span className="text-[13px] text-[var(--muted)]"> · <del>{money(i.originalPrice)}</del> −{i.discountPct}% · {i.promotionName}</span>
                   )}</li>)}</ul>
               ))}
               {o.total != null && row("Estimated total", money(o.total))}
               {row("Prices shown", o.pricesShown ? `${t(o.market === "mg" ? "Madagascar" : "International")} (${o.currency === "MGA" ? "Ar" : o.currency})` : t("Hidden (quote request)"))}
+              {o.fx && row("Exchange rate", (
+                <span data-testid="order-fx">{t("1 {base} = {rate} {cur} · rate of {date} ({provider}) · converted {at}", {
+                  base: o.fx.baseCurrency, rate: String(o.fx.rate), cur: o.fx.currency, date: o.fx.rateDate, provider: o.fx.provider === "ecb" ? "ECB" : "Frankfurter",
+                  at: new Date(o.fx.convertedAt).toLocaleString(loc, { timeZone: "Indian/Antananarivo" }),
+                })}{o.fx.baseTotal != null ? ` · ${t("before conversion: {amount}", { amount: formatMoney(o.fx.baseTotal, o.fx.baseCurrency, lang) })}` : ""}</span>
+              ))}
               {row("Description", o.description)}
               {row("Specifications", o.specifications)}
               {row("Deadline", o.deadline)}

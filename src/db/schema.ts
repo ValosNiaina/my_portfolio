@@ -208,7 +208,11 @@ export const orderStatus = pgEnum("order_status", ["new", "in_progress", "comple
 export type OrderLine = {
   id: number; nameEn: string; nameFr: string; price: number | null; priceMode: string;
   currency?: string; originalPrice?: number | null; discountPct?: number | null; promotionId?: number | null; promotionName?: string | null;
+  /** USD orders: the EUR prices the USD amounts were converted from (after / before the promotion) */
+  basePrice?: number | null; baseOriginalPrice?: number | null; baseCurrency?: string;
 };
+/** Exchange rate used when prices were shown converted (EUR → USD); null = no conversion. */
+export type FxSnapshot = { baseCurrency: string; currency: string; rate: number; rateDate: string; provider: string; convertedAt: string; baseTotal?: number | null; baseAmount?: number | null };
 
 export const orders = pgTable("orders", {
   id: serial("id").primaryKey(),
@@ -231,6 +235,7 @@ export const orders = pgTable("orders", {
   currency: text("currency").notNull().default("EUR"),
   market: text("market").notNull().default("intl"),
   pricesShown: boolean("prices_shown").notNull().default(true),
+  fx: jsonb("fx").$type<FxSnapshot | null>(),
   emailSent: boolean("email_sent").notNull().default(false),
   /** Sales pipeline: new | contacted | in_discussion | converted | not_interested */
   leadStatus: text("lead_status").notNull().default("new"),
@@ -291,6 +296,8 @@ export const quotes = pgTable("quotes", {
   status: text("status").notNull().default("draft"), // draft | sent | accepted | refused
   locale: text("locale").notNull().default("fr"),
   currency: text("currency").notNull().default("EUR"),
+  /** copied from the request when its prices were converted (EUR → USD) */
+  fx: jsonb("fx").$type<FxSnapshot | null>(),
   clientName: text("client_name").notNull(),
   clientEmail: text("client_email").notNull().default(""),
   clientCompany: text("client_company").notNull().default(""),
@@ -734,6 +741,7 @@ export const subscriptions = pgTable("subscriptions", {
   /** monthly price in minor units, decided on the server from the plan (null = on quote, set by the owner) */
   amount: integer("amount"),
   requestsPerMonth: integer("requests_per_month"),
+  fx: jsonb("fx").$type<FxSnapshot | null>(),
   status: text("status").notNull().default("requested"),
   startedOn: date("started_on"),
   cancelledAt: timestamp("cancelled_at", { withTimezone: true }),

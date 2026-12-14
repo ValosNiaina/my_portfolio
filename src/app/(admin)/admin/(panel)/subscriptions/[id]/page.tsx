@@ -32,7 +32,7 @@ export default async function SubscriptionPage({ params }: PageProps<"/admin/sub
         sub={{
           id: x.id, clientName: x.clientName, clientEmail: x.clientEmail, company: x.company, message: x.message, note: x.note,
           status: x.status, currency: x.currency, amount: x.amount, market: x.market, locale: x.locale,
-          requestsPerMonth: x.requestsPerMonth, startedOn: x.startedOn, createdAt: x.createdAt.toISOString(),
+          requestsPerMonth: x.requestsPerMonth, fx: x.fx ?? null, startedOn: x.startedOn, createdAt: x.createdAt.toISOString(),
         }}
         periods={periods.map((p) => ({ id: p.id, startsOn: p.startsOn, endsOn: p.endsOn, amount: p.amount, currency: p.currency, requestsUsed: p.requestsUsed, paymentId: p.paymentId }))}
         today={todayMg()}

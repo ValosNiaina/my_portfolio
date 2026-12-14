@@ -6,6 +6,7 @@ import { purgeImage } from "@/lib/storage";
 import { runReminders } from "@/lib/reminders";
 import { notify } from "@/lib/notifications";
 import { purgeEmailLog } from "@/lib/email-templates";
+import { dailyFx } from "@/lib/fx";
 
 /**
  * Backups of the site content, kept in the database.
@@ -195,5 +196,6 @@ async function runDaily(by: string, cron: boolean) {
   const purged = await purgeTrash().catch((e) => { console.error("[backup] trash purge failed", e); return 0; });
   await purgeEmailLog().catch((e) => console.error("[backup] email log purge failed", e));
   await runReminders({ cron }).catch((e) => console.error("[reminders] daily run failed", e));
+  await dailyFx().catch((e) => console.error("[fx] daily update failed", e));
   return { backup: result, purged };
 }
