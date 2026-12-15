@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import type { BodySection } from "@/lib/body";
 import { tuneTo } from "./Tuner";
 import { ReactionBar } from "@/components/reactions/Reactions";
+import { Gallery, type GalleryLabels } from "./Gallery";
 
 export type DetailImage = { url: string; w: number; h: number; alt: string };
 export type DetailProps = {
@@ -26,7 +27,7 @@ export type DetailProps = {
   reactTitle: string;
   /** measured results of a case study (only what the owner entered) */
   results?: { value: string; label: string; source: string }[];
-  labels: { allWork: string; caseStudies: string; caseStudy: string; info: string; credits: string; next: string; contents: string; overview: string; visit: string; work: string; source?: string };
+  labels: { allWork: string; caseStudies: string; caseStudy: string; info: string; credits: string; next: string; contents: string; overview: string; visit: string; work: string; source?: string; gallery: GalleryLabels };
 };
 
 /** Results of a case study: big numbers with what they measure and, when given, where they come from. */
@@ -215,8 +216,12 @@ export function ProjectDetail(p: DetailProps) {
                 <Blocks section={s} images={p.images} />
               </div>
             ))}
-            {p.gallery.map((i) => <In key={i}><Picture img={p.images[i]} /></In>)}
           </div>
+          {p.gallery.length > 0 && (
+            <div className="md:col-span-12">
+              <Gallery images={p.gallery.map((i) => p.images[i])} labels={p.labels.gallery} />
+            </div>
+          )}
         </section>
       )}
       <NextProject p={p} />
@@ -308,6 +313,8 @@ function CaseStudy(p: DetailProps) {
               {s.id === "cs-results" && p.results?.length ? <Results items={p.results} sourceLabel={p.labels.source ?? "Source"} /> : <Blocks section={s} images={p.images} />}
             </section>
           ))}
+
+          {p.gallery.length > 0 && <Gallery images={p.gallery.map((i) => p.images[i])} labels={p.labels.gallery} />}
 
           {p.credits.length > 0 && (
             <In>

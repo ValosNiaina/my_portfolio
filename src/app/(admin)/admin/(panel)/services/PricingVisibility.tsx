@@ -1,11 +1,12 @@
 "use client";
 import { useState } from "react";
-import { savePricingVisibility } from "@/lib/admin/settings-actions";
-import { Badge, Card, Field, Select, useAction, useT } from "@/components/admin/ui";
+import { saveMgaVisibility, savePricingVisibility } from "@/lib/admin/settings-actions";
+import { Badge, Card, Field, Select, Toggle, useAction, useT } from "@/components/admin/ui";
 
 /** Switch that shows or hides all service prices on the public website. */
-export function PricingVisibility({ visible: initial, hiddenLabel: initialLabel }: { visible: boolean; hiddenLabel: "quote" | "contact" }) {
+export function PricingVisibility({ visible: initial, hiddenLabel: initialLabel, showMga: initialMga }: { visible: boolean; hiddenLabel: "quote" | "contact"; showMga: boolean }) {
   const [visible, setVisible] = useState(initial);
+  const [mga, setMga] = useState(initialMga);
   const [label, setLabel] = useState(initialLabel);
   const { run, pending } = useAction();
   const t = useT();
@@ -44,6 +45,14 @@ export function PricingVisibility({ visible: initial, hiddenLabel: initialLabel 
           </Select>
         </Field>
         <span data-testid="pricing-status"><Badge tone={visible ? "ok" : "warn"}>{visible ? "Prices visible" : "Prices hidden"}</Badge></span>
+      </div>
+      <div className="mt-5 border-t border-[var(--line)] pt-5 grid gap-1.5" data-testid="mga-visibility">
+        <Toggle checked={mga} label="Show Ariary prices to visitors in Madagascar" onChange={(next) => {
+          setMga(next);
+          run(() => saveMgaVisibility({ showMga: next }), next ? "Ariary prices are shown in Madagascar." : "Ariary prices are hidden: visitors in Madagascar see “On quote”.")
+            .then((r) => { if (!r.ok) setMga(!next); });
+        }} />
+        <p className="text-[13px] text-[var(--muted)]">{t(mga ? "Visitors in Madagascar see your Ariary prices." : "Visitors in Madagascar see no price (“On quote” or your hidden-price text) and can still send a request. Your Ariary prices stay saved here.")} {t("Each visitor sees one currency, chosen automatically from their country: there is no currency switch on the site.")}</p>
       </div>
     </Card>
   );

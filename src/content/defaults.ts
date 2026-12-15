@@ -85,8 +85,9 @@ export const defaultBrandsDisplay: BrandsDisplay = { direction: "left", speed: 4
 
 /** Whether service prices are shown on the public website (prices stay stored either way). */
 /** visible: prices shown on the public site. hiddenLabel: what replaces them when hidden. */
-export type PricingDisplay = { visible: boolean; hiddenLabel: "quote" | "contact" };
-export const defaultPricing: PricingDisplay = { visible: true, hiddenLabel: "quote" };
+/** showMga: false = Madagascar visitors see no price (on quote) instead of Ariary prices. */
+export type PricingDisplay = { visible: boolean; hiddenLabel: "quote" | "contact"; showMga?: boolean };
+export const defaultPricing: PricingDisplay = { visible: true, hiddenLabel: "quote", showMga: true };
 
 /** USD display for visitors in dollar countries, converted from the EUR prices (never stored as a price). */
 export type FxSettings = { usdEnabled: boolean };

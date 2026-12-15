@@ -3,7 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { db, hasDb, schema as s } from "@/db";
 import { fieldErrors, subscribeSchema } from "@/lib/orderSchema";
 import { getSetting, getSiteData } from "@/lib/data";
-import { getVisitorPricing } from "@/lib/pricing";
+import { getVisitorPricing, pricingFor } from "@/lib/pricing";
 import { clientIp, rateLimit } from "@/lib/ratelimit";
 import { ownerEmail, sendMail } from "@/lib/mail";
 import { notify } from "@/lib/notifications";
@@ -30,7 +30,7 @@ export async function POST(req: Request) {
   if (!plan) return NextResponse.json({ ok: false, error: "plan" }, { status: 404 });
   const { site, profile } = await getSiteData();
   const visitor = await getVisitorPricing(site.currency);
-  const pricing = await getSetting("pricing");
+  const pricing = pricingFor(await getSetting("pricing"), visitor);
   const fx = pricing.visible ? visitor.fx : null;
   const { currency, amount, baseAmount } = planAmount(plan, visitor.market, site.currency, fx?.rate);
   const fr = v.locale === "fr";

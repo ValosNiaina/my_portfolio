@@ -72,7 +72,11 @@ export const saveSite = adminAction(z.object({
 
 /** Show or hide every service price on the public website. The prices themselves are never changed. */
 export const savePricingVisibility = adminAction(z.object({ visible: z.boolean(), hiddenLabel: z.enum(["quote", "contact"]) }),
-  (v) => put("pricing", { visible: v.visible, hiddenLabel: v.hiddenLabel }), AUDIT);
+  async (v) => put("pricing", { ...(await getSetting("pricing")), visible: v.visible, hiddenLabel: v.hiddenLabel }), AUDIT);
+
+/** Show or hide the Ariary prices: hidden = Madagascar visitors see no price (on quote). The prices stay saved. */
+export const saveMgaVisibility = adminAction(z.object({ showMga: z.boolean() }),
+  async (v) => put("pricing", { ...(await getSetting("pricing")), showMga: v.showMga }), AUDIT);
 
 /** Switch the automatic USD display on or off. It only reads the EUR prices: no price is ever written here. */
 export const saveFxSettings = adminAction(z.object({ usdEnabled: z.boolean() }), (v) => put("fx", { usdEnabled: v.usdEnabled }), AUDIT);

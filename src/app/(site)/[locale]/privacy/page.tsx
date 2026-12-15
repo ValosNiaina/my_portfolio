@@ -24,7 +24,7 @@ const T = {
       ]],
       ["Prices and currency", [
         "Prices are shown in Ariary to visitors in Madagascar, in US dollars (converted from the euro price with the European Central Bank reference rate) to visitors in countries that use the dollar, and in euros elsewhere. The country comes from the approximate location the hosting service derives from your connection; it is used only to choose the currency, and neither your IP address nor your country is stored for this. No precise location is ever requested.",
-        "If you choose a currency with the € / $ / Ar switch, your choice is kept for one year in a small cookie (vn-cur) that contains only “EUR”, “USD” or “MGA”.",
+        "Each visitor sees one currency, chosen automatically; no cookie is used for it. If the country is unknown, prices are shown in euros.",
       ]],
       ["Requests you send", [
         "When you use the order or contact form, the information you choose to give (name, email, optional WhatsApp number and company, the service, your description, budget and deadline) is used only to reply to you and prepare a quote. It is never sold or shared.",
@@ -57,7 +57,7 @@ const T = {
       ]],
       ["Prix et devise", [
         "Les prix sont affichés en ariary aux visiteurs à Madagascar, en dollars américains (convertis depuis le prix en euros avec le taux de référence de la Banque centrale européenne) aux visiteurs des pays qui utilisent le dollar, et en euros ailleurs. Le pays provient de la localisation approximative que l'hébergeur déduit de votre connexion ; il sert uniquement à choisir la devise, et ni votre adresse IP ni votre pays ne sont enregistrés pour cela. Aucune localisation précise n'est jamais demandée.",
-        "Si vous choisissez une devise avec le sélecteur € / $ / Ar, votre choix est conservé un an dans un petit cookie (vn-cur) qui contient seulement « EUR », « USD » ou « MGA ».",
+        "Chaque visiteur voit une seule devise, choisie automatiquement ; aucun cookie n'est utilisé pour cela. Si le pays est inconnu, les prix sont affichés en euros.",
       ]],
       ["Les demandes que vous envoyez", [
         "Quand vous utilisez le formulaire de commande ou de contact, les informations que vous choisissez de donner (nom, e-mail, numéro WhatsApp et entreprise facultatifs, service, description, budget et délai) servent uniquement à vous répondre et à préparer un devis. Elles ne sont jamais vendues ni partagées.",

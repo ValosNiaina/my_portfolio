@@ -17,7 +17,7 @@ export default async function ServicesAdmin() {
   return (
     <>
       <PageHead title="Services & pricing" sub={t("Two separate prices per service: International in {cur} (visitors outside Madagascar) and Madagascar in Ariary. They are never converted into each other; visitors in US-dollar countries see the {cur} price shown in USD (see Exchange rate). A missing price shows “On quote” in that market.", { cur: site.currency })} />
-      <PricingVisibility visible={pricing.visible} hiddenLabel={pricing.hiddenLabel} />
+      <PricingVisibility visible={pricing.visible} hiddenLabel={pricing.hiddenLabel} showMga={pricing.showMga !== false} />
       <ExchangeRate fx={fx} siteCurrency={site.currency} providers={FX_PROVIDERS} refreshHours={FX_REFRESH_HOURS} maxAgeDays={FX_MAX_AGE_DAYS} />
       <ServicesManager catalog={catalog} currency={site.currency} promos={promos} />
     </>

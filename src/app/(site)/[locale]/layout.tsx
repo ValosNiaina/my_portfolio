@@ -7,7 +7,7 @@ import { isLocale, locales, type Locale } from "@/i18n/config";
 import { getDict } from "@/i18n/dictionaries";
 import { getSetting, getSiteData } from "@/lib/data";
 import { alternates, indexingAllowed, ogImage, siteBase } from "@/lib/seo";
-import { getVisitorPricing } from "@/lib/pricing";
+import { getVisitorPricing, pricingFor } from "@/lib/pricing";
 import { publicDownloads } from "@/lib/downloads";
 import { SiteProvider } from "@/components/providers/SiteProvider";
 import { Preloader } from "@/components/layout/Preloader";
@@ -55,16 +55,17 @@ export default async function SiteLayout({ children, params }: LayoutProps<"/[lo
   const { locale: raw } = await params;
   if (!isLocale(raw)) notFound();
   const locale = raw as Locale;
-  const { profile, socials, availability, site, pricing } = await getSiteData();
+  const { profile, socials, availability, site, pricing: stored } = await getSiteData();
   const [v, downloads] = await Promise.all([getVisitorPricing(site.currency), publicDownloads()]);
-  const market = { market: v.market, currency: v.currency, source: v.source, usdAvailable: v.usdAvailable }; // the country itself is not sent to the browser
+  const market = { market: v.market, currency: v.currency, source: v.source }; // the country itself is not sent to the browser
+  const pricing = pricingFor(stored, v);
   const t = getDict(locale);
   return (
     <html lang={locale} data-theme={site.defaultTheme} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript(site.defaultTheme) }} />
       </head>
-      <body className="noise">
+      <body className="noise" {...(pricing.visible ? { "data-price-currency": v.currency } : {})}>
         <SiteProvider value={{ locale, t, data: { profile, socials, availability, site, pricing, market, downloads } }}>
           <SmoothScroll />
           <Tuner />

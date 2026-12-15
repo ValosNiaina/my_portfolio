@@ -2,7 +2,7 @@ import "server-only";
 import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db, hasDb, schema as s } from "@/db";
 import { getSetting } from "@/lib/data";
-import { getVisitorPricing } from "@/lib/pricing";
+import { getVisitorPricing, pricingFor } from "@/lib/pricing";
 import { formatMoney } from "@/lib/format";
 import { todayMg } from "@/lib/revenue";
 import { factor } from "@/lib/quote-core";
@@ -145,7 +145,7 @@ export async function publicPlanCards(locale: "en" | "fr") {
       description: (fr ? p.descriptionFr : p.descriptionEn) || p.descriptionEn,
       features: ((fr ? p.featuresFr : p.featuresEn) || p.featuresEn).split("\n").map((x) => x.trim()).filter(Boolean),
       requestsPerMonth: p.requestsPerMonth,
-      price: pricing.visible !== false && whole != null ? formatMoney(whole, currency, locale) : null,
+      price: pricingFor(pricing, v).visible !== false && whole != null ? formatMoney(whole, currency, locale) : null,
     };
   });
 }

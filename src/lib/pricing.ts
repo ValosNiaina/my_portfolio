@@ -1,5 +1,5 @@
 import "server-only";
-import { cookies, headers } from "next/headers";
+import { headers } from "next/headers";
 import { desc } from "drizzle-orm";
 import { db, hasDb, schema as s } from "@/db";
 import type { Market, PromotionRow } from "./pricing-core";
@@ -16,19 +16,18 @@ import { usableUsdRate, type UsdRate } from "./fx";
  *  - Visitors in a US-dollar country see the EUR prices converted to USD with
  *    the server's EUR/USD rate (src/lib/fx.ts). No rate, an old rate, a site
  *    currency other than EUR or conversion switched off = EUR prices.
- *  - A visitor's own choice (cookie vn-cur, "MGA", "EUR" or "USD") wins;
- *    unknown country = international (EUR).
+ *  - One currency per visitor, chosen automatically: there is no public
+ *    currency switch (the person asked for none) and no cookie is read.
+ *    Unknown country = international (EUR). Ariary prices can be hidden in
+ *    the dashboard: Madagascar visitors then see no price (on quote).
  *  - Promotions are applied here, on the server, from the database.
  */
-export const CURRENCY_COOKIE = "vn-cur";
 export const MGA = "MGA";
 
 export type VisitorPricing = {
-  market: Market; currency: string; source: "choice" | "geo" | "default"; country: string | null;
+  market: Market; currency: string; source: "geo" | "default"; country: string | null;
   /** set when prices are shown in USD (converted from EUR on the server) */
   fx: UsdRate | null;
-  /** USD can be offered in the currency switch */
-  usdAvailable: boolean;
 };
 
 /** Country from the platform's IP geolocation. Outside Vercel (local tests) the same header is read only in development. */
@@ -41,19 +40,21 @@ async function platformCountry(): Promise<string | null> {
 
 export async function getVisitorPricing(intlCurrency: string): Promise<VisitorPricing> {
   // static demo (no server, no database): international prices, no request data
-  if (!hasDb()) return { market: "intl", currency: intlCurrency, source: "default", country: null, fx: null, usdAvailable: false };
+  if (!hasDb()) return { market: "intl", currency: intlCurrency, source: "default", country: null, fx: null };
   const country = await platformCountry();
-  const chosen = (await cookies()).get(CURRENCY_COOKIE)?.value;
-  const usd = intlCurrency === "EUR" ? await usableUsdRate() : null;
-  const usdAvailable = !!usd;
-  const intl = (source: VisitorPricing["source"], wantUsd: boolean): VisitorPricing =>
-    wantUsd && usd ? { market: "intl", currency: "USD", source, country, fx: usd, usdAvailable }
-      : { market: "intl", currency: intlCurrency, source, country, fx: null, usdAvailable };
-  if (chosen === MGA) return { market: "mg", currency: MGA, source: "choice", country, fx: null, usdAvailable };
-  if (chosen === "USD") return intl("choice", true); // no usable rate: EUR until one is back
-  if (chosen === "EUR" || chosen === intlCurrency) return intl("choice", false);
-  if (country === "MG") return { market: "mg", currency: MGA, source: "geo", country, fx: null, usdAvailable };
-  return intl(country ? "geo" : "default", !!country && USD_COUNTRIES.has(country));
+  // Madagascar only on a reliable detection (Ariary hidden in the dashboard = "on quote", see pricingFor)
+  if (country === "MG") return { market: "mg", currency: MGA, source: "geo", country, fx: null };
+  const usd = country && USD_COUNTRIES.has(country) && intlCurrency === "EUR" ? await usableUsdRate() : null;
+  if (usd) return { market: "intl", currency: "USD", source: "geo", country, fx: usd };
+  return { market: "intl", currency: intlCurrency, source: country ? "geo" : "default", country, fx: null };
+}
+
+/**
+ * Price display for one visitor: prices hidden for everyone, or Ariary prices hidden in the
+ * dashboard and the visitor is in Madagascar (they then see "On quote", like hidden prices).
+ */
+export function pricingFor<P extends { visible: boolean; showMga?: boolean }>(pricing: P, visitor: Pick<VisitorPricing, "market">): P {
+  return pricing.visible && visitor.market === "mg" && pricing.showMga === false ? { ...pricing, visible: false } : pricing;
 }
 
 export async function getPromotions(): Promise<PromotionRow[]> {

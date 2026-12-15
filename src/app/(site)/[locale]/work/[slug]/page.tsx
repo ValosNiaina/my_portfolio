@@ -123,7 +123,7 @@ export default async function ProjectPage({ params }: PageProps<"/[locale]/work/
       next={next ? { href: `/${locale}/work/${next.slug}`, n: nextN, title: pick(locale, next.titleEn, next.titleFr), disciplineLabel: dl(next.discipline), cover: next.images[0] ? img(next.images[0]) : null } : null}
       labels={{
         allWork: t.work.allWork, caseStudies: t.work.caseStudies, caseStudy: t.work.explorer.caseStudy, info: t.work.info, credits: t.work.credits,
-        next: t.work.nextLabel, contents: t.work.contents, overview: "", visit: t.work.visit, work: t.work.explorer.work, source: t.work.cs.source,
+        next: t.work.nextLabel, contents: t.work.contents, overview: "", visit: t.work.visit, work: t.work.explorer.work, source: t.work.cs.source, gallery: t.work.gallery,
       }}
     />
     </>

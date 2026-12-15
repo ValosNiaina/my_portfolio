@@ -30,6 +30,7 @@ const en = {
     allWork: "All work", caseStudies: "Case studies", info: "Project info", credits: "Credits", design: "Design", year: "Year",
     nextLabel: "Next project", contents: "Contents", visit: "Visit",
     cs: { overview: "Overview", objectives: "Objectives", challenges: "Challenges", process: "Process", solution: "Solution", results: "Results", source: "Source" },
+    gallery: { title: "More images", open: "Enlarge image {n}", close: "Close", prev: "Previous image", next: "Next image", count: "{n} of {total}" },
   },
   services: {
     label: "Services", title: ["What I can do", "for *you*"], seeAll: "See services & order",
@@ -177,6 +178,7 @@ const fr: Dict = {
     allWork: "Tous les projets", caseStudies: "Études de cas", info: "Infos projet", credits: "Crédits", design: "Design", year: "Année",
     nextLabel: "Projet suivant", contents: "Sommaire", visit: "Voir",
     cs: { overview: "Aperçu", objectives: "Objectifs", challenges: "Défis", process: "Processus", solution: "Solution", results: "Résultats", source: "Source" },
+    gallery: { title: "Plus d'images", open: "Agrandir l'image {n}", close: "Fermer", prev: "Image précédente", next: "Image suivante", count: "{n} sur {total}" },
   },
   services: {
     label: "Services", title: ["Ce que je peux", "faire pour *vous*"], seeAll: "Voir les services et commander",

@@ -2,7 +2,7 @@ import "server-only";
 import { SAMPLE_PROJECTS, sampleCategorySlug } from "@/content/samples";
 import { and, asc, eq } from "drizzle-orm";
 import { db, hasDb, schema as s } from "@/db";
-import { getPromotions, getVisitorPricing, quoteService, type Market, type PriceQuote } from "@/lib/pricing";
+import { getPromotions, getVisitorPricing, pricingFor, quoteService, type Market, type PriceQuote } from "@/lib/pricing";
 import { toUsd } from "@/lib/fx-core";
 import {
   catalog, suggestedFields, defaultAvailability, defaultBrandsDisplay, defaultNotifications, defaultPricing, defaultProfile, defaultSite, defaultQuoteSettings, defaultBooking, defaultReminders, defaultDownloads, defaultFx, defaultFxState, defaultSeo, defaultSocials, defaultStats, defaultToolkit,
@@ -125,7 +125,7 @@ export async function getCatalog(opts: { includeInactive?: boolean } = {}): Prom
   // USD visitors: the EUR result (after any promotion) × rate, rounded to whole dollars
   const rate = visitor?.fx?.rate ?? null;
   const cv = (n: number | null) => (n == null || rate == null ? n : toUsd(n, rate));
-  const hidePrices = !admin && !pricing!.visible;
+  const hidePrices = !admin && !pricingFor(pricing!, visitor!).visible;
   const now = new Date();
   const svcs: CatalogService[] = admin
     ? rawSvcs

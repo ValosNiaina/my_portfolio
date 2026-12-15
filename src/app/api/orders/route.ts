@@ -3,7 +3,7 @@ import { eq, inArray } from "drizzle-orm";
 import { db, hasDb, schema as s } from "@/db";
 import { orderSchema, fieldErrors } from "@/lib/orderSchema";
 import { getSetting, getSiteData } from "@/lib/data";
-import { getPromotions, getVisitorPricing, quoteService } from "@/lib/pricing";
+import { getPromotions, getVisitorPricing, pricingFor, quoteService } from "@/lib/pricing";
 import { clientIp, rateLimit } from "@/lib/ratelimit";
 import { ownerEmail, sendMail } from "@/lib/mail";
 import { formatMoney, waLink } from "@/lib/format";
@@ -30,8 +30,9 @@ export async function POST(req: Request) {
 
   // Market (cookie choice or the host's country header), visibility and promotions are
   // all decided here; nothing the browser sends about prices or discounts is used.
-  const { site, profile, pricing } = await getSiteData();
+  const { site, profile, pricing: stored } = await getSiteData();
   const visitor = await getVisitorPricing(site.currency);
+  const pricing = pricingFor(stored, visitor); // Ariary hidden + Madagascar visitor = quote request, like hidden prices
   const promos = pricing.visible ? await getPromotions() : [];
   const now = new Date();
   const fx = pricing.visible ? visitor.fx : null;
