@@ -57,7 +57,7 @@ export function Testimonials({ items }: { items: PublicTestimonial[] }) {
             const text = (locale === "fr" ? x.textFr : x.textEn) || x.textEn || x.textFr;
             return (
               <li key={x.id} className={`${card} bg-[var(--bg-2)]`}>
-                <p className="font-sans text-[clamp(20px,1.7vw,28px)] leading-[1.35] tracking-[-0.02em]">“{text}”</p>
+                <p className="font-sans italic text-[clamp(15px,1.275vw,21px)] leading-[1.35] tracking-[-0.02em]">“{text}”</p>
                 <div className="flex items-center gap-4">
                   {x.photoUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -80,7 +80,7 @@ export function Testimonials({ items }: { items: PublicTestimonial[] }) {
                   <span className="h-1.5 w-1.5 rounded-full bg-current animate-pulse" aria-hidden />
                   {tt.soon}
                 </span>
-                <p className="font-sans text-[clamp(20px,1.7vw,28px)] leading-[1.35] tracking-[-0.02em] text-[var(--muted)]">{tt.soonText}</p>
+                <p className="font-sans italic text-[clamp(15px,1.275vw,21px)] leading-[1.35] tracking-[-0.02em] text-[var(--muted)]">{tt.soonText}</p>
                 <div className="flex flex-col gap-3" aria-hidden>
                   {[92, 78, 54].map((w) => <span key={w} className="h-2 rounded-full bg-current opacity-[0.07]" style={{ width: `${w}%` }} />)}
                 </div>

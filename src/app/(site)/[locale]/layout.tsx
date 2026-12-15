@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import "@fontsource-variable/inter-tight";
+import "@fontsource-variable/inter-tight/wght-italic.css";
 import "@fontsource/instrument-serif/400-italic.css";
 import "../../globals.css";
 import { isLocale, locales, type Locale } from "@/i18n/config";
