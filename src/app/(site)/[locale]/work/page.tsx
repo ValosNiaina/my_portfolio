@@ -18,13 +18,18 @@ export default async function WorkPage({ params }: PageProps<"/[locale]/work">) 
   const t = getDict(locale);
   const projects = await getPublishedProjects();
   const label = (d: string) => (DISCIPLINE_LABELS[d as Discipline] ? pick(locale, DISCIPLINE_LABELS[d as Discipline].en, DISCIPLINE_LABELS[d as Discipline].fr) : d);
-  const items: WorkItem[] = projects.map((p, i) => {
-    const img = p.images[0];
-    return {
-      id: p.id, slug: p.slug, n: i + 1, href: `/${locale}/work/${p.slug}`,
+  // Every image of a published project (cover + detail-page images, same rows as the project page)
+  // becomes its own tile, filed under the project's category and linking to the project.
+  const items: WorkItem[] = projects.flatMap((p, i): WorkItem[] => {
+    const base = {
+      projectId: p.id, slug: p.slug, n: i + 1, href: `/${locale}/work/${p.slug}`,
       title: pick(locale, p.titleEn, p.titleFr), discipline: p.discipline, disciplineLabel: label(p.discipline), isCase: p.layout === "case",
-      cover: img ? { url: img.url, w: img.width ?? 1200, h: img.height ?? 900, alt: pick(locale, img.altEn, img.altFr) } : null,
     };
+    if (!p.images.length) return [{ ...base, id: -p.id, cover: null }];
+    return p.images.map((img) => ({
+      ...base, id: img.id,
+      cover: { url: img.url, w: img.width ?? 1200, h: img.height ?? 900, alt: pick(locale, img.altEn, img.altFr) },
+    }));
   });
   return (
     <>

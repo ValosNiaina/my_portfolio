@@ -7,7 +7,9 @@ import { tuneTo } from "./Tuner";
 import { ReactionSummary } from "@/components/reactions/Reactions";
 
 export type WorkItem = {
+  /** one tile per project image: the image id (or -projectId for a project without images) */
   id: number;
+  projectId: number;
   slug: string;
   /** position in the full list, shown as the project number */
   n: number;
@@ -90,6 +92,8 @@ export function WorkExplorer({ items, labels, disciplines }: {
     () => order.map((id) => byId.get(id)!).filter((i) => i && (filter === "all" || (filter === "case" ? i.isCase : i.discipline === filter))),
     [order, byId, filter],
   );
+  // the number beside "Work" counts projects, not image tiles
+  const projectCount = useMemo(() => new Set(list.map((i) => i.projectId)).size, [list]);
   const counts = useMemo(() => {
     const m = new Map<string, number>();
     for (const i of items) m.set(i.discipline, (m.get(i.discipline) ?? 0) + 1);
@@ -123,14 +127,14 @@ export function WorkExplorer({ items, labels, disciplines }: {
           <div className="flex items-baseline gap-2 min-w-[150px]">
             <AnimatePresence mode="popLayout" initial={false}>
               <motion.span
-                key={current ? current.n : `g${list.length}`}
+                key={current ? current.n : `g${projectCount}`}
                 className="text-[22px] md:text-[26px] font-medium tabular-nums tracking-[-0.02em]"
                 initial={{ y: 14, opacity: 0, filter: "blur(4px)" }}
                 animate={{ y: 0, opacity: 1, filter: "blur(0px)" }}
                 exit={{ y: -14, opacity: 0, filter: "blur(4px)" }}
                 transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
               >
-                {pad(current ? current.n : list.length)}
+                {pad(current ? current.n : projectCount)}
               </motion.span>
             </AnimatePresence>
             <span className="text-[13px] text-[var(--muted)]">{labels.work}</span>
@@ -188,7 +192,7 @@ export function WorkExplorer({ items, labels, disciplines }: {
 
         {/* plain links for screen readers and search engines */}
         <ul className="sr-only">
-          {list.map((i) => <li key={i.id}><a href={i.href}>{i.title} · {i.disciplineLabel}</a></li>)}
+          {list.filter((i, k) => list.findIndex((x) => x.projectId === i.projectId) === k).map((i) => <li key={i.projectId}><a href={i.href}>{i.title} · {i.disciplineLabel}</a></li>)}
         </ul>
       </section>
     </LayerCtx.Provider>
@@ -430,7 +434,7 @@ function Carousel({ items, labels, onActive, onOpen }: {
               </AnimatePresence>
             </div>
             <div className="pointer-events-none absolute z-[2] flex justify-between font-mono text-[11px] uppercase tracking-[0.08em]" style={{ left: box.x, top: box.y + box.h + 12, width: box.w }}>
-              <span className="flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-[var(--accent-text)]" />{pad(items[activeI].n)}<ReactionSummary target={`project:${items[activeI].id}`} className="ml-2 normal-case tracking-normal font-sans" /></span>
+              <span className="flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-[var(--accent-text)]" />{pad(items[activeI].n)}<ReactionSummary target={`project:${items[activeI].projectId}`} className="ml-2 normal-case tracking-normal font-sans" /></span>
               <span><b className="font-semibold">{labels.category}</b> <span className="text-[var(--muted)]">{items[activeI].disciplineLabel}</span></span>
             </div>
           </>
@@ -595,7 +599,7 @@ function GridCard({ item, delay, onOpen }: { item: WorkItem; delay: number; onOp
       </span>
     </a>
     {/* below the image: the WebGL layer paints over anything placed on top of it */}
-    <ReactionSummary target={`project:${item.id}`} className="px-1" />
+    <ReactionSummary target={`project:${item.projectId}`} className="px-1" />
     </div>
   );
 }
