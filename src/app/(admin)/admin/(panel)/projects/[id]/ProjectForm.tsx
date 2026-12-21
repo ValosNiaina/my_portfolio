@@ -2,14 +2,14 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { saveProject } from "@/lib/admin/project-actions";
-import { DISCIPLINES, type Discipline, type Layout } from "@/content/samples";
+import type { Layout } from "@/content/samples";
 import type { CaseSections, CaseStudy, ProjectSeo } from "@/db/schema";
-import { DISCIPLINE_LABELS } from "@/i18n/disciplines";
-import { Bilingual, Button, Card, Field, Input, Select, UploadButton, useAction, useLang, useT, type Uploaded } from "@/components/admin/ui";
+import Link from "next/link";
+import { Bilingual, Button, Card, Field, Input, Select, UploadButton, useAction, useT, type Uploaded } from "@/components/admin/ui";
 
 type Img = { url: string; key: string; width: number | null; height: number | null; altEn: string; altFr: string };
 export type ProjectDraft = {
-  id: number | null; slug: string; status: "draft" | "published"; categoryId: number | null; layout: Layout; discipline: Discipline;
+  id: number | null; slug: string; status: "draft" | "published"; projectCategoryId: number | null; layout: Layout;
   titleEn: string; titleFr: string; summaryEn: string; summaryFr: string; bodyEn: string; bodyFr: string;
   roleEn: string; roleFr: string; client: string; projectDate: string; tools: string[]; links: { label: string; url: string }[]; images: Img[];
   caseStudy: CaseStudy;
@@ -26,7 +26,7 @@ const CASE_KEYS = [
 const slugify = (v: string) =>
   v.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80);
 
-export function ProjectForm({ initial, categories }: { initial: ProjectDraft; categories: { id: number; title: string }[] }) {
+export function ProjectForm({ initial, categories }: { initial: ProjectDraft; categories: { id: number; title: string; published: boolean }[] }) {
   const [p, setP] = useState(initial);
   const [toolText, setToolText] = useState(initial.tools.join(", "));
   const [dirty, setDirty] = useState(false);
@@ -34,7 +34,6 @@ export function ProjectForm({ initial, categories }: { initial: ProjectDraft; ca
   const { run, pending, fields } = useAction();
   const router = useRouter();
   const t = useT();
-  const ln = useLang();
   const set = <K extends keyof ProjectDraft>(k: K, v: ProjectDraft[K]) => { setP((x) => ({ ...x, [k]: v })); setDirty(true); };
 
   useEffect(() => {
@@ -70,15 +69,9 @@ export function ProjectForm({ initial, categories }: { initial: ProjectDraft; ca
           <Bilingual label="Title" en={p.titleEn} fr={p.titleFr} errorEn={f("titleEn")}
             onEn={(v) => { set("titleEn", v); if (!p.id && (!p.slug || p.slug === slugify(p.titleEn))) set("slug", slugify(v)); }}
             onFr={(v) => set("titleFr", v)} />
-          <div className="grid gap-5 sm:grid-cols-3">
+          <div className="grid gap-5 sm:grid-cols-2">
             <Field label="URL slug" hint={`/work/${p.slug || "…"}`} error={f("slug")}>
               <Input value={p.slug} onChange={(e) => set("slug", slugify(e.target.value))} aria-invalid={!!f("slug")} />
-            </Field>
-            <Field label="Category">
-              <Select value={p.categoryId ?? ""} onChange={(e) => set("categoryId", e.target.value ? Number(e.target.value) : null)}>
-                <option value="">— {t("None")} —</option>
-                {categories.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
-              </Select>
             </Field>
             <Field label="Project date" error={f("projectDate")}>
               <Input type="date" value={p.projectDate} onChange={(e) => set("projectDate", e.target.value)} />
@@ -89,10 +82,13 @@ export function ProjectForm({ initial, categories }: { initial: ProjectDraft; ca
             <Field label="Tools & technologies" hint="Comma separated, e.g. Figma, Illustrator"><Input value={toolText} onChange={(e) => { setToolText(e.target.value); setDirty(true); }} /></Field>
           </div>
           <div className="grid gap-5 sm:grid-cols-2">
-            <Field label="Work filter" hint="The tag used to filter the Work page.">
-              <Select value={p.discipline} onChange={(e) => set("discipline", e.target.value as Discipline)}>
-                {DISCIPLINES.map((d) => <option key={d} value={d}>{DISCIPLINE_LABELS[d][ln]}</option>)}
+            <Field label="Category" error={f("projectCategoryId")}
+              hint={t("Every image of this project (cover and gallery) appears under this filter on the Work page.")}>
+              <Select value={p.projectCategoryId ?? ""} onChange={(e) => set("projectCategoryId", e.target.value ? Number(e.target.value) : null)} data-testid="project-category" aria-invalid={!!f("projectCategoryId")}>
+                <option value="">— {t("Choose a category")} —</option>
+                {categories.map((c) => <option key={c.id} value={c.id}>{c.title}{c.published ? "" : ` (${t("hidden")})`}</option>)}
               </Select>
+              <Link href="/admin/project-categories" className="mt-1.5 inline-block text-[12px] text-[var(--accent-text)] hover:underline">{t("Manage categories & filters")}</Link>
             </Field>
             <Field label="Page layout" hint="Case study = long page with a side menu (the case study sections below, and “## ” headings in the main text).">
               <Select value={p.layout} onChange={(e) => set("layout", e.target.value as Layout)}>

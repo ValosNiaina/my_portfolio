@@ -4,6 +4,7 @@ import { and, asc, eq } from "drizzle-orm";
 import { db, hasDb, schema as s } from "@/db";
 import { getPromotions, getVisitorPricing, pricingFor, quoteService, type Market, type PriceQuote } from "@/lib/pricing";
 import { toUsd } from "@/lib/fx-core";
+import { DEFAULT_CATEGORIES, type PublicCategory } from "@/lib/project-categories-core";
 import {
   catalog, suggestedFields, defaultAvailability, defaultBrandsDisplay, defaultNotifications, defaultPricing, defaultProfile, defaultSite, defaultQuoteSettings, defaultBooking, defaultReminders, defaultDownloads, defaultFx, defaultFxState, defaultSeo, defaultSocials, defaultStats, defaultToolkit,
   type Availability, type BrandsDisplay, type NotificationSettings, type PricingDisplay, type Profile, type QuoteSettings, type BookingSettings, type ReminderSettings, type DownloadSettings, type FxSettings, type FxState, type SeoSettings, type SiteSettings, type Socials, type Stat, type ToolGroup,
@@ -157,17 +158,19 @@ export async function getCatalog(opts: { includeInactive?: boolean } = {}): Prom
 
 export type ProjectRow = typeof s.projects.$inferSelect;
 export type ImageRow = typeof s.projectImages.$inferSelect;
-export type ProjectView = ProjectRow & { images: ImageRow[]; categorySlug: string | null };
+export type ProjectView = ProjectRow & { images: ImageRow[]; categorySlug: string | null; category: PublicCategory | null };
 
 /** Sample projects as views, used when no database is configured (static demo). */
 function sampleViews(): ProjectView[] {
   const now = new Date(0);
   return SAMPLE_PROJECTS.map((p, i) => {
-    const { images, ...rest } = p;
+    const { images, discipline: _d, ...rest } = p; // eslint-disable-line @typescript-eslint/no-unused-vars
     const id = i + 1;
     return {
       ...rest, id, status: "published", sort: i, categoryId: null, links: [], isSample: true, caseStudy: { en: {}, fr: {}, results: [] }, seo: {},
       createdAt: now, updatedAt: now, categorySlug: sampleCategorySlug(p.discipline),
+      projectCategoryId: DEFAULT_CATEGORIES.find((c) => c.slug === p.discipline)?.id ?? null,
+      category: DEFAULT_CATEGORIES.find((c) => c.slug === p.discipline) ?? null,
       images: images.map(([file, w, h, altEn, altFr], k) => ({
         id: id * 100 + k, projectId: id, url: `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/samples/${file}.webp`,
         key: `samples/${file}.webp`, width: w, height: h, altEn, altFr, sort: k,
@@ -179,15 +182,26 @@ function sampleViews(): ProjectView[] {
 export async function getPublishedProjects(): Promise<ProjectView[]> {
   if (!hasDb()) return sampleViews();
   const d = db();
-  const [rows, imgs, cats] = await Promise.all([
+  const [rows, imgs, cats, pcats] = await Promise.all([
     d.select().from(s.projects).where(eq(s.projects.status, "published")).orderBy(asc(s.projects.sort), asc(s.projects.id)),
     d.select().from(s.projectImages).orderBy(asc(s.projectImages.sort), asc(s.projectImages.id)),
     d.select({ id: s.serviceCategories.id, slug: s.serviceCategories.slug }).from(s.serviceCategories),
+    getProjectCategories(),
   ]);
   return rows.map((p) => ({
     ...p,
     images: imgs.filter((i) => i.projectId === p.id),
     categorySlug: cats.find((c) => c.id === p.categoryId)?.slug ?? null,
+    category: pcats.find((c) => c.id === p.projectCategoryId) ?? null,
+  }));
+}
+
+/** Every portfolio category in display order (published or not). The Work filters keep the published ones. */
+export async function getProjectCategories(): Promise<PublicCategory[]> {
+  if (!hasDb()) return DEFAULT_CATEGORIES;
+  const rows = await db().select().from(s.projectCategories).orderBy(asc(s.projectCategories.sort), asc(s.projectCategories.id));
+  return rows.map((c) => ({
+    id: c.id, slug: c.slug, nameEn: c.nameEn, nameFr: c.nameFr, descriptionEn: c.descriptionEn, descriptionFr: c.descriptionFr, icon: c.icon, published: c.published,
   }));
 }
 

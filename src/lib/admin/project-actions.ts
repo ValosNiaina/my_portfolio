@@ -6,7 +6,7 @@ import { deleteImage } from "@/lib/storage";
 import { refreshAdmin, refreshPublicSite } from "@/lib/revalidate";
 import { adminAction, userError } from "./action";
 import { auditNote, changesBetween } from "@/lib/audit";
-import { DISCIPLINES, LAYOUTS } from "@/content/samples";
+import { LAYOUTS } from "@/content/samples";
 
 const url = z.string().trim().url("Enter a full URL starting with https://").refine((u) => /^https?:\/\//.test(u), "Use an http(s) link.");
 
@@ -17,9 +17,8 @@ const projectInput = z.object({
   id: z.number().int().nullable(),
   slug: z.string().trim().min(2, "Required.").max(80).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Lowercase letters, numbers and dashes only."),
   status: z.enum(["draft", "published"]),
-  categoryId: z.number().int().nullable(),
+  projectCategoryId: z.number().int().positive().nullable(),
   layout: z.enum(LAYOUTS),
-  discipline: z.enum(DISCIPLINES),
   titleEn: z.string().trim().min(1, "Required.").max(160),
   titleFr: z.string().trim().max(160),
   summaryEn: z.string().trim().max(600), summaryFr: z.string().trim().max(600),
@@ -47,15 +46,20 @@ const projectInput = z.object({
     url: z.string().min(1), key: z.string().min(1), width: z.number().int().nullable(), height: z.number().int().nullable(),
     altEn: z.string().trim().max(200), altFr: z.string().trim().max(200),
   })).max(40),
-}).refine((p) => p.status === "draft" || p.images.length > 0, { path: ["images"], message: "Add at least one image before publishing." });
+}).refine((p) => p.status === "draft" || p.images.length > 0, { path: ["images"], message: "Add at least one image before publishing." })
+  .refine((p) => p.status === "draft" || p.projectCategoryId !== null, { path: ["projectCategoryId"], message: "Choose a category before publishing." });
 
 export const saveProject = adminAction(projectInput, async (p) => {
   const d = db();
   const clash = await d.query.projects.findFirst({ where: p.id ? and(eq(s.projects.slug, p.slug), ne(s.projects.id, p.id)) : eq(s.projects.slug, p.slug) });
   if (clash) throw userError("Another project already uses this URL slug.");
+  if (p.projectCategoryId) {
+    const [c] = await d.select({ id: s.projectCategories.id }).from(s.projectCategories).where(eq(s.projectCategories.id, p.projectCategoryId));
+    if (!c) throw userError("This category no longer exists. Choose another one.");
+  }
 
   const values = {
-    slug: p.slug, status: p.status, categoryId: p.categoryId, layout: p.layout, discipline: p.discipline, titleEn: p.titleEn, titleFr: p.titleFr,
+    slug: p.slug, status: p.status, projectCategoryId: p.projectCategoryId, layout: p.layout, titleEn: p.titleEn, titleFr: p.titleFr,
     summaryEn: p.summaryEn, summaryFr: p.summaryFr, bodyEn: p.bodyEn, bodyFr: p.bodyFr, roleEn: p.roleEn, roleFr: p.roleFr,
     client: p.client, projectDate: p.projectDate || null, tools: p.tools, links: p.links, caseStudy: p.caseStudy, seo: Object.fromEntries(Object.entries(p.seo).filter(([, v]) => v)), updatedAt: new Date(),
   };
@@ -81,7 +85,7 @@ export const saveProject = adminAction(projectInput, async (p) => {
   auditNote({
     entityId: id, target: p.titleEn,
     changes: before ? [
-      ...changesBetween(before, values, ["titleEn", "titleFr", "slug", "status", "client", "projectDate", "layout", "discipline", "summaryEn", "summaryFr", "seo", "roleEn", "roleFr", "bodyEn", "bodyFr", "tools", "links", "caseStudy"]),
+      ...changesBetween(before, values, ["titleEn", "titleFr", "slug", "status", "client", "projectDate", "layout", "projectCategoryId", "summaryEn", "summaryFr", "seo", "roleEn", "roleFr", "bodyEn", "bodyFr", "tools", "links", "caseStudy"]),
       ...(imagesBefore !== p.images.length || removed.length ? [{ field: "images", from: imagesBefore, to: p.images.length }] : []),
     ] : null,
   });

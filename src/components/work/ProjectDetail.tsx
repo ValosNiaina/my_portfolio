@@ -140,7 +140,7 @@ function NextProject({ p }: { p: DetailProps }) {
         className="group grid gap-8 md:grid-cols-12 items-start"
       >
         <div className="md:col-span-7">
-          <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--muted)]">{p.labels.next} · {pad(nx.n)} · {nx.disciplineLabel}</p>
+          <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--muted)]">{p.labels.next} · {pad(nx.n)}{nx.disciplineLabel && ` · ${nx.disciplineLabel}`}</p>
           <p className="mt-3 text-[clamp(40px,6vw,88px)] font-medium leading-[0.95] tracking-[-0.04em]">
             {nx.title} <span className="inline-block transition-transform duration-500 group-hover:translate-x-3">→</span>
           </p>
@@ -182,7 +182,7 @@ export function ProjectDetail(p: DetailProps) {
             {p.title}
           </motion.h1>
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, ease, delay: 0.2 }}>
-            <span className="mt-5 inline-block rounded-md bg-[var(--bg-2)] px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.1em]">{p.disciplineLabel}</span>
+            {p.disciplineLabel && <span className="mt-5 inline-block rounded-md bg-[var(--bg-2)] px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.1em]">{p.disciplineLabel}</span>}
             <h2 className="mt-10 text-[15px] font-semibold">{p.labels.info}</h2>
             <p className="mt-3 text-[17px] leading-[1.6] text-[var(--muted)]">{p.summary}</p>
             {p.credits.length > 0 && (

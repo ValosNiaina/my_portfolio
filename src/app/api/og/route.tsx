@@ -4,8 +4,7 @@ import { join } from "node:path";
 import { getPublishedProject, getSiteData } from "@/lib/data";
 import { getDict } from "@/i18n/dictionaries";
 import { isLocale, pick, type Locale } from "@/i18n/config";
-import { DISCIPLINE_LABELS } from "@/i18n/disciplines";
-import type { Discipline } from "@/content/samples";
+import { categoryLabel } from "@/lib/project-categories-core";
 import { siteBase } from "@/lib/seo";
 
 /**
@@ -44,8 +43,7 @@ export async function GET(req: Request) {
   if (slug) {
     const r = await getPublishedProject(slug.slice(0, 200));
     if (!r) return new Response("Not found", { status: 404 });
-    const d = DISCIPLINE_LABELS[r.project.discipline as Discipline];
-    label = d ? pick(locale, d.en, d.fr) : t.work.label;
+    label = categoryLabel(r.project.category, locale) || t.work.label;
     title = [{ text: pick(locale, r.project.titleEn, r.project.titleFr), em: false }];
   } else {
     const s = (PAGES as readonly string[]).includes(q.get("s") ?? "") ? (q.get("s") as Page) : "home";

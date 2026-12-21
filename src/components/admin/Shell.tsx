@@ -23,6 +23,7 @@ export const NAV: Group[] = [
   ] },
   { id: "portfolio", label: "Portfolio management", icon: "briefcase", items: [
     { href: "/admin/projects", label: "Projects", icon: "folder" },
+    { href: "/admin/project-categories", label: "Categories & filters", icon: "filter" },
     { href: "/admin/services", label: "Services & pricing", icon: "tag" },
     { href: "/admin/brands", label: "Trusted by", icon: "award" },
     { href: "/admin/testimonials", label: "Testimonials", icon: "quote" },

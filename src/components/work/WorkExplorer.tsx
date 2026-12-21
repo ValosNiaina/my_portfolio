@@ -15,7 +15,8 @@ export type WorkItem = {
   n: number;
   href: string;
   title: string;
-  discipline: string;
+  /** slug of the project's published category (null = shown under "All" only) */
+  discipline: string | null;
   disciplineLabel: string;
   isCase: boolean;
   cover: { url: string; w: number; h: number; alt: string } | null;
@@ -54,7 +55,8 @@ function useLiquid(src: string | undefined, get: () => QuadParams | null) {
 export function WorkExplorer({ items, labels, disciplines }: {
   items: WorkItem[];
   labels: WorkLabels;
-  disciplines: { key: string; label: string }[];
+  /** published portfolio categories, in dashboard order: one filter each */
+  disciplines: { key: string; label: string; icon: string; description: string }[];
 }) {
   const [filter, setFilter] = useState("all");
   const [view, setView] = useState<View>("carousel");
@@ -96,15 +98,16 @@ export function WorkExplorer({ items, labels, disciplines }: {
   const projectCount = useMemo(() => new Set(list.map((i) => i.projectId)).size, [list]);
   const counts = useMemo(() => {
     const m = new Map<string, number>();
-    for (const i of items) m.set(i.discipline, (m.get(i.discipline) ?? 0) + 1);
+    for (const i of items) if (i.discipline) m.set(i.discipline, (m.get(i.discipline) ?? 0) + 1);
     return m;
   }, [items]);
   const cases = items.filter((i) => i.isCase).length;
   const chips = [
     { key: "all", label: labels.all, count: items.length },
     ...(cases ? [{ key: "case", label: labels.caseStudy, count: cases }] : []),
-    ...disciplines.filter((d) => counts.get(d.key)).map((d) => ({ key: d.key, label: d.label, count: counts.get(d.key)! })),
+    ...disciplines.map((d) => ({ key: d.key, label: d.label, icon: d.icon, count: counts.get(d.key) ?? 0 })),
   ];
+  const description = disciplines.find((d) => d.key === filter)?.description ?? "";
   const [epoch, setEpoch] = useState(0); // bumps on filter/shuffle so the carousel replays its entrance
 
   const open = useCallback((it: WorkItem) => tuneTo({ href: it.href, from: 0, to: it.n, label: it.title }), []);
@@ -154,7 +157,7 @@ export function WorkExplorer({ items, labels, disciplines }: {
                     {filter === c.key && (
                       <motion.span layoutId="work-chip" className="absolute inset-0 rounded-full bg-[var(--ink)]" transition={{ type: "spring", stiffness: 380, damping: 32 }} />
                     )}
-                    <span className="relative">{c.label}<sup className="ml-0.5 text-[9px] opacity-70">{c.count}</sup></span>
+                    <span className="relative">{"icon" in c && c.icon && <span aria-hidden className="mr-1">{c.icon}</span>}{c.label}<sup className="ml-0.5 text-[9px] opacity-70">{c.count}</sup></span>
                   </button>
                 </li>
               ))}
@@ -173,6 +176,8 @@ export function WorkExplorer({ items, labels, disciplines }: {
             </IconBtn>
           </div>
         </div>
+
+        {description && <p className="wrap relative z-[2] mt-4 max-w-[640px] text-[14px] leading-[1.5] text-[var(--muted)]" data-testid="work-filter-description">{description}</p>}
 
         {list.length === 0 ? (
           <p className="wrap py-40 text-center text-[var(--muted)]">{labels.empty}</p>

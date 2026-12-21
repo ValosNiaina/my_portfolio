@@ -4,20 +4,21 @@ import { requireAdminPage } from "@/lib/auth";
 import { db, schema as s } from "@/db";
 import { Empty, PageHead } from "@/components/admin/ui";
 import { ProjectsTable, SampleNotice } from "./ProjectsTable";
-import { adminT } from "@/lib/admin/i18n-server";
+import { adminT, getAdminLang } from "@/lib/admin/i18n-server";
 
 export default async function ProjectsPage({ searchParams }: PageProps<"/admin/projects">) {
   await requireAdminPage();
   const t = await adminT();
+  const ln = await getAdminLang();
   const d = db();
   const [rows, imgs, cats] = await Promise.all([
     d.select().from(s.projects).orderBy(asc(s.projects.sort), asc(s.projects.id)),
     d.select({ projectId: s.projectImages.projectId, url: s.projectImages.url, sort: s.projectImages.sort }).from(s.projectImages).orderBy(asc(s.projectImages.sort)),
-    d.select().from(s.serviceCategories),
+    d.select().from(s.projectCategories),
   ]);
   const list = rows.map((p) => ({
     id: p.id, title: p.titleEn, slug: p.slug, status: p.status, date: p.projectDate ?? "",
-    category: cats.find((c) => c.id === p.categoryId)?.titleEn ?? "—",
+    category: ((c) => (c ? (ln === "fr" ? c.nameFr || c.nameEn : c.nameEn || c.nameFr) : t("No category")))(cats.find((c) => c.id === p.projectCategoryId)),
     cover: imgs.find((i) => i.projectId === p.id)?.url ?? null,
     images: imgs.filter((i) => i.projectId === p.id).length,
     sample: p.isSample,

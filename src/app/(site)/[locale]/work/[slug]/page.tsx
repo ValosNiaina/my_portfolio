@@ -3,8 +3,7 @@ import { notFound } from "next/navigation";
 import { getPublishedProject, getPublishedProjects, getSiteData } from "@/lib/data";
 import { getDict } from "@/i18n/dictionaries";
 import { locales, pick, type Locale } from "@/i18n/config";
-import type { Discipline } from "@/content/samples";
-import { DISCIPLINE_LABELS } from "@/i18n/disciplines";
+import { categoryLabel } from "@/lib/project-categories-core";
 import { parseBody, placedImages } from "@/lib/body";
 import { ProjectDetail, type DetailImage } from "@/components/work/ProjectDetail";
 import { jsonLd, pageMeta, siteBase } from "@/lib/seo";
@@ -47,10 +46,6 @@ export default async function ProjectPage({ params }: PageProps<"/[locale]/work/
   const [r, site] = await Promise.all([getPublishedProject(slug), getSiteData()]);
   if (!r) notFound();
   const { project: p, next, n, nextN } = r;
-  const dl = (d: string) => {
-    const x = DISCIPLINE_LABELS[d as Discipline];
-    return x ? pick(locale, x.en, x.fr) : d;
-  };
   const img = (i: (typeof p.images)[number]): DetailImage => ({ url: i.url, w: i.width ?? 1600, h: i.height ?? 1100, alt: pick(locale, i.altEn, i.altFr) });
   const isCase = p.layout === "case";
   const sections = parseBody(pick(locale, p.bodyEn, p.bodyFr));
@@ -95,7 +90,7 @@ export default async function ProjectPage({ params }: PageProps<"/[locale]/work/
     ...(pick(locale, p.summaryEn, p.summaryFr) ? { description: pick(locale, p.summaryEn, p.summaryFr) } : {}),
     url: `${base}/${locale}/work/${p.slug}`,
     inLanguage: locale,
-    genre: dl(p.discipline),
+    ...(categoryLabel(p.category, locale) ? { genre: categoryLabel(p.category, locale) } : {}),
     ...(p.images.length ? { image: p.images.slice(0, 4).map((i) => abs(i.url)) } : {}),
     ...(p.projectDate ? { dateCreated: p.projectDate } : {}),
     ...(p.tools.length ? { keywords: p.tools.join(", ") } : {}),
@@ -110,7 +105,7 @@ export default async function ProjectPage({ params }: PageProps<"/[locale]/work/
       n={n}
       title={pick(locale, p.titleEn, p.titleFr)}
       summary={pick(locale, p.summaryEn, p.summaryFr)}
-      disciplineLabel={dl(p.discipline)}
+      disciplineLabel={categoryLabel(p.category, locale)}
       isCase={isCase}
       results={results}
       workHref={`/${locale}/work`}
@@ -120,7 +115,7 @@ export default async function ProjectPage({ params }: PageProps<"/[locale]/work/
       credits={credits}
       tools={p.tools}
       links={p.links}
-      next={next ? { href: `/${locale}/work/${next.slug}`, n: nextN, title: pick(locale, next.titleEn, next.titleFr), disciplineLabel: dl(next.discipline), cover: next.images[0] ? img(next.images[0]) : null } : null}
+      next={next ? { href: `/${locale}/work/${next.slug}`, n: nextN, title: pick(locale, next.titleEn, next.titleFr), disciplineLabel: categoryLabel(next.category, locale), cover: next.images[0] ? img(next.images[0]) : null } : null}
       labels={{
         allWork: t.work.allWork, caseStudies: t.work.caseStudies, caseStudy: t.work.explorer.caseStudy, info: t.work.info, credits: t.work.credits,
         next: t.work.nextLabel, contents: t.work.contents, overview: "", visit: t.work.visit, work: t.work.explorer.work, source: t.work.cs.source, gallery: t.work.gallery,

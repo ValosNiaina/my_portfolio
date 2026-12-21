@@ -95,6 +95,23 @@ export type CaseStudy = { en: CaseSections; fr: CaseSections; results: CaseResul
 
 export const projectStatus = pgEnum("project_status", ["draft", "published"]);
 
+/** Portfolio categories: the filters of the public Work page, managed in the dashboard. */
+export const projectCategories = pgTable("project_categories", {
+  id: serial("id").primaryKey(),
+  slug: text("slug").notNull().unique(),
+  nameEn: text("name_en").notNull(),
+  nameFr: text("name_fr").notNull(),
+  descriptionEn: text("description_en").notNull().default(""),
+  descriptionFr: text("description_fr").notNull().default(""),
+  /** optional emoji or short symbol shown before the name */
+  icon: text("icon").notNull().default(""),
+  sort: integer("sort").notNull().default(0),
+  /** false = filter hidden on the site; its projects stay published and appear under "All" */
+  published: boolean("published").notNull().default(true),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
 export const projects = pgTable("projects", {
   id: serial("id").primaryKey(),
   slug: text("slug").notNull(),
@@ -115,8 +132,8 @@ export const projects = pgTable("projects", {
   links: jsonb("links").$type<{ label: string; url: string }[]>().notNull().default([]),
   /** "project" = image + info page, "case" = long case study with a side menu */
   layout: text("layout").notNull().default("project"),
-  /** Work filter: brand, uiux, poster, illustration, 3d, motion, web */
-  discipline: text("discipline").notNull().default("brand"),
+  /** Portfolio category (Work filter). Every image of the project is shown under it. */
+  projectCategoryId: integer("project_category_id").references(() => projectCategories.id, { onDelete: "set null" }),
   /** Example content shipped with the site; removable in one click from the dashboard */
   isSample: boolean("is_sample").notNull().default(false),
   /** Structured case study (shown with layout "case"): text sections per language + measured results */

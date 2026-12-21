@@ -69,11 +69,13 @@ const [flag] = await db.select().from(s.settings).where(eq(s.settings.key, "samp
 const [{ np }] = await db.select({ np: count() }).from(s.projects);
 if (process.env.SEED_SAMPLES !== "0" && !flag && np === 0) {
   const cats = await db.select({ id: s.serviceCategories.id, slug: s.serviceCategories.slug }).from(s.serviceCategories);
+  const pcats = await db.select({ id: s.projectCategories.id, slug: s.projectCategories.slug }).from(s.projectCategories);
   for (const [i, p] of SAMPLE_PROJECTS.entries()) {
-    const { images, ...rest } = p;
+    const { images, discipline, ...rest } = p;
     const [row] = await db.insert(s.projects).values({
       ...rest, status: "published", sort: i, isSample: true, links: [],
-      categoryId: cats.find((c) => c.slug === sampleCategorySlug(p.discipline))?.id ?? null,
+      categoryId: cats.find((c) => c.slug === sampleCategorySlug(discipline))?.id ?? null,
+      projectCategoryId: pcats.find((c) => c.slug === discipline)?.id ?? null,
     }).returning();
     await db.insert(s.projectImages).values(images.map(([file, w, h, altEn, altFr], k) => ({
       projectId: row.id, url: `/samples/${file}.webp`, key: `samples/${file}.webp`, width: w, height: h, altEn, altFr, sort: k,

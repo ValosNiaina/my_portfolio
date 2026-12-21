@@ -17,8 +17,10 @@ import { dailyFx } from "@/lib/fx";
  * the activity log (append-only) and the raw visitor statistics (large,
  * can be rebuilt by visits; deleting them is a separate dashboard action).
  */
+import { DEFAULT_CATEGORIES } from "@/lib/project-categories-core";
+
 export const BACKUP_TABLES = [
-  "settings", "service_categories", "service_subcategories", "services", "projects", "project_images",
+  "settings", "service_categories", "service_subcategories", "services", "project_categories", "projects", "project_images",
   "testimonials", "brands", "faqs", "promotions", "orders", "notifications", "reactions", "email_templates", "email_log", "quotes", "quote_lines", "payments", "appointments", "reminders", "media",
   "client_projects", "deliverables", "deliverable_versions", "client_comments", "approvals",
   "plans", "subscriptions", "subscription_periods",
@@ -108,7 +110,7 @@ export async function loadBackup(id: number) {
 export async function restorePreview(f: BackupFile) {
   const now = await exportContent();
   const name: Partial<Record<BackupTable, (r: Record<string, unknown>) => string>> = {
-    projects: (r) => String(r.title_en ?? ""), services: (r) => String(r.name_en ?? ""), service_categories: (r) => String(r.title_en ?? ""),
+    projects: (r) => String(r.title_en ?? ""), services: (r) => String(r.name_en ?? ""), service_categories: (r) => String(r.title_en ?? ""), project_categories: (r) => String(r.name_en ?? ""),
     testimonials: (r) => String(r.name ?? ""), brands: (r) => String(r.name ?? ""), faqs: (r) => String(r.question_en || r.question_fr || ""), email_templates: (r) => String(r.name ?? ""), quotes: (r) => `${r.number} · ${r.client_name}`, payments: (r) => `${r.paid_on} · ${r.label || r.client}`, appointments: (r) => `${String(r.starts_at).slice(0, 16)} · ${r.name}`, promotions: (r) => String(r.name ?? ""),
     orders: (r) => `${r.ref} · ${r.name}`,
   };
@@ -150,6 +152,19 @@ export async function restoreContent(f: BackupFile) {
       }
       if (cols.includes("id"))
         await ex(sql`select setval(pg_get_serial_sequence(${t}, 'id'), coalesce((select max(id) from ${sql.identifier(t)}), 1), (select count(*) > 0 from ${sql.identifier(t)}))`);
+    }
+    // Backups made before portfolio categories existed carry the old filter name ("discipline") on each
+    // project: rebuild the categories from it so no project loses its filter.
+    const legacy = f.tables.projects.filter((r) => typeof r.discipline === "string" && r.discipline && r.project_category_id == null);
+    if (legacy.length) {
+      if (!f.tables.project_categories.length)
+        for (const [i, c] of DEFAULT_CATEGORIES.entries())
+          await ex(sql`insert into project_categories (slug, name_en, name_fr, sort) values (${c.slug}, ${c.nameEn}, ${c.nameFr}, ${i}) on conflict (slug) do nothing`);
+      for (const r of legacy) {
+        const slug = String(r.discipline);
+        await ex(sql`insert into project_categories (slug, name_en, name_fr, sort) values (${slug}, ${slug}, ${slug}, 100) on conflict (slug) do nothing`);
+        await ex(sql`update projects set project_category_id = (select id from project_categories where slug = ${slug}) where id = ${Number(r.id)} and project_category_id is null`);
+      }
     }
   });
   // images of the restored content come back into use: take them out of the trash
