@@ -4,6 +4,7 @@ import type { ToolGroup } from "@/content/defaults";
 import { useSite } from "@/components/providers/SiteProvider";
 import { RevealText } from "@/components/ui/RevealText";
 import { SectionHead } from "@/components/ui/Section";
+import { Decor } from "@/components/ui/Decor";
 import { ToolIcon } from "@/components/ui/ToolIcon";
 import { easeOut } from "@/lib/motion";
 
@@ -11,7 +12,8 @@ export function Toolkit({ groups }: { groups: ToolGroup[] }) {
   const { t, locale } = useSite();
   if (!groups.length) return null;
   return (
-    <section className="section wrap rule" id="toolkit">
+    <section className="section wrap rule relative isolate" id="toolkit">
+      <Decor name="kamvas" />
       <SectionHead label={t.toolkit.label}>
         <RevealText lines={t.toolkit.title} className="h2" />
       </SectionHead>

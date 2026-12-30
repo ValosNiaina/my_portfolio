@@ -5,6 +5,7 @@ import { useSite } from "@/components/providers/SiteProvider";
 import { RevealText } from "@/components/ui/RevealText";
 import { Reveal } from "@/components/ui/Reveal";
 import { SectionHead } from "@/components/ui/Section";
+import { Decor } from "@/components/ui/Decor";
 import { ease } from "@/lib/motion";
 import { ReactionBar } from "@/components/reactions/Reactions";
 import { DownloadLinks } from "@/components/layout/Downloads";
@@ -17,7 +18,8 @@ export function About() {
   const y = useTransform(scrollYProgress, [0, 1], ["-8%", "8%"]);
   const paragraphs = (locale === "fr" ? p.bio.fr : p.bio.en).flatMap((b) => b.split("\n")).filter((x) => x.trim());
   return (
-    <section className="section wrap scroll-mt-20" id="about">
+    <section className="section wrap scroll-mt-20 relative isolate" id="about">
+      <Decor name="plant" />
       <SectionHead label={t.about.label}>
         <RevealText lines={t.about.title} className="h2" />
       </SectionHead>

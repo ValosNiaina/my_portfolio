@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRef } from "react";
 import { reopenConsent } from "@/lib/consent";
 import { useHref, useSite } from "@/components/providers/SiteProvider";
+import { Decor } from "@/components/ui/Decor";
 import { RollLink } from "@/components/ui/RollLink";
 import { SocialIcons, useSocialLinks } from "./Controls";
 import { BigName } from "./BigName";
@@ -24,7 +25,8 @@ export function Footer() {
     { label: t.nav.contact, href: href("/contact") },
   ];
   return (
-    <footer ref={ref} className="relative overflow-hidden bg-[var(--bg-2)]">
+    <footer ref={ref} className="relative isolate overflow-hidden bg-[var(--bg-2)]">
+      <Decor name="sprig" />
       <motion.div style={{ y }} className="wrap pt-24 pb-8 flex flex-col gap-20">
         <div className="grid gap-10 md:grid-cols-12">
           <div className="md:col-span-6">
