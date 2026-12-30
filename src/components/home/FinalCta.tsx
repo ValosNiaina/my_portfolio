@@ -5,6 +5,7 @@ import { useRef } from "react";
 import { useHref, useSite } from "@/components/providers/SiteProvider";
 import { Magnetic } from "@/components/ui/Magnetic";
 import { RevealText } from "@/components/ui/RevealText";
+import { Decor } from "@/components/ui/Decor";
 
 export function FinalCta() {
   const { t } = useSite();
@@ -13,7 +14,9 @@ export function FinalCta() {
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end end"] });
   const scale = useTransform(scrollYProgress, [0, 1], [0.85, 1]);
   return (
-    <section ref={ref} className="section wrap rule overflow-hidden">
+    <section ref={ref} className="section wrap rule overflow-hidden relative isolate">
+      <Decor name="leaf-monstera" />
+      <Decor name="leaf-ovate" />
       <motion.div style={{ scale }} className="flex flex-col items-center text-center gap-14">
         <p className="label">{t.cta.label}</p>
         <RevealText lines={t.cta.title} className="display" />

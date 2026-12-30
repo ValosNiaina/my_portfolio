@@ -7,6 +7,7 @@ import { useHref, useSite } from "@/components/providers/SiteProvider";
 import { RevealText } from "@/components/ui/RevealText";
 import { Reveal } from "@/components/ui/Reveal";
 import { SectionHead } from "@/components/ui/Section";
+import { Decor } from "@/components/ui/Decor";
 import { ease } from "@/lib/motion";
 import { ReactionSummary } from "@/components/reactions/Reactions";
 
@@ -97,9 +98,13 @@ export function Work({ projects }: { projects: ProjectCard[] }) {
   if (!projects.length) return null;
   return (
     <section className="section wrap" id="work">
-      <SectionHead label={t.work.label}>
-        <RevealText lines={t.work.title} className="h2" />
-      </SectionHead>
+      {/* the stacking context stays on the title row, so the hover card of the list keeps floating above the page */}
+      <div className="relative isolate">
+        <Decor name="swatches" />
+        <SectionHead label={t.work.label}>
+          <RevealText lines={t.work.title} className="h2" />
+        </SectionHead>
+      </div>
       <WorkList projects={projects.slice(0, 5)} />
       <Reveal className="mt-14 flex justify-center">
         <Link href={href("/work")} className="btn">{t.work.all} <span aria-hidden>→</span></Link>

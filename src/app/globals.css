@@ -260,3 +260,45 @@ html.admin tbody tr { transition: background-color 0.15s; }
 .admin-nav-group[data-open="true"] { grid-template-rows: 1fr; }
 .admin-nav-group > div { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { .admin-nav-group, .admin-sidebar { transition: none !important; } }
+
+/* ── Decorative 3D objects (components/ui/Decor.tsx) ───────
+   Behind the content of their section, out of the flow, never clickable.
+   Phones keep a single still leaf; tablets get smaller objects. */
+.decor { position: absolute; z-index: -1; display: none; pointer-events: none; user-select: none; opacity: 0; translate: 0 28px; transition: opacity 1.2s ease, translate 1.6s cubic-bezier(0.22, 1, 0.36, 1); }
+.decor[data-shown="true"] { opacity: 1; translate: 0 0; }
+.decor-layer img { display: block; width: 100%; height: auto; max-width: none; }
+.decor-layer + .decor-layer { position: absolute; inset: 0; }
+.decor img[class] { animation-play-state: paused; }
+.decor[data-visible="true"] img[class] { animation-play-state: running; }
+
+/* second title line downwards: the first line is the long one in French */
+.decor-plant { right: var(--pad); top: calc(clamp(80px, 12vw, 180px) + clamp(40px, 6.4vw, 104px) + 0.9vw); width: clamp(140px, 18.2vw, 320px); }
+.decor-swatches { right: 0; top: 0; width: clamp(130px, 17vw, 320px); }
+/* above the second title line (the long one in French), partly in the padding of the section */
+.decor-kamvas { right: var(--pad); top: clamp(2px, 0.9vw, 12px); width: clamp(200px, 30vw, 480px); }
+.decor-kamvas .decor-layer-stylus { inset: -24% -3% auto auto; width: 27%; }
+.decor-leaf-monstera { left: -2.5vw; bottom: clamp(28px, 5vw, 80px); width: clamp(84px, 14vw, 250px); }
+.decor-leaf-ovate { right: 5vw; bottom: clamp(60px, 15vw, 240px); width: clamp(48px, 7vw, 120px); }
+.decor-sprig { right: 0; bottom: 84px; width: clamp(220px, 33vw, 620px); }
+
+@media (min-width: 768px) { .decor { display: block; } }
+@media (max-width: 767px) { .decor-leaf-monstera { display: block; bottom: 20px; } }
+
+/* motion: slow and small, only on larger screens and only when the visitor accepts motion */
+@media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+  .decor-float { animation: decor-float 9s ease-in-out infinite alternate; }
+  .decor-float-alt { animation: decor-float-alt 7s ease-in-out infinite alternate; }
+  .decor-drift { animation: decor-drift 11s ease-in-out infinite alternate; }
+  .decor-drift-alt { animation: decor-drift-alt 9s ease-in-out infinite alternate; }
+  .decor-sway-a, .decor-sway-b { transform-origin: 48% 66%; animation: decor-sway 8s ease-in-out infinite alternate; }
+  .decor-sway-b { animation-name: decor-sway-b; animation-duration: 6.5s; }
+  .decor-branch { transform-origin: 100% 70%; animation: decor-sway 9s ease-in-out infinite alternate; }
+}
+@keyframes decor-float { from { transform: translateY(4px) rotate(-0.6deg); } to { transform: translateY(-8px) rotate(0.8deg); } }
+@keyframes decor-float-alt { from { transform: translateY(-6px) rotate(-1.5deg); } to { transform: translateY(8px) rotate(2deg); } }
+@keyframes decor-drift { from { transform: translateY(6px) rotate(-3deg); } to { transform: translateY(-8px) rotate(3deg); } }
+@keyframes decor-drift-alt { from { transform: translate(-3px, -6px) rotate(-6deg); } to { transform: translate(3px, 8px) rotate(6deg); } }
+@keyframes decor-sway { from { transform: rotate(-0.7deg); } to { transform: rotate(0.9deg); } }
+@keyframes decor-sway-b { from { transform: rotate(0.8deg); } to { transform: rotate(-0.8deg); } }
+@media (prefers-reduced-motion: reduce) { .decor { translate: none; } }
+@media print { .decor { display: none !important; } }
