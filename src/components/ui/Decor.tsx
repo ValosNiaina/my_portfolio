@@ -9,22 +9,22 @@ const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
  * assistive technology, never clickable, painted behind the content of their section, and out of
  * the layout flow. The parent needs `relative isolate`. Positions and sizes: `.decor-*` in globals.css.
  */
-type Layer = { src: string; w: number; h: number; /** extra class: sway / float / second object of the group */ className?: string; depth?: number };
+type Layer = { src: string; w: number; h: number; /** extra class: sway / float / second object of the group */ className?: string; depth?: number; /** soft cast shadow, a small separate image */ shadow?: boolean };
 
 const SCENES = {
   plant: [
-    { src: "plant-back", w: 760, h: 746, className: "decor-sway-a", depth: 5 },
-    { src: "plant-front", w: 760, h: 746, className: "decor-sway-b", depth: 7 },
-    { src: "plant-pot", w: 760, h: 746, depth: 5 },
+    { src: "plant-back", w: 760, h: 783, className: "decor-sway-a", depth: 5 },
+    { src: "plant-front", w: 760, h: 783, className: "decor-sway-b", depth: 7 },
+    { src: "plant-pot", w: 760, h: 783, depth: 5 },
   ],
   kamvas: [
-    { src: "kamvas", w: 1000, h: 524, className: "decor-float", depth: 8 },
-    { src: "stylus", w: 420, h: 608, className: "decor-float-alt", depth: 18 },
+    { src: "kamvas", w: 1000, h: 525, shadow: true, className: "decor-float", depth: 8 },
+    { src: "stylus", w: 420, h: 613, shadow: true, className: "decor-float-alt", depth: 18 },
   ],
-  swatches: [{ src: "swatches", w: 720, h: 429, className: "decor-float", depth: 10 }],
-  "leaf-monstera": [{ src: "leaf-monstera", w: 440, h: 485, className: "decor-drift", depth: 14 }],
-  "leaf-ovate": [{ src: "leaf-ovate", w: 360, h: 359, className: "decor-drift-alt", depth: 20 }],
-  sprig: [{ src: "sprig", w: 900, h: 334, className: "decor-branch", depth: 8 }],
+  swatches: [{ src: "swatches", w: 720, h: 429, shadow: true, className: "decor-float", depth: 10 }],
+  "leaf-monstera": [{ src: "leaf-monstera", w: 440, h: 496, shadow: true, className: "decor-drift", depth: 14 }],
+  "leaf-ovate": [{ src: "leaf-ovate", w: 360, h: 359, shadow: true, className: "decor-drift-alt", depth: 20 }],
+  sprig: [{ src: "sprig", w: 900, h: 334, shadow: true, className: "decor-branch", depth: 8 }],
 } satisfies Record<string, Layer[]>;
 
 export function Decor({ name }: { name: keyof typeof SCENES }) {
@@ -56,10 +56,12 @@ export function Decor({ name }: { name: keyof typeof SCENES }) {
   );
 }
 
-function DecorLayer({ layer: { src, w, h, className = "", depth = 0 }, x, y }: { layer: Layer; x: MotionValue<number>; y: MotionValue<number> }) {
+function DecorLayer({ layer: { src, w, h, className = "", depth = 0, shadow }, x, y }: { layer: Layer; x: MotionValue<number>; y: MotionValue<number> }) {
   const tx = useTransform(x, (v) => -v * depth), ty = useTransform(y, (v) => -v * depth * 0.6);
   return (
     <motion.div className={`decor-layer decor-layer-${src}`} style={{ x: tx, y: ty }}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {shadow && <img src={`${BASE}/decor/${src}-shadow.webp`} alt="" loading="lazy" decoding="async" draggable={false} className={`decor-shadow ${className}`} />}
       {/* eslint-disable-next-line @next/next/no-img-element -- already optimised WebP; loading="lazy" skips it where it is hidden */}
       <img src={`${BASE}/decor/${src}.webp`} width={w} height={h} alt="" loading="lazy" decoding="async" draggable={false} className={className} />
     </motion.div>

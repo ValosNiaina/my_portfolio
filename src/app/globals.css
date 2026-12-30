@@ -266,13 +266,17 @@ html.admin tbody tr { transition: background-color 0.15s; }
    Phones keep a single still leaf; tablets get smaller objects. */
 .decor { position: absolute; z-index: -1; display: none; pointer-events: none; user-select: none; opacity: 0; translate: 0 28px; transition: opacity 1.2s ease, translate 1.6s cubic-bezier(0.22, 1, 0.36, 1); }
 .decor[data-shown="true"] { opacity: 1; translate: 0 0; }
-.decor-layer img { display: block; width: 100%; height: auto; max-width: none; }
+.decor-layer { position: relative; }
+.decor-layer img { display: block; position: relative; width: 100%; height: auto; max-width: none; }
+.decor-layer .decor-shadow { position: absolute; left: -20%; top: -20%; width: 140%; height: 140%; opacity: 0.62; }
+:root[data-theme="light"] .decor-shadow { opacity: 0.34; }
+.decor-layer-kamvas .decor-shadow, .decor-layer-swatches .decor-shadow { width: 130%; } /* stays inside the page margin: no sideways scroll */
 .decor-layer + .decor-layer { position: absolute; inset: 0; }
 .decor img[class] { animation-play-state: paused; }
 .decor[data-visible="true"] img[class] { animation-play-state: running; }
 
 /* second title line downwards: the first line is the long one in French */
-.decor-plant { right: var(--pad); top: calc(clamp(80px, 12vw, 180px) + clamp(40px, 6.4vw, 104px) + 0.9vw); width: clamp(140px, 18.2vw, 320px); }
+.decor-plant { right: var(--pad); top: calc(clamp(80px, 12vw, 180px) + clamp(40px, 6.4vw, 104px) + 0.9vw); width: clamp(136px, 17.7vw, 320px); }
 .decor-swatches { right: 0; top: 0; width: clamp(130px, 17vw, 320px); }
 /* above the second title line (the long one in French), partly in the padding of the section */
 .decor-kamvas { right: var(--pad); top: clamp(2px, 0.9vw, 12px); width: clamp(200px, 30vw, 480px); }

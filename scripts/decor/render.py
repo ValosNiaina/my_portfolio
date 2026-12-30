@@ -26,7 +26,7 @@ def mat(name, color="#888888", rough=.5, metal=0., coat=0., bump=0., scale=60, e
         nt.links.new(i.outputs["Color"], b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value = 1.15
     return m
 
-def leaf_mat(kind, tint=(1, 1, 1)):
+def leaf_mat(kind, tint=(1, 1, 1), rough=.42):
     m = bpy.data.materials.new("leaf-"+kind); m.use_nodes = True; nt = m.node_tree; L = nt.links; N = nt.nodes
     b = N["Principled BSDF"]; o = N["Material Output"]
     img = N.new("ShaderNodeTexImage"); img.image = bpy.data.images.load(f"{tex}/{kind}.png"); img.extension = "CLIP"
@@ -34,7 +34,7 @@ def leaf_mat(kind, tint=(1, 1, 1)):
     mul = N.new("ShaderNodeMix"); mul.data_type = "RGBA"; mul.blend_type = "MULTIPLY"; mul.inputs["Factor"].default_value = 1
     mul.inputs[7].default_value = (*tint, 1); L.new(img.outputs["Color"], mul.inputs[6]); col = mul.outputs[2]
     bp = N.new("ShaderNodeBump"); bp.inputs["Strength"].default_value = .55; bp.inputs["Distance"].default_value = .03; L.new(hi.outputs["Color"], bp.inputs["Height"])
-    L.new(col, b.inputs["Base Color"]); L.new(bp.outputs["Normal"], b.inputs["Normal"]); b.inputs["Roughness"].default_value = .42; b.inputs["Specular IOR Level"].default_value = .28
+    L.new(col, b.inputs["Base Color"]); L.new(bp.outputs["Normal"], b.inputs["Normal"]); b.inputs["Roughness"].default_value = rough; b.inputs["Specular IOR Level"].default_value = .28
     tr = N.new("ShaderNodeBsdfTranslucent"); br = N.new("ShaderNodeBrightContrast"); br.inputs["Bright"].default_value = .06; L.new(col, br.inputs["Color"]); L.new(br.outputs[0], tr.inputs["Color"])
     mx = N.new("ShaderNodeMixShader"); mx.inputs[0].default_value = .3; L.new(b.outputs[0], mx.inputs[1]); L.new(tr.outputs[0], mx.inputs[2])
     tp = N.new("ShaderNodeBsdfTransparent"); a = N.new("ShaderNodeMixShader"); L.new(img.outputs["Alpha"], a.inputs[0]); L.new(tp.outputs[0], a.inputs[1]); L.new(mx.outputs[0], a.inputs[2])
@@ -112,56 +112,106 @@ def lights(c, s=1., k=1., rim=1.):
     area(c+Vector((-5, 4, 2))*s, c, 2.2*s, 380*s*s*k*rim, (1, 1, 1))           # rim left
 
 # ── objects ──
+def arc_leaf(i, az, r, h, size, m, stem, tilt, droop, curl=0.):
+    """one leaf: a petiole leaving the soil almost upright, arching out, with the blade hanging from its end"""
+    rng = np.random.default_rng(100+i); a = rad(az); o = Vector((math.cos(a), math.sin(a), 0)); side = Vector((-o.y, o.x, 0))
+    b = o*rng.uniform(.06, .26)+side*rng.uniform(-.12, .12)+Vector((0, 0, 1.30)); p = o*r+side*rng.uniform(-.15, .15)+Vector((0, 0, h)); bow = rng.uniform(.10, .22)
+    q1 = b.lerp(p, .35)-o*r*bow+side*rng.uniform(-.06, .06); q2 = b.lerp(p, .75)-o*r*bow*.7+Vector((0, 0, .10))
+    parts = [tube([b, q1, q2, p], .046*size/1.6+.006, .020, stem)]
+    d = o*.8+side*rng.uniform(-.35, .35)+Vector((0, 0, -.55+rng.uniform(-.2, .25))); n = o*.35+Vector((0, -tilt, .8))+side*rng.uniform(-.3, .3)
+    dn = d.normalized(); parts.append(leaf(size, m, p-dn*size*.125, d, n, droop=droop, fold=rng.uniform(.10, .30), wave=rng.uniform(.035, .075), seed=i, wide=rng.uniform(.92, 1.06)))
+    return parts
+
 def plant(layer):
-    ceramic = mat("ceramic", "#cbc2b3", .62, bump=.12, scale=9); soil = mat("soil", "#2b2018", .95, bump=1, scale=14); stem = mat("stem", "#4f7a3a", .45)
-    prof = [(0, 0), (.70, 0), (.755, .015), (.775, .06), (.93, 1.50), (.94, 1.56), (.925, 1.595), (.89, 1.60), (.86, 1.585), (.85, 1.54), (.82, 1.2)]
-    pot = [lathe(prof, ceramic, name="pot"), lathe([(0, 1.32), (.5, 1.34), (.835, 1.30)], soil, name="soil")]
-    lm = [leaf_mat("monstera", t) for t in ((1, 1, 1), (.82, .95, .85), (1.18, 1.15, .9))]
-    # azimuth (deg, -90 = towards camera), radius, height, size, face tilt, layer
-    spec = [(100, .55, 4.55, 1.75, .55, "back"), (165, 1.45, 3.75, 1.75, .6, "back"), (20, 1.45, 3.95, 1.8, .6, "back"), (55, 1.0, 3.2, 1.5, .5, "back"), (140, .95, 2.95, 1.45, .5, "back"),
-            (205, 1.55, 2.75, 1.5, .65, "front"), (-20, 1.6, 2.85, 1.6, .65, "front"), (-75, .65, 3.55, 1.65, .75, "front"), (-125, .95, 2.6, 1.3, .75, "front"), (-55, 1.0, 2.35, 1.15, .8, "front")]
+    ceramic = mat("ceramic", "#c9c0b1", .58, bump=.16, scale=11); stem = mat("stem", "#5b7f3f", .42, bump=.08, scale=30); young = mat("young", "#8fae5a", .4)
+    # soft speckle in the glaze
+    nt = ceramic.node_tree; b = nt.nodes["Principled BSDF"]; n = nt.nodes.new("ShaderNodeTexNoise"); n.inputs["Scale"].default_value = 42; n.inputs["Detail"].default_value = 3
+    cr = nt.nodes.new("ShaderNodeValToRGB"); cr.color_ramp.elements[0].position = .30; cr.color_ramp.elements[1].position = .36; cr.color_ramp.elements[0].color = srgb("#8c8272"); cr.color_ramp.elements[1].color = srgb("#cbc2b3")
+    tc = nt.nodes.new("ShaderNodeTexCoord"); nt.links.new(tc.outputs["Object"], n.inputs["Vector"]); nt.links.new(n.outputs["Fac"], cr.inputs["Fac"]); nt.links.new(cr.outputs[0], b.inputs["Base Color"])
+    prof = [(0, 0), (.66, 0), (.715, .012), (.745, .05), (.80, .45), (.86, 1.0), (.905, 1.50), (.912, 1.555), (.90, 1.59), (.872, 1.60), (.845, 1.585), (.835, 1.54), (.80, 1.2)]
+    pot = [lathe(prof, ceramic, name="pot")]; rng = np.random.default_rng(5)
+    soils = [mat("soil%d" % i, c, .95, bump=1, scale=22) for i, c in enumerate(("#241a13", "#33261b", "#46362a", "#6b5a48"))]
+    pot.append(lathe([(0, 1.40), (.45, 1.42), (.83, 1.37)], soils[0], name="soil"))
+    for i in range(420):  # crumbs and bark chips
+        a, rr, k = rng.uniform(0, 2*math.pi), .82*math.sqrt(rng.uniform(0, 1)), rng.uniform(.012, .042)
+        v = rng.normal(size=(8, 3)); v /= np.linalg.norm(v, axis=1)[:, None]; cube = np.array([(x, y, z) for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)])*k*rng.uniform(.5, 1.2, (1, 3))+v*k*.35
+        pot.append(mesh("crumb", cube+[rr*math.cos(a), rr*math.sin(a), 1.41], [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)], soils[int(rng.choice(4, p=[.4, .33, .2, .07]))], smooth=False))
+    old, midc, new = (.80, .90, .82), (1, 1, 1), (1.55, 1.35, .85)
+    # azimuth (-90 = towards the camera), reach, height, blade size, tint, roughness, tilt to the viewer, droop, layer
+    spec = [(75, .55, 4.75, 1.75, midc, .40, .55, 55, "back"), (150, 1.25, 4.15, 1.90, midc, .42, .60, 62, "back"), (28, 1.30, 4.05, 1.65, old, .44, .55, 48, "back"),
+            (178, 1.62, 3.05, 1.55, old, .46, .70, 70, "back"), (100, .90, 3.40, 1.40, old, .46, .50, 40, "back"), (4, 1.62, 3.10, 1.70, midc, .42, .75, 66, "back"),
+            (-100, .55, 3.75, 1.70, midc, .40, .95, 58, "front"), (-38, 1.10, 3.35, 1.35, midc, .40, .85, 64, "front"), (218, 1.20, 2.55, 1.30, old, .45, .85, 72, "front"),
+            (-20, 1.35, 2.35, 1.15, old, .45, .80, 60, "front"), (-68, .75, 2.55, .95, new, .36, .95, 45, "front")]
     groups = {"back": [], "front": []}
-    for i, (az, r, h, s, tilt, g) in enumerate(spec):
-        a = rad(az); dx, dy = math.cos(a), math.sin(a); p = Vector((dx*r, dy*r, h)); b = Vector((dx*.18, dy*.18, 1.28))
-        groups[g].append(tube([b, b.lerp(p, .5)+Vector((-dx*.12*r, -dy*.12*r, .25)), p], .042, .024, stem))
-        d = Vector((dx, dy*.8, -.35)); n = Vector((dx*.25, dy*.25-tilt, .75))
-        groups[g].append(leaf(s, lm[i % 3], p-d.normalized()*s*.12, d, n, droop=45+i*4 % 25, seed=i))
-    hidden = {"back": groups["front"]+pot, "front": groups["back"]+pot, "pot": []}[layer]
-    for o in hidden: o.visible_camera = False
+    for i, (az, r, h, s, tint, ro, tilt, droop, g) in enumerate(spec):
+        groups[g] += arc_leaf(i, az, r, h, s, leaf_mat("monstera-%d" % (i % 6), tint, ro), young if tint is new else stem, tilt, droop)
+    # a new leaf, still rolled
+    groups["back"] += [tube([(.10, .1, 1.35), (.34, .12, 2.6), (.70, .10, 3.72)], .034, .022, young), tube([(.69, .10, 3.69), (.77, .09, 3.92), (.86, .06, 4.22), (.93, .03, 4.50)], .040, .006, young)]
+    for o in {"back": groups["front"]+pot, "front": groups["back"]+pot, "pot": []}[layer]: o.visible_camera = False
     if layer == "pot":  # the pot is drawn on top: cut it out where stems pass in front of its inner wall
         for o in groups["front"]+groups["back"]: o.is_holdout = True
-    lights((0, 0, 2.6), 1.3, .8, .4); camera((0, -10, 3.4), (0, 0, 2.62), 5.8, 5.9)
+    c = Vector((0, 0, 3))   # window light from the left, soft bounce from the right, gentle back light through the leaves
+    area(c+Vector((-6, -4.5, 5)), c, 5, 1150, (1, .965, .90)); area(c+Vector((6, -5, 1)), c, 7, 260, (.92, .97, 1)); area(c+Vector((3, 6, 5)), c, 4, 520, (1, 1, .92)); area(c+Vector((-6, 5, 1)), c, 4, 220)
+    camera((0, -10, 4.0), (0, 0, 2.66), 5.9, 6.0)
 
-PEN = [(0, 0), (.010, .004), (.013, .02), (.014, .075), (.030, .085), (.036, .11), (.056, .27), (.064, .36), (.0655, .37)]
+def logo(m, h, name="logo"):
+    """HUION wordmark from plain strokes: letters h tall, centred, in the xy plane"""
+    t = h*.2; w = h*1.05; x = 0; obs = []
+    def box(x0, y0, x1, y1):
+        obs.append(mesh(name, [(x0, y0, 0), (x1, y0, 0), (x1, y1, 0), (x0, y1, 0)], [(0, 1, 2, 3)], m, smooth=False))
+    for ch in "HUION":
+        if ch == "I": box(x, 0, x+t, h); x += t+h*.32; continue
+        box(x, 0, x+t, h); box(x+w-t, 0, x+w, h)
+        if ch == "H": box(x+t, h*.4, x+w-t, h*.6)
+        if ch in "UO": box(x+t, 0, x+w-t, t)
+        if ch == "O": box(x+t, h-t, x+w-t, h)
+        if ch == "N": obs.append(mesh(name, [(x+t*.6, h, 0), (x+t*1.5, h, 0), (x+w-t*.6, 0, 0), (x+w-t*1.5, 0, 0)], [(0, 3, 2, 1)], m, smooth=False))
+        x += w+h*.32
+    c = Matrix.Translation((-(x-h*.32)/2, -h/2, 0))
+    for o in obs: o.matrix_world = c
+    return obs
+
 def pen(m4):
-    """battery-free pen, 1.68 long: exposed nib, tapered cone, soft grip that swells, long body narrowing to a rounded end, two-way side button"""
-    body = mat("body", "#1b1c1d", .42, coat=.15); grip = mat("grip", "#101112", .78, bump=.05, scale=300); nib = mat("nib", "#3a3b3c", .5); key = mat("key", "#2c2e30", .3, coat=.3); ring = mat("ring", "#8d9292", .25, 1)
-    obs = [lathe(PEN[:5], nib, 64), lathe(PEN[4:]+[(.0675, .38)], body, 64),
-           lathe([(.0675, .38), (.0715, .46), (.0735, .56), (.0725, .68), (.0700, .775), (.0685, .78)], grip, 64),
-           lathe([(.0685, .78), (.0692, .784), (.0692, .792), (.0685, .796)], ring, 64),
-           lathe([(.0685, .796), (.0665, .95), (.060, 1.25), (.0525, 1.55), (.050, 1.62), (.044, 1.66), (.030, 1.677), (0, 1.68)], body, 64)]
-    for y0 in (.50, .645):  # rocker halves, raised on the grip
-        k = slab(.046, .132, .016, .020, .006, key); k.matrix_world = Matrix.Translation((0, -.0665, y0+.066)) @ Matrix.Rotation(rad(90), 4, "X"); obs.append(k)
+    """PW517, 1.68 long, from Huion's photos: short nib, sharp cone, slightly waisted grip, one silver-ringed two-way button,
+    silver ring at 44 % of the length, long barrel tapering to a flat end with a flat clip-like facet"""
+    body = mat("body", "#1d1e1f", .40, coat=.12); grip = mat("grip", "#161718", .62); nib = mat("nib", "#2b2c2d", .5); key = mat("key", "#141516", .35, coat=.2); ring = mat("ring", "#d5d8d8", .22, 1); mark = mat("mark", "#8b8e8f", .5)
+    obs = [lathe([(0, 0), (.007, .002), (.0095, .009), (.0105, .03)], nib, 64),
+           lathe([(.0105, .026), (.0165, .028), (.019, .034), (.0640, .190), (.0680, .206), (.0685, .218), (.0655, .270), (.0632, .34), (.0628, .45), (.0640, .60), (.0655, .744)], grip, 96),
+           lathe([(.0655, .744), (.0664, .745), (.0664, .751), (.0655, .752)], ring, 96),
+           lathe([(.0655, .752), (.0650, .85), (.0610, 1.00), (.0540, 1.20), (.0460, 1.40), (.0385, 1.58), (.0355, 1.655), (.033, 1.674), (.027, 1.68), (0, 1.68)], body, 96)]
+    up = Matrix.Rotation(rad(90), 4, "X")
+    for w, h, t, m, y in ((.056, .286, .012, ring, .0585), (.046, .276, .0145, key, .0585)):  # button and its ring
+        k = slab(w, h, t, w/2-.001, .002, m); k.matrix_world = Matrix.Translation((0, -y, .452)) @ up; obs.append(k)
+    seam = slab(.030, .004, .0012, .001, 0, nib); seam.matrix_world = Matrix.Translation((0, -.0730, .452)) @ up; obs.append(seam)
+    tilt = Matrix.Translation((0, -.0480, 1.305)) @ Matrix.Rotation(rad(2.55), 4, "X") @ up
+    f = slab(.050, .70, .009, .020, .003, body); f.matrix_world = tilt; obs.append(f)
+    for o in logo(mark, .021): o.matrix_world = tilt @ Matrix.Translation((0, .19, .0098)) @ Matrix.Rotation(rad(90), 4, "Z") @ o.matrix_world; obs.append(o)
     for o in obs: o.matrix_world = m4 @ o.matrix_world
     return obs
 
 def kamvas():
+    """Huion Kamvas 13 (GS1331): positions measured on Huion's technical drawing"""
     W, H, T = 3.665, 2.174, .118
-    shell = mat("shell", "#1a1b1c", .38, .35); glass = mat("glass", "#0b0b0c", .22, coat=.3); key = mat("key", "#3a3c3e", .34, coat=.3); rim = mat("rim", "#050505", .6)
-    root = bpy.data.objects.new("root", None); sc.collection.objects.link(root)
-    obs = [slab(W, H, T*.86, .13, .028, shell), slab(W-.03, H-.03, .02, .118, .006, glass, loc=(0, 0, T*.86-.002))]
-    top = T*.86+.018; sw, sh = 2.9376, 1.6524; sx = W/2-.235-sw/2     # active area to scale, shifted right of the key column
-    s = mesh("screen", [(sx-sw/2, -sh/2, top+.0012), (sx+sw/2, -sh/2, top+.0012), (sx+sw/2, sh/2, top+.0012), (sx-sw/2, sh/2, top+.0012)], [(0, 1, 2, 3)],
-             mat("screen", "#050505", .3, emit=f"{tex}/screen.png"), [(0, 0), (1, 0), (1, 1), (0, 1)], False); obs.append(s)
-    kx = -W/2+.245
-    def round_key(y):
-        obs.append(lathe([(.056, top), (.056, top+.0015), (0, top+.0015)], rim, 48)); obs[-1].location = (kx, y, 0)
-        obs.append(lathe([(.048, top), (.048, top+.012), (.044, top+.017), (.02, top+.015), (0, top+.014)], key, 48)); obs[-1].location = (kx, y, 0)
-    for y in (.70, .53, .36, -.36, -.53, -.70): round_key(y)
-    for y in (.105, -.105):  # the two larger keys in the middle
-        obs.append(slab(.112, .192, .0015, .056, 0, rim, loc=(kx, y, top))); obs.append(slab(.096, .176, .017, .048, .006, key, loc=(kx, y, top)))
+    shell = mat("shell", "#232425", .50, coat=.05); glass = mat("glass", "#0a0a0c", .22, coat=.3); key = mat("key", "#292b2c", .42, coat=.12); rim = mat("rim", "#070707", .6); mark = mat("mark", "#9a9d9e", .45); led = mat("led", "#39d98a", .5)
+    b = led.node_tree.nodes["Principled BSDF"]; b.inputs["Emission Color"].default_value = srgb("#39d98a"); b.inputs["Emission Strength"].default_value = 1.2
+    root = bpy.data.objects.new("root", None); sc.collection.objects.link(root); top = T
+    strip = .236; gw, gx = W-strip-.040, (strip-.040)/2     # matte key strip on the left, glass on the rest
+    obs = [slab(W, H, T, .13, .030, shell), slab(gw, H-.075, .003, .075, 0, glass, loc=(gx, 0, T-.0005))]
+    g = slab(.10, H-.075, .003, .004, 0, glass, loc=(-W/2+strip+.05, 0, T-.0004)); obs.append(g)   # straight edge along the strip
+    sw, sh = 2.9376, 1.6524; sx = W/2-.249-sw/2; z = T+.0040
+    obs.append(mesh("screen", [(sx-sw/2, -sh/2, z), (sx+sw/2, -sh/2, z), (sx+sw/2, sh/2, z), (sx-sw/2, sh/2, z)], [(0, 1, 2, 3)],
+             mat("screen", "#050505", .3, emit=f"{tex}/screen.png"), [(0, 0), (1, 0), (1, 1), (0, 1)], False))
+    kx = -W/2+.133
+    for y in (.574, .433, .287, -.274, -.420, -.560):
+        for prof, m in (([(.064, top), (.064, top+.0015), (0, top+.0015)], rim), ([(.057, top), (.057, top+.010), (.053, top+.015), (.03, top+.0115), (0, top+.010)], key)):
+            obs.append(lathe(prof, m, 64)); obs[-1].location = (kx, y, 0)
+    obs.append(slab(.140, .344, .0015, .069, 0, rim, loc=(kx, 0, top))); obs.append(slab(.126, .330, .014, .062, .005, key, loc=(kx, 0, top)))   # split capsule
+    obs.append(slab(.126, .006, .0006, .001, 0, rim, loc=(kx, 0, top+.0138)))
+    for y in (.433, .085, -.085, -.420): obs.append(lathe([(.005, 0), (.004, .003), (0, .004)], key, 16)); obs[-1].location = (kx, y, top+(.0095 if abs(y) > .2 else .0135))
+    obs.append(slab(.130, .042, .0022, .020, 0, led, loc=(kx, .969, top))); obs.append(slab(.116, .028, .006, .013, .001, key, loc=(kx, .969, top)))
+    for o in logo(mark, .050): o.matrix_world = Matrix.Translation((W/2-.128, 0, T+.0042)) @ Matrix.Rotation(rad(90), 4, "Z") @ o.matrix_world; obs.append(o)
     for o in obs: o.parent = root
-    root.rotation_euler = (rad(58), 0, 0); root.rotation_euler = (Matrix.Rotation(rad(-24), 4, "Z") @ Matrix.Rotation(rad(50), 4, "X") @ Matrix.Rotation(rad(4), 4, "Z")).to_euler()
+    root.rotation_euler = (Matrix.Rotation(rad(-24), 4, "Z") @ Matrix.Rotation(rad(50), 4, "X") @ Matrix.Rotation(rad(4), 4, "Z")).to_euler()
     lights((0, 0, 0), 1.0, .55); camera((0, -10, 1.2), (0, 0, 0), 4.0, 2.75)
 
 def stylus():
